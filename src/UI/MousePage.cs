@@ -369,7 +369,8 @@ internal sealed class MousePage : Panel
         (1, L.N("SVITAC: makro G1")), (2, L.N("SVITAC: makro G2")), (3, L.N("SVITAC: makro G3")),
         (4, L.N("SVITAC: makro G4")), (5, L.N("SVITAC: makro G5")),
         (AppController.ActNextEffect, L.N("SVITAC: sljedeći efekt")), (AppController.ActPrevEffect, L.N("SVITAC: prethodni efekt")),
-        (AppController.ActNextBank, L.N("SVITAC: sljedeća banka (M1–M3)"))
+        (AppController.ActNextBank, L.N("SVITAC: sljedeća banka (M1–M3)")),
+        (AppController.ActNextFanProfile, L.N("SVITAC: sljedeći profil ventilatora"))
     };
 
     internal static string Describe(MouseButtonAction a)

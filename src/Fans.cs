@@ -29,6 +29,77 @@ public sealed class FanSnapshot
     public List<TempReading> Temps = new();
     public float? CpuTemp, GpuTemp;
     public DateTime Time = DateTime.Now;
+    /// <summary>Kanal → snaga koju je SVITAC zadnja postavio (kanali kojima upravlja BIOS nisu ovdje).</summary>
+    public Dictionary<int, float> Applied = new();
+    public bool Critical;          // zaštita od pregrijavanja je aktivna
+    public int TestChannel = -1;   // kanal koji se upravo testira
+}
+
+/// <summary>Što treba raditi s ventilatorima: nepromjenjiva slika postavki koju čita pozadinska nit.</summary>
+public sealed class FanPlan
+{
+    public string ProfileId = "bios";
+    public int Critical = 90;
+    public Dictionary<int, (FanChannelSetup Setup, bool Pump)> Channels = new();
+    private FanProfile _profile;
+
+    public static FanPlan From(AppSettings s)
+    {
+        var prof = s.FanProfiles.FirstOrDefault(p => p.Id == s.ActiveFanProfile) ?? new FanProfile { Id = "bios" };
+        var plan = new FanPlan { ProfileId = prof.Id, Critical = s.FanCriticalTemp, _profile = SettingsStore.Clone(prof) };
+        foreach (var kv in s.FanChannels)
+            if (int.TryParse(kv.Key, out int i)) plan.Channels[i] = (null, kv.Value?.Pump == true);
+        return plan;
+    }
+
+    public FanChannelSetup SetupFor(int ch) => _profile?.Get(ch) ?? FanProfile.DefaultSetup("bios");
+    public bool IsPump(int ch) => Channels.TryGetValue(ch, out var c) && c.Pump;
+
+    public const int MinFan = 20, MinPump = 60;
+
+    /// <summary>
+    /// Ciljana snaga kanala u postocima ili null (kanalom upravlja BIOS).
+    /// Bez očitanja temperature krivulja ide na 100 %, a nikad ispod minimuma (20 %, pumpa 60 %).
+    /// </summary>
+    public float? Target(int ch, float? cpu, float? gpu, out bool critical)
+    {
+        critical = false;
+        var setup = SetupFor(ch);
+        if (setup.Mode == FanMode.Bios) return null;
+        float min = IsPump(ch) ? MinPump : MinFan;
+        if (cpu >= Critical || gpu >= Critical + 5) { critical = true; return 100; }
+        float pct;
+        if (setup.Mode == FanMode.Fixed) pct = setup.Fixed;
+        else
+        {
+            float? t = setup.Source switch
+            {
+                FanSource.Gpu => gpu,
+                FanSource.Max => cpu is float a && gpu is float b ? Math.Max(a, b) : cpu ?? gpu,
+                _ => cpu,
+            };
+            pct = t is float temp ? Interpolate(setup.Curve, temp) : 100;
+        }
+        return Math.Clamp(pct, min, 100);
+    }
+
+    public static float Interpolate(List<FanPoint> curve, float t)
+    {
+        if (curve == null || curve.Count == 0) return 100;
+        var pts = curve.OrderBy(p => p.T).ToList();
+        if (t <= pts[0].T) return pts[0].P;
+        for (int i = 1; i < pts.Count; i++)
+        {
+            if (t <= pts[i].T)
+            {
+                var a = pts[i - 1];
+                var b = pts[i];
+                float k = b.T == a.T ? 1 : (t - a.T) / (b.T - a.T);
+                return a.P + (b.P - a.P) * k;
+            }
+        }
+        return pts[^1].P;
+    }
 }
 
 /// <summary>
@@ -53,6 +124,40 @@ public sealed class FanMonitor : IDisposable
     public FanSnapshot Snapshot => _snap;
     public string Status => _status;
     public int IntervalMs { get; set; } = 2000;
+
+    private volatile FanPlan _plan = new();
+    private volatile bool _suspended;
+    private int _testChannel = -1;
+    private DateTime _testStart;
+    // kanal → upravljanje; drži ga pozadinska nit, a pri rušenju programa koristi ga EmergencyRestore
+    private Dictionary<int, IControlRef> _controls = new();
+    private readonly Dictionary<int, float> _applied = new();
+    private static volatile FanMonitor _current;
+
+    /// <summary>Nove postavke (profil, krivulje, pumpe); primjenjuju se pri sljedećem očitanju.</summary>
+    public void SetPlan(FanPlan plan) => _plan = plan ?? new FanPlan();
+
+    /// <summary>Kanal na 4 s ide na 100 %, pa na 4 s na najmanju dopuštenu snagu, a zatim natrag na profil.</summary>
+    public void TestChannel(int channel)
+    {
+        _testStart = DateTime.Now;
+        _testChannel = channel;
+    }
+
+    /// <summary>Spavanje računala: ventilatori se vraćaju BIOS-u, a nakon buđenja SVITAC ih ponovno preuzme.</summary>
+    public void Suspend(bool on) => _suspended = on;
+
+    /// <summary>Pri rušenju programa: odmah vrati sve kanale BIOS-u (poziva se iz bilo koje niti).</summary>
+    public static void EmergencyRestore()
+    {
+        var m = _current;
+        if (m == null) return;
+        foreach (var c in m._controls.Values.ToList())
+        {
+            try { c.Restore(); } catch { }
+        }
+        Log.Write("Ventilatori: hitni povratak upravljanja BIOS-u.");
+    }
 
     public static string ReportPath => Path.Combine(SettingsStore.Folder, "ventilatori-izvjestaj.txt");
 
@@ -109,6 +214,9 @@ public sealed class FanMonitor : IDisposable
             pc.Open();
             var first = Read(pc);
             LogInventory(pc, first);
+            _controls = FindControls(pc);
+            _current = this;
+            Control(first);
             _snap = first;
             _status = first.Fans.Count > 0
                 ? L.F("{0}: {1} ventilatora", string.IsNullOrEmpty(first.Chip) ? L.T("Ploča") : first.Chip, first.Fans.Count)
@@ -121,7 +229,9 @@ public sealed class FanMonitor : IDisposable
                 if (_stop) break;
                 try
                 {
-                    _snap = Read(pc);
+                    var snap = Read(pc);
+                    Control(snap);
+                    _snap = snap;
                     Changed?.Invoke();
                 }
                 catch (Exception ex)
@@ -137,6 +247,8 @@ public sealed class FanMonitor : IDisposable
         }
         finally
         {
+            RestoreAll("izlaz");
+            _current = null;
             try { pc?.Close(); } catch (Exception ex) { Log.Write("Ventilatori: zatvaranje: " + ex.Message); }
             if (_stop) _status = "";
             Changed?.Invoke();
@@ -246,6 +358,101 @@ public sealed class FanMonitor : IDisposable
         {
             Log.Write("Ventilatori: izvještaj nije spremljen: " + ex.Message);
         }
+    }
+
+    /// <summary>Omotač oko IControl, da ostatak klase (i EmergencyRestore) ne ovisi o tipovima biblioteke.</summary>
+    private sealed class IControlRef
+    {
+        private readonly IControl _c;
+        public bool Owned;
+        public IControlRef(IControl c) { _c = c; }
+        public float Min => _c.MinSoftwareValue;
+        public void Set(float pct) { _c.SetSoftware(Math.Clamp(pct, _c.MinSoftwareValue, _c.MaxSoftwareValue)); Owned = true; }
+        public void Restore() { if (!Owned) return; _c.SetDefault(); Owned = false; }
+    }
+
+    private static Dictionary<int, IControlRef> FindControls(Computer pc)
+    {
+        var map = new Dictionary<int, IControlRef>();
+        foreach (var top in pc.Hardware)
+            foreach (var hw in All(top))
+            {
+                if (hw.HardwareType != HardwareType.SuperIO) continue;
+                foreach (var sensor in hw.Sensors.Where(x => x.SensorType == SensorType.Control && x.Control != null))
+                    map.TryAdd(sensor.Index, new IControlRef(sensor.Control));
+                if (map.Count > 0) break;   // samo prvi Super I/O čip (kanali odgovaraju ventilatorima u Read)
+            }
+        return map;
+    }
+
+    private void RestoreAll(string why)
+    {
+        bool any = false;
+        foreach (var kv in _controls)
+        {
+            if (!kv.Value.Owned) continue;
+            try { kv.Value.Restore(); any = true; }
+            catch (Exception ex) { Log.Write($"Ventilatori: kanal {kv.Key} nije vraćen BIOS-u: {ex.Message}"); }
+        }
+        _applied.Clear();
+        if (any) Log.Write($"Ventilatori: upravljanje vraćeno BIOS-u ({why}).");
+    }
+
+    private bool _wasCritical;
+
+    /// <summary>Jedan korak upravljanja: izračunaj snagu za svaki kanal i upiši je ako se promijenila.</summary>
+    private void Control(FanSnapshot snap)
+    {
+        if (_suspended) { RestoreAll("spavanje"); return; }
+        var plan = _plan;
+        int test = _testChannel;
+        double testAge = (DateTime.Now - _testStart).TotalSeconds;
+        if (test >= 0 && testAge > 8) { _testChannel = test = -1; Log.Write("Ventilatori: test kanala završen."); }
+        bool anyCritical = false;
+
+        foreach (var (ch, ctl) in _controls)
+        {
+            float? target;
+            if (ch == test)
+                target = testAge < 4 ? 100 : plan.IsPump(ch) ? FanPlan.MinPump : FanPlan.MinFan;
+            else
+            {
+                target = plan.Target(ch, snap.CpuTemp, snap.GpuTemp, out bool crit);
+                anyCritical |= crit;
+            }
+
+            try
+            {
+                if (target is not float want)
+                {
+                    if (ctl.Owned) { ctl.Restore(); _applied.Remove(ch); Log.Write($"Ventilatori: kanal {ch} vraćen BIOS-u."); }
+                    continue;
+                }
+                // gore odmah, dolje polako (najviše 4 % po očitanju), da ventilatori ne „pumpaju“
+                if (_applied.TryGetValue(ch, out float last) && want < last && ch != test) want = Math.Max(want, last - 4);
+                if (!_applied.TryGetValue(ch, out last) || Math.Abs(last - want) >= 1 || !ctl.Owned)
+                {
+                    if (!ctl.Owned) Log.Write($"Ventilatori: SVITAC preuzima kanal {ch} ({plan.ProfileId}).");
+                    ctl.Set(want);
+                    _applied[ch] = want;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"Ventilatori: kanal {ch}: {ex.Message}");
+            }
+        }
+
+        if (anyCritical != _wasCritical)
+        {
+            Log.Write(anyCritical
+                ? $"Ventilatori: ZAŠTITA – CPU {Fmt(snap.CpuTemp)} °C, GPU {Fmt(snap.GpuTemp)} °C; ventilatori pod upravljanjem na 100 %."
+                : "Ventilatori: temperatura je pala, zaštita isključena.");
+            _wasCritical = anyCritical;
+        }
+        snap.Applied = new Dictionary<int, float>(_applied);
+        snap.Critical = anyCritical;
+        snap.TestChannel = test;
     }
 
     private static string Fmt(float? v) => v is float f ? f.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "—";

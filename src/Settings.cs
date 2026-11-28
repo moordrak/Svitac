@@ -250,6 +250,75 @@ public sealed class AppSettings
     public MouseConfig MouseSetup = new();
     /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram".</summary>
     public List<string> ExcludedDevices = new();
+
+    // ventilatori (2.3.1+): profil "bios" ne dira ništa
+    public string ActiveFanProfile = "bios";
+    public List<FanProfile> FanProfiles = new();
+    /// <summary>Kanal (indeks na čipu, kao tekst) → naziv i je li pumpa.</summary>
+    public Dictionary<string, FanChannelInfo> FanChannels = new();
+    /// <summary>Kad CPU dosegne ovu temperaturu (ili GPU 5 °C više), svi ventilatori pod upravljanjem idu na 100 %.</summary>
+    public int FanCriticalTemp = 90;
+}
+
+public enum FanMode { Bios, Fixed, Curve }
+public enum FanSource { Cpu, Gpu, Max }
+
+public sealed class FanPoint
+{
+    public int T;   // °C
+    public int P;   // %
+    public FanPoint() { }
+    public FanPoint(int t, int p) { T = t; P = p; }
+}
+
+public sealed class FanChannelSetup
+{
+    public FanMode Mode = FanMode.Bios;
+    public int Fixed = 50;
+    public FanSource Source = FanSource.Cpu;
+    public List<FanPoint> Curve = new();
+}
+
+public sealed class FanChannelInfo
+{
+    public string Name = "";
+    public bool Pump;
+}
+
+/// <summary>Profil ventilatora: "bios", "quiet", "normal" ili "full". Kanali koji nisu navedeni uzimaju zadanu postavku profila.</summary>
+public sealed class FanProfile
+{
+    public string Id = "";
+    public Dictionary<string, FanChannelSetup> Channels = new();
+
+    public static readonly string[] Ids = { "bios", "quiet", "normal", "full" };
+
+    public static string DisplayName(string id) => id switch
+    {
+        "quiet" => L.T("Tiho"),
+        "normal" => L.T("Normalno"),
+        "full" => L.T("Puna snaga"),
+        _ => "BIOS",
+    };
+
+    public static FanChannelSetup DefaultSetup(string id) => id switch
+    {
+        "quiet" => new FanChannelSetup { Mode = FanMode.Curve, Source = FanSource.Cpu, Curve = new() { new(30, 25), new(50, 30), new(65, 45), new(75, 70), new(85, 100) } },
+        "normal" => new FanChannelSetup { Mode = FanMode.Curve, Source = FanSource.Cpu, Curve = new() { new(30, 30), new(50, 40), new(65, 60), new(75, 80), new(85, 100) } },
+        "full" => new FanChannelSetup { Mode = FanMode.Fixed, Fixed = 100 },
+        _ => new FanChannelSetup { Mode = FanMode.Bios },
+    };
+
+    /// <summary>
+    /// Postavka kanala u ovom profilu. Kanal koji korisnik još nije podesio u Tiho/Normalno ostaje na BIOS-u
+    /// (na kanalu može biti pumpa vodenog hlađenja, pa SVITAC ne smije sam spustiti snagu); Puna snaga daje 100 % svima.
+    /// </summary>
+    public FanChannelSetup Get(int channel)
+    {
+        if (Id == "bios") return DefaultSetup("bios");
+        if (Channels.TryGetValue(channel.ToString(), out var s) && s != null) return s;
+        return Id == "full" ? DefaultSetup("full") : DefaultSetup("bios");
+    }
 }
 
 /// <summary>Vrsta radnje tipke miša u ugrađenom profilu.</summary>
@@ -373,6 +442,25 @@ public static class SettingsStore
         s.CustomPalettes ??= new();
         s.MouseSetup ??= new();
         s.ExcludedDevices ??= new();
+        s.FanProfiles ??= new();
+        s.FanChannels ??= new();
+        s.FanProfiles.RemoveAll(fp => fp == null || !FanProfile.Ids.Contains(fp.Id));
+        foreach (var id in FanProfile.Ids)
+            if (s.FanProfiles.All(fp => fp.Id != id)) s.FanProfiles.Add(new FanProfile { Id = id });
+        s.FanProfiles.Sort((a, b) => Array.IndexOf(FanProfile.Ids, a.Id).CompareTo(Array.IndexOf(FanProfile.Ids, b.Id)));
+        foreach (var fp in s.FanProfiles)
+        {
+            fp.Channels ??= new();
+            foreach (var k in fp.Channels.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) fp.Channels.Remove(k);
+            foreach (var c in fp.Channels.Values)
+            {
+                c.Curve ??= new();
+                c.Fixed = Math.Clamp(c.Fixed, 0, 100);
+                if (c.Mode == FanMode.Curve && c.Curve.Count < 2) c.Curve = FanProfile.DefaultSetup("normal").Curve;
+            }
+        }
+        if (!FanProfile.Ids.Contains(s.ActiveFanProfile)) s.ActiveFanProfile = "bios";
+        s.FanCriticalTemp = Math.Clamp(s.FanCriticalTemp, 60, 100);
         s.MouseSetup.Dpi ??= new();
         s.MouseSetup.Buttons ??= new();
         foreach (var k in s.MouseSetup.Buttons.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) s.MouseSetup.Buttons.Remove(k);

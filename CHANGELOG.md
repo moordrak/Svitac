@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.3.1
+- **Upravljanje ventilatorima:** profili *BIOS*, *Tiho*, *Normalno* i *Puna snaga*. Svaki kanal na ploči u profilu može biti na *BIOS*-u, imati *fiksnu* snagu ili *krivulju* prema temperaturi procesora, grafičke ili toplijeg od njih. Krivulja se uređuje povlačenjem točaka, uz prikaz trenutne temperature i snage.
+- **Sigurno za vodeno hlađenje:** u profilima Tiho i Normalno SVITAC preuzima samo kanale kojima je zadan način. Kanal označen kao *pumpa* nikad ne ide ispod 60 %, a ostali ispod 20 %. Bez očitanja temperature krivulja daje 100 %.
+- **Zaštita:** kad CPU dosegne zadanu temperaturu (zadano 90 °C, GPU 5 °C više), svi kanali pod upravljanjem idu na 100 %. Pri izlazu, spavanju računala i rušenju programa kanali se vraćaju BIOS-u s njegovim postavkama (SmartFan), a nakon buđenja ih SVITAC ponovno preuzme.
+- **Test kanala:** odabrani kanal 4 s radi na 100 %, pa 4 s na najmanjoj snazi, da se vidi koji je ventilator (ili grupa na razdjelniku) na kojem konektoru. Kanali se mogu preimenovati.
+- Profil ventilatora mijenja se i iz izbornika ikone u traci te tipkom miša (*SVITAC: sljedeći profil ventilatora*). Oblačić ikone pokazuje aktivni profil.
+- Snaga se diže odmah, a spušta polako (najviše 4 % svake 2 s), da ventilatori ne „pumpaju“.
+
 ## v2.3.0
 - **Nova stranica Ventilatori:** okretaji (o/min) i trenutna snaga svakog ventilatora na matičnoj ploči, s rotorom koji se vrti dok ventilator radi, te temperature procesora, ploče i grafičke kartice s krivuljom zadnjih očitanja. Temperature iznad 70 °C označene su narančasto, a iznad 85 °C crveno.
 - **Samo čitanje:** ventilatorima i dalje upravlja BIOS, SVITAC ništa ne upisuje u čip. Pri prvom očitanju u `log.txt` se zapišu ploča, čip i svi kanali, a *Otvori izvještaj* pokazuje puni izvještaj (`ventilatori-izvjestaj.txt`). Iz njega slijede krivulje i profili ventilatora.

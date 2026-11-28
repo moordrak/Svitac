@@ -106,6 +106,7 @@ public sealed class AppController : IDisposable
         TryConnectPc();
         TryConnectRam();
         StartFans();
+        Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
         UpdateHook();
         ApplyExclusions();
     }
@@ -444,7 +445,7 @@ public sealed class AppController : IDisposable
     private readonly HashSet<int> _mouseKeysHeld = new();
 
     /// <summary>SVITAC radnje za tipke miša.</summary>
-    public const int ActNextEffect = 10, ActNextBank = 11, ActPrevEffect = 12;
+    public const int ActNextEffect = 10, ActNextBank = 11, ActPrevEffect = 12, ActNextFanProfile = 13;
 
     private bool OnMouseKey(KeyHookEvent e)
     {
@@ -459,6 +460,7 @@ public sealed class AppController : IDisposable
                 case ActNextEffect: StepEffect(1); break;
                 case ActPrevEffect: StepEffect(-1); break;
                 case ActNextBank: SetBank(Bank % 3 + 1); break;
+                case ActNextFanProfile: NextFanProfile(); break;
             }
         }
         else
@@ -684,7 +686,42 @@ public sealed class AppController : IDisposable
 
     private void StartFans()
     {
+        Fans.SetPlan(FanPlan.From(Settings));
         if (Settings.FansEnabled && PawnIoHost.IsElevated && !_disposed) Fans.Start();
+    }
+
+    public FanProfile ActiveFanProfile => Settings.FanProfiles.FirstOrDefault(p => p.Id == Settings.ActiveFanProfile);
+
+    /// <summary>Promjena profila ventilatora (stranica, izbornik u traci ili tipka miša).</summary>
+    public void SetFanProfile(string id)
+    {
+        if (!FanProfile.Ids.Contains(id) || Settings.ActiveFanProfile == id) return;
+        Settings.ActiveFanProfile = id;
+        Log.Write("Ventilatori: profil " + id);
+        FanSetupChanged();
+    }
+
+    public void NextFanProfile()
+    {
+        int i = Array.IndexOf(FanProfile.Ids, Settings.ActiveFanProfile);
+        SetFanProfile(FanProfile.Ids[(i + 1) % FanProfile.Ids.Length]);
+        Notify?.Invoke(L.T("Ventilatori: ") + FanProfile.DisplayName(Settings.ActiveFanProfile));
+    }
+
+    /// <summary>Promijenjene krivulje, nazivi, pumpe ili profil: nova slika postavki za pozadinsku nit.</summary>
+    public void FanSetupChanged()
+    {
+        Fans.SetPlan(FanPlan.From(Settings));
+        SaveSoon();
+        FansUpdated?.Invoke();
+    }
+
+    public void TestFanChannel(int channel) => Fans.TestChannel(channel);
+
+    private void OnPowerModeChanged(object sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == Microsoft.Win32.PowerModes.Suspend) { Log.Write("Ventilatori: spavanje, vraćam BIOS-u."); Fans.Suspend(true); }
+        else if (e.Mode == Microsoft.Win32.PowerModes.Resume) Task.Delay(5000).ContinueWith(_ => Fans.Suspend(false));
     }
 
     public string FansStatus =>
@@ -718,6 +755,7 @@ public sealed class AppController : IDisposable
         Mouse.Release(dark);
         Pc.Release(dark);
         Ram.Release(dark);
+        Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         Fans.Stop();
         PawnIoHost.RemoveIfOurs();
         SettingsStore.Save(Settings);
