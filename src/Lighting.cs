@@ -864,9 +864,45 @@ public sealed class LightingEngine : IDisposable
     {
         _stop = true;
         _kbWake.Set();
-        _thread?.Join(1000);
-        _kbThread?.Join(1000);
+        // pričekaj da obje niti stvarno stanu: inače bi zadnji okvir efekta mogao stići iza završne slike pri izlazu
+        if (_thread != null && !_thread.Join(3000)) Log.Write("Osvjetljenje: petlja efekata se nije zaustavila na vrijeme.");
+        if (_kbThread != null && !_kbThread.Join(3000)) Log.Write("Osvjetljenje: nit tipkovnice se nije zaustavila na vrijeme.");
         _renderer.Dispose();
+    }
+
+    /// <summary>
+    /// Pri izlazu (nakon Dispose): pouzdano pošalji završnu sliku tipkovnici. Šalje u više prolaza dok sve tipke ne prođu
+    /// (i one koje je tipkovnica odbila jer je bila zauzeta), zatim još jednom cijelu sliku, pa commit uz čekanje potvrde.
+    /// </summary>
+    public bool PushFinal(Func<LightKey, Color> colorOf)
+    {
+        LightKey[] keys;
+        lock (_lock) keys = _keys;
+        if (!_kb.IsConnected || keys == null) return false;
+        var frame = new Color[256];
+        foreach (var k in keys)
+            if (k.Zone > 0 && k.Zone < FirstVirtualZone && !_mouseZone[k.Zone]) frame[k.Zone] = colorOf(k);
+        _kb.FrameBudgetMs = 1000;   // bez ograničenja paketa: točne boje, ne spojene slične nijanse
+        ForceResend();
+        for (int pass = 0; pass < 10; pass++)
+        {
+            Send(keys, frame);
+            Thread.Sleep(60);       // potvrde i odbijeni paketi stižu s malim zakašnjenjem
+            bool pending = false;
+            lock (_sentValid)
+            {
+                foreach (byte z in _kb.TakeRejectedZones()) _sentValid[z] = false;
+                for (int z = 1; z < FirstVirtualZone && !pending; z++)
+                    pending = _everUsed[z] && (!_sentValid[z] || _sent[z].ToArgb() != Color.FromArgb(255, frame[z].R, frame[z].G, frame[z].B).ToArgb());
+            }
+            if (!pending) break;
+        }
+        // još jednom sve, za slučaj da je neki paket nestao bez odgovora
+        ForceResend();
+        Send(keys, frame);
+        bool ok = _kb.CommitAndWait();
+        Log.Write(ok ? "Izlaz: završna slika tipkovnice potvrđena." : "Izlaz: tipkovnica nije potvrdila završnu sliku.");
+        return ok;
     }
 
     /// <summary>Nakon zaustavljanja petlje: pošalji crnu svim tipkama koje je program ikad osvijetlio.</summary>

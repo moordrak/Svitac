@@ -1,5 +1,10 @@
 # Popis promjena
 
+## v2.3.2
+- **Tipkovnica se pouzdano gasi pri izlazu:** SVITAC najprije pričeka da efekti stvarno stanu, zatim pošalje završnu sliku u više prolaza (ponovno šalje i tipke koje je tipkovnica odbila jer je bila zauzeta) te na kraju čeka potvrdu tipkovnice. Tek onda zatvara vezu. Prije se znalo dogoditi da zadnji paketi ne stignu, pa je tipkovnica ostala u bojama efekta.
+- **Što ostaje na tipkovnici nakon izlaza** (*Postavke → Općenito*): *ugašena*, *ugrađeni profil tipkovnice* (npr. iz G HUB-a), *jedna boja*, *paleta boja* (prijelaz slijeva nadesno, sve palete i vlastite) ili *ugrađeni efekt tipkovnice* (izmjena boja ili disanje odabranom bojom, s trajanjem kruga). Efekt izvodi sama tipkovnica (HID++ 0x8071), pa se vrti i kad SVITAC ne radi. Ako ga tipkovnica ne prihvati, ostaje odabrana boja.
+- Kvačica *Pri izlazu ugasi LED-ice* sada vrijedi za miš, računalo i memoriju. Tipkovnica ima svoj izbor, a stare postavke se prenose (uključena kvačica znači ugašena tipkovnica).
+
 ## v2.3.1
 - **Upravljanje ventilatorima:** profili *BIOS*, *Tiho*, *Normalno* i *Puna snaga*. Svaki kanal na ploči u profilu može biti na *BIOS*-u, imati *fiksnu* snagu ili *krivulju* prema temperaturi procesora, grafičke ili toplijeg od njih. Krivulja se uređuje povlačenjem točaka, uz prikaz trenutne temperature i snage.
 - **Sigurno za vodeno hlađenje:** u profilima Tiho i Normalno SVITAC preuzima samo kanale kojima je zadan način. Kanal označen kao *pumpa* nikad ne ide ispod 60 %, a ostali ispod 20 %. Bez očitanja temperature krivulja daje 100 %.

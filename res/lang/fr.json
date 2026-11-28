@@ -636,5 +636,21 @@
  "Stalna snaga. Najmanje {0} %.": "Puissance constante. Au moins {0} %.",
  "Povuci točke krivulje. Okomita crta je trenutna temperatura, a točka na njoj snaga koju ventilator sada dobiva.": "Fais glisser les points de la courbe. La ligne verticale est la température actuelle, et le point dessus la puissance que reçoit le ventilateur.",
  "pumpa": "pompe",
- "Ventilatori: ": "Ventilateurs : "
+ "Ventilatori: ": "Ventilateurs : ",
+ "Tipkovnica nakon izlaza:": "Clavier après la fermeture :",
+ "ugašena": "éteint",
+ "ugrađeni profil tipkovnice": "profil intégré du clavier",
+ "jedna boja": "une couleur",
+ "paleta boja": "palette de couleurs",
+ "ugrađeni efekt tipkovnice": "effet intégré du clavier",
+ "Boja": "Couleur",
+ "izmjena boja (duga)": "cycle de couleurs (arc-en-ciel)",
+ "disanje odabranom bojom": "respiration de la couleur choisie",
+ "Trajanje kruga (s):": "Durée du cycle (s) :",
+ "Tipkovnica se vraća na efekt spremljen u njoj (npr. iz G HUB-a).": "Le clavier revient à l'effet enregistré dans sa mémoire (par ex. depuis G HUB).",
+ "Sve tipke ostaju svijetliti odabranom bojom dok se računalo ne ugasi.": "Toutes les touches restent allumées dans la couleur choisie jusqu'à l'arrêt de l'ordinateur.",
+ "Tipke ostaju u prijelazu boja palete, slijeva nadesno.": "Les touches gardent le dégradé de la palette, de gauche à droite.",
+ "Efekt izvodi sama tipkovnica, pa radi i kad SVITAC nije pokrenut. Ako ga tipkovnica ne prihvati, ostaje odabrana boja (detalji u log.txt).": "Le clavier exécute l'effet lui-même, il fonctionne donc même sans SVITAC. Si le clavier ne l'accepte pas, la couleur choisie reste (détails dans log.txt).",
+ "Sve tipke se ugase. SVITAC čeka da tipkovnica potvrdi crnu sliku prije zatvaranja.": "Toutes les touches s'éteignent. SVITAC attend que le clavier confirme l'image noire avant de fermer.",
+ "Pri izlazu ugasi LED-ice miša, računala i memorije": "À la fermeture, éteindre les LED de la souris, du PC et de la mémoire"
 }
