@@ -1,0 +1,7 @@
+FlowLayoutPanel host={X=0,Y=116,Width=540,Height=272} vis=True v=True inner={X=0,Y=0,Width=547,Height=272} client={Width=530, Height=272} bar=True/{X=530,Y=0,Width=10,Height=272} val=0
+FlowLayoutPanel host={X=3,Y=425,Width=1126,Height=327} vis=True v=True inner={X=0,Y=0,Width=1133,Height=327} client={Width=1116, Height=327} bar=True/{X=1116,Y=0,Width=10,Height=327} val=428
+ListBox host={X=3,Y=60,Width=348,Height=416} vis=False v=False inner={X=0,Y=0,Width=338,Height=416} client={Width=338, Height=416} bar=False/{X=338,Y=0,Width=10,Height=416} val=0
+ListBox host={X=11,Y=61,Width=1,Height=448} vis=False v=False inner={X=0,Y=0,Width=1,Height=448} client={Width=1, Height=448} bar=False/{X=-9,Y=0,Width=10,Height=448} val=0
+ListBox host={X=3,Y=28,Width=140,Height=1} vis=False v=False inner={X=0,Y=0,Width=130,Height=1} client={Width=130, Height=1} bar=False/{X=130,Y=0,Width=10,Height=1} val=0
+ListBox host={X=13,Y=92,Width=383,Height=1} vis=False v=False inner={X=0,Y=0,Width=373,Height=1} client={Width=373, Height=1} bar=False/{X=373,Y=0,Width=10,Height=1} val=0
+FlowLayoutPanel host={X=8,Y=8,Width=184,Height=84} vis=False v=False inner={X=0,Y=0,Width=174,Height=84} client={Width=174, Height=84} bar=False/{X=174,Y=0,Width=10,Height=84} val=0
