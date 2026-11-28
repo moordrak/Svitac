@@ -52,6 +52,15 @@ internal sealed class ScreenshotRunner : ApplicationContext
             Save(form, dir, "osvjetljenje-staticno.png");
             form.KeyboardViewForScreenshots.ClearSelection();
 
+            SetEffect(c, EffectType.Wave);
+            form.ReloadAll();
+            form.ShowPalettesForScreenshots("cyberpunk", "Neon");
+            await Task.Delay(1800);
+            Save(form, dir, "palete-boja.png");
+            form.ShowPalettesForScreenshots("vatra", "Sve");
+            await Task.Delay(1500);
+            Save(form, dir, "palete-sve.png");
+
             string[] pages = { "makroi.png", "profili.png", "postavke.png" };
             for (int i = 0; i < pages.Length; i++)
             {

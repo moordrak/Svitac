@@ -31,8 +31,17 @@ public sealed class MainForm : Form
     private ComboBox _effectCombo;
     private SegmentBar _dirCombo;
     private Dial _speed, _bright;
-    private Button _c1Btn, _c2Btn, _c3Btn, _c4Btn, _bgBtn, _brushBtn;
-    private CheckBox _fourChk;
+    private readonly Button[] _colBtns = new Button[8];
+    private Button _bgBtn, _brushBtn;
+    private FlowLayoutPanel _countRow;
+    private SegmentBar _countSeg;
+
+    // palete boja
+    private FlowLayoutPanel _palGrid, _palChips;
+    private SegmentBar _palTarget;
+    private Label _palStatus;
+    private string _palCat = "Sve";
+    private Control _palCard;
     private Color _brush = Color.FromArgb(255, 40, 40);
     private Label _effectHelp, _selInfo, _colorsTitle, _colorsNote, _speedLbl, _dirLbl;
     private CheckBox _rainbowChk;
@@ -528,38 +537,45 @@ public sealed class MainForm : Form
             UpdateColorButtons();
             _c.LightingChanged(P);
         };
-        _c1Btn = Ui.Btn(L.T("Boja 1"), (_, _) => PickConfigColor(1), 250);
-        _c2Btn = Ui.Btn(L.T("Boja 2"), (_, _) => PickConfigColor(2), 250);
-        _fourChk = new CheckBox { Text = L.T("Četiri boje u prijelazu"), AutoSize = true, Margin = new Padding(3, 4, 3, 4) };
-        _fourChk.CheckedChanged += (_, _) =>
+        _countRow = Ui.Flow();
+        var countLbl = Ui.Lbl(L.T("Koristi boja:"));
+        countLbl.Margin = new Padding(3, 10, 6, 3);
+        _countSeg = new SegmentBar(new[] { "2", "4", "6", "8" },
+            new[] { L.T("Dvije boje"), L.T("Četiri boje"), L.T("Šest boja"), L.T("Osam boja") })
+        { Width = 160, Margin = new Padding(3, 3, 3, 6) };
+        _countSeg.SelectedIndexChanged += (_, _) =>
         {
-            if (_loading) return;
-            var ep = P.Lighting.Current;
-            if (_fourChk.Checked)
-            {
-                ep.Color3 ??= "#FFD000";
-                ep.Color4 ??= "#00FF88";
-            }
-            else ep.Color3 = ep.Color4 = null;
+            if (_loading || _countSeg.SelectedIndex < 0) return;
+            P.Lighting.Current.SetColorCount((_countSeg.SelectedIndex + 1) * 2);
             UpdateColorButtons();
             _c.LightingChanged(P);
         };
-        _c3Btn = Ui.Btn(L.T("Boja 3"), (_, _) => PickConfigColor(4), 250);
-        _c4Btn = Ui.Btn(L.T("Boja 4"), (_, _) => PickConfigColor(5), 250);
-        _bgBtn = Ui.Btn(L.T("Pozadina"), (_, _) => PickConfigColor(3), 250);
+        _countRow.Controls.Add(countLbl);
+        _countRow.Controls.Add(_countSeg);
+        var colGrid = new FlowLayoutPanel
+        {
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true,
+            MaximumSize = new Size(256, 0), Margin = new Padding(0)
+        };
+        for (int i = 0; i < _colBtns.Length; i++)
+        {
+            int idx = i;
+            _colBtns[i] = Ui.Btn(L.F("Boja {0}", i + 1), (_, _) => PickConfigColor(idx), 122);
+            colGrid.Controls.Add(_colBtns[i]);
+        }
+        _bgBtn = Ui.Btn(L.T("Pozadina"), (_, _) => PickConfigColor(-1), 250);
         _colorsNote = new Label { AutoSize = true, MaximumSize = new Size(250, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 0) };
         cols.Controls.Add(_colorsTitle);
         cols.Controls.Add(_rainbowChk);
-        cols.Controls.Add(_c1Btn);
-        cols.Controls.Add(_c2Btn);
-        cols.Controls.Add(_fourChk);
-        cols.Controls.Add(_c3Btn);
-        cols.Controls.Add(_c4Btn);
+        cols.Controls.Add(_countRow);
+        cols.Controls.Add(colGrid);
         cols.Controls.Add(_bgBtn);
         cols.Controls.Add(_colorsNote);
         cols.Controls.Add(Ui.Btn(L.T("Zadane boje ovog efekta"), (_, _) => ResetEffectColors(false), 250));
         cols.Controls.Add(Ui.Btn(L.T("Zadane boje svih efekata"), (_, _) => ResetEffectColors(true), 250));
         controls.Controls.Add(Ui.Group(L.T("Boje efekta"), cols));
+        _palCard = Ui.Group(L.T("Palete boja"), BuildPaletteCard());
+        controls.Controls.Add(_palCard);
 
         // --- bojanje tipki
         var paint = Ui.Flow(FlowDirection.TopDown);
@@ -656,7 +672,7 @@ public sealed class MainForm : Form
         });
         controls.Controls.Add(Ui.Group(L.T("Raspored uređaja"), lay));
 
-        split.Controls.Add(controls, 0, 1);
+        split.Controls.Add(HudScrollHost.Wrap(controls), 0, 1);
         page.Controls.Add(split);
         return page;
     }
@@ -695,7 +711,7 @@ public sealed class MainForm : Form
         _gList = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, Font = Theme.UiFont(10.5f), DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 46 };
         _gList.DrawItem += DrawGItem;
         _gList.SelectedIndexChanged += (_, _) => LoadMacro();
-        left.Controls.Add(_gList, 0, 2);
+        left.Controls.Add(HudScrollHost.Wrap(_gList), 0, 2);
         left.Controls.Add(new Label
         {
             AutoSize = false, Dock = DockStyle.Fill, Height = 90, ForeColor = SystemColors.GrayText,
@@ -738,8 +754,9 @@ public sealed class MainForm : Form
         _steps = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, Font = Theme.Mono(9.5f), SelectionMode = SelectionMode.MultiExtended, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 32 };
         _steps.DrawItem += DrawStepItem;
         _steps.DoubleClick += (_, _) => EditStep();
-        mid.Controls.Add(_steps, 0, 2);
-        mid.SetColumnSpan(_steps, 2);
+        var stepsHost = HudScrollHost.Wrap(_steps);
+        mid.Controls.Add(stepsHost, 0, 2);
+        mid.SetColumnSpan(stepsHost, 2);
 
         _recInfo = new Label { AutoSize = true, ForeColor = Color.Firebrick, Margin = new Padding(3, 6, 3, 3) };
         mid.Controls.Add(_recInfo, 0, 3);
@@ -799,7 +816,7 @@ public sealed class MainForm : Form
         left.Controls.Add(Ui.Lbl(L.T("Profili:"), true), 0, 0);
         _profList = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
         _profList.SelectedIndexChanged += (_, _) => RefreshApps();
-        left.Controls.Add(_profList, 0, 1);
+        left.Controls.Add(HudScrollHost.Wrap(_profList), 0, 1);
         var pb = Ui.Flow();
         pb.Controls.Add(Ui.Btn(L.T("Novi"), (_, _) => NewProfile(false)));
         pb.Controls.Add(Ui.Btn(L.T("Dupliciraj"), (_, _) => NewProfile(true)));
@@ -825,7 +842,7 @@ public sealed class MainForm : Form
         right.Controls.Add(_effLabel, 0, 1);
         right.Controls.Add(Ui.Lbl(L.T("Aplikacije koje uključuju odabrani profil:"), true), 0, 2);
         _appList = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
-        right.Controls.Add(_appList, 0, 3);
+        right.Controls.Add(HudScrollHost.Wrap(_appList), 0, 3);
         var ab = Ui.Flow();
         ab.Controls.Add(Ui.Btn(L.T("Dodaj iz pokrenutih…"), (_, _) => AddAppFromRunning()));
         ab.Controls.Add(Ui.Btn(L.T("Dodaj .exe…"), (_, _) => AddAppFromFile()));
@@ -839,7 +856,7 @@ public sealed class MainForm : Form
 
     private Control BuildSettingsTab()
     {
-        var page = new Panel { Padding = new Padding(8), AutoScroll = true, BackColor = Theme.Ground };
+        var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
         var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
 
         var general = Ui.Flow(FlowDirection.TopDown);
@@ -1147,7 +1164,7 @@ public sealed class MainForm : Form
 
         // sve pločice iste širine (najšira određuje širinu ostalih)
         flow.Layout += (_, _) => EqualizeCards(flow);
-        page.Controls.Add(flow);
+        page.Controls.Add(HudScrollHost.Wrap(flow));
         return page;
     }
 
@@ -1422,19 +1439,22 @@ public sealed class MainForm : Form
 
     // ================================================================= osvjetljenje
 
+    /// <summary>Odabir boje efekta: 0–7 = Boja 1–8, -1 = pozadina.</summary>
     private void PickConfigColor(int which)
     {
         var ep = P.Lighting.Current;
-        string cur = which switch { 1 => ep.Color1, 2 => ep.Color2, 4 => ep.Color3, 5 => ep.Color4, _ => ep.Background };
+        string cur = which < 0 ? ep.Background : ep.GetColor(which) ?? (which >= 2 ? EffectParams.ExtraDefaults[which - 2] : "#00C8FF");
         var c = Ui.PickColor(this, ColorUtil.Parse(cur));
         if (!c.HasValue) return;
         string hex = ColorUtil.ToHex(c.Value);
-        if (which == 1) ep.Color1 = hex;
-        else if (which == 2) ep.Color2 = hex;
-        else if (which == 4) ep.Color3 = hex;
-        else if (which == 5) ep.Color4 = hex;
-        else ep.Background = hex;
+        if (which < 0) ep.Background = hex;
+        else
+        {
+            ep.SetColor(which, hex);
+            ep.Palette = null;                          // vlastita izmjena: paleta više nije ista
+        }
         UpdateColorButtons();
+        UpdatePaletteSelection();
         _c.LightingChanged(P);
     }
 
@@ -1446,12 +1466,7 @@ public sealed class MainForm : Form
         {
             var ep = lc.For(e);
             var d = EffectParams.DefaultFor(e, null);
-            ep.Color1 = d.Color1;
-            ep.Color2 = d.Color2;
-            ep.Color3 = d.Color3;
-            ep.Color4 = d.Color4;
-            ep.Background = d.Background;
-            ep.Rainbow = d.Rainbow;
+            ep.CopyColorsFrom(d);
         }
         LoadEffectParams();
         _c.LightingChanged(P);
@@ -1483,6 +1498,7 @@ public sealed class MainForm : Form
             _loading = was;
         }
         UpdateColorButtons();
+        UpdatePaletteSelection();
     }
 
     private void UpdateColorButtons()
@@ -1500,19 +1516,277 @@ public sealed class MainForm : Form
             Ui.PaintSwatch(b, enabled ? ColorUtil.Parse(hex) : Theme.ControlBg);
             if (!enabled) b.ForeColor = Theme.Muted;
         }
-        Set(_c1Btn, slot.C1, ep.Color1, custom);
-        Set(_c2Btn, slot.C2, ep.Color2, custom);
-        bool four = EffectParams.SupportsFourColors(lc.Effect) && slot.C2 != null;
+        bool multi = EffectParams.SupportsMultiColors(lc.Effect) && slot.C2 != null;
+        int count = ep.ColorCount();
         bool was = _loading;
         _loading = true;
-        _fourChk.Visible = four;
-        _fourChk.Checked = ep.Color3 != null || ep.Color4 != null;
-        _fourChk.Enabled = custom;
+        _countRow.Visible = multi;
+        _countSeg.SelectedIndex = count / 2 - 1;
+        _countSeg.Enabled = custom;
         _loading = was;
-        bool show34 = four && _fourChk.Checked;
-        Set(_c3Btn, show34 ? L.T("Boja 3") : null, ep.Color3 ?? ep.Color2, custom);
-        Set(_c4Btn, show34 ? L.T("Boja 4") : null, ep.Color4 ?? ep.Color2, custom);
+        for (int i = 0; i < _colBtns.Length; i++)
+        {
+            var b = _colBtns[i];
+            string label = multi ? L.F("Boja {0}", i + 1) : i == 0 ? slot.C1 : i == 1 ? slot.C2 : null;
+            if (label == null) { b.Visible = false; continue; }
+            b.Width = multi ? 122 : 250;
+            string hex = ep.GetColor(i) ?? (i >= 2 ? EffectParams.ExtraDefaults[i - 2] : "#00C8FF");
+            bool used = !multi || i < count;
+            Set(b, label, hex, custom && used);
+            if (!(custom && used)) Ui.PaintSwatch(b, Theme.Lerp(ColorUtil.Parse(hex), Theme.ControlBg, used ? 0.85f : 0.75f));
+            if (!(custom && used)) b.ForeColor = Theme.Muted;
+        }
         Set(_bgBtn, slot.Bg, ep.Background, true);
+    }
+
+    // ================================================================= palete boja
+
+    private Control BuildPaletteCard()
+    {
+        var pal = Ui.Flow(FlowDirection.TopDown);
+        _palChips = new FlowLayoutPanel
+        {
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true,
+            MaximumSize = new Size(540, 0), Margin = new Padding(0, 0, 0, 4)
+        };
+        foreach (var cat in new[] { "Sve" }.Concat(Palettes.Categories).Append("Vlastite"))
+        {
+            var chip = new PaletteChip(cat, L.T(cat));
+            chip.Click += (_, _) => { _palCat = chip.Key; BuildPaletteGrid(); };
+            _palChips.Controls.Add(chip);
+        }
+        pal.Controls.Add(_palChips);
+
+        var target = Ui.Flow();
+        var tl = Ui.Lbl(L.T("Primijeni na:"));
+        tl.Margin = new Padding(3, 10, 6, 3);
+        _palTarget = new SegmentBar(new[] { L.T("Ovaj efekt"), L.T("Sve efekte") },
+            new[] { L.T("Paleta mijenja boje samo odabranog efekta"), L.T("Paleta mijenja boje svih efekata odjednom") })
+        { Width = 250, Margin = new Padding(3, 3, 3, 3) };
+        _palTarget.SelectedIndex = 0;
+        target.Controls.Add(tl);
+        target.Controls.Add(_palTarget);
+        pal.Controls.Add(target);
+
+        _palGrid = new FlowLayoutPanel { AutoScroll = true, WrapContents = true, Size = new Size(540, 272), Margin = new Padding(0, 4, 0, 4), BackColor = Theme.Surface };
+        pal.Controls.Add(HudScrollHost.Wrap(_palGrid));
+
+        var actions = Ui.Flow();
+        actions.MaximumSize = new Size(540, 0);
+        actions.Controls.Add(Ui.Btn(L.T("Spremi kao paletu"), (_, _) => SaveCurrentAsPalette()));
+        actions.Controls.Add(Ui.Btn(L.T("Obrni redoslijed"), (_, _) => ReverseEffectColors()));
+        actions.Controls.Add(Ui.Btn(L.T("Nasumična paleta"), (_, _) => RandomPalette()));
+        pal.Controls.Add(actions);
+        _palStatus = new Label { AutoSize = true, MaximumSize = new Size(530, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 0), Text = L.T("Klikni paletu da je primijeniš. Desni klik na vlastitu paletu: preimenuj ili obriši.") };
+        pal.Controls.Add(_palStatus);
+        BuildPaletteGrid();
+        return pal;
+    }
+
+    private IEnumerable<(string Id, string Name, string[] Colors, bool Custom)> PaletteList()
+    {
+        if (_palCat == "Vlastite")
+            return _c.Settings.CustomPalettes.Select(cp => (cp.Id, cp.Name, cp.Colors, true));
+        return Palettes.All.Where(p => _palCat == "Sve" || p.Category == _palCat).Select(p => (p.Id, L.T(p.Name), p.Colors, false));
+    }
+
+    private void BuildPaletteGrid()
+    {
+        if (_palGrid == null) return;
+        _palGrid.SuspendLayout();
+        var old = _palGrid.Controls.Cast<Control>().ToList();
+        _palGrid.Controls.Clear();
+        foreach (var c in old) c.Dispose();
+        foreach (var (id, name, colors, custom) in PaletteList())
+        {
+            var tile = new PaletteTile(id, name, colors);
+            string[] cols = colors;
+            string nm = name;
+            tile.Click += (_, _) => ApplyPalette(id, nm, cols);
+            if (custom)
+            {
+                var menu = new ContextMenuStrip { Renderer = new DarkRenderer(), BackColor = Theme.Surface, ForeColor = Theme.TextSoft, Font = Theme.UiFont(10f) };
+                menu.Items.Add(L.T("Preimenuj paletu…"), null, (_, _) => RenameCustomPalette(id));
+                menu.Items.Add(L.T("Obriši paletu"), null, (_, _) => DeleteCustomPalette(id));
+                tile.ContextMenuStrip = menu;
+                tile.Disposed += (_, _) => menu.Dispose();
+            }
+            _palGrid.Controls.Add(tile);
+        }
+        if (_palGrid.Controls.Count == 0)
+            _palGrid.Controls.Add(new Label
+            {
+                AutoSize = false, Size = new Size(500, 60), ForeColor = Theme.Muted, BackColor = Color.Transparent,
+                Text = L.T("Još nemaš vlastitih paleta. Namjesti boje efekta i klikni „Spremi kao paletu“.")
+            });
+        _palGrid.ResumeLayout();
+        _palGrid.AutoScrollPosition = Point.Empty;
+        foreach (var chip in _palChips.Controls.OfType<PaletteChip>())
+        {
+            chip.Selected = chip.Key == _palCat;
+            chip.Invalidate();
+        }
+        UpdatePaletteSelection();
+    }
+
+    private void UpdatePaletteSelection()
+    {
+        if (_palGrid == null) return;
+        string cur = P.Lighting.Current.Palette;
+        foreach (var t in _palGrid.Controls.OfType<PaletteTile>())
+        {
+            bool sel = cur != null && t.PaletteId == cur;
+            if (t.Selected == sel) continue;
+            t.Selected = sel;
+            t.Invalidate();
+        }
+    }
+
+    /// <summary>Za snimke zaslona: primijeni paletu i pomakni popis do kartice paleta.</summary>
+    internal void ShowPalettesForScreenshots(string paletteId, string category)
+    {
+        ShowPage(0);
+        _palCat = category;
+        BuildPaletteGrid();
+        var p = Palettes.All.First(x => x.Id == paletteId);
+        ApplyPalette(p.Id, L.T(p.Name), p.Colors);
+        if (_palCard?.Parent is ScrollableControl sc) sc.ScrollControlIntoView(_palCard);
+    }
+
+    private string EffectName(EffectType e) => L.T(Effects.FirstOrDefault(x => x.Type == e).Name) ?? e.ToString();
+
+    private void ApplyPalette(string id, string name, string[] colors)
+    {
+        if (colors == null || colors.Length == 0) return;
+        var lc = P.Lighting;
+        bool all = _palTarget.SelectedIndex == 1;
+        var targets = all
+            ? Enum.GetValues<EffectType>().Where(e => Slots.TryGetValue(e, out var sl) && sl.C1 != null).ToArray()
+            : new[] { lc.Effect };
+        if (!all && (!Slots.TryGetValue(lc.Effect, out var cs) || cs.C1 == null))
+        {
+            _palStatus.Text = L.T("Ovaj efekt ne koristi boje – odaberi drugi efekt ili „Sve efekte“.");
+            return;
+        }
+        foreach (var e in targets) ApplyPaletteTo(lc.For(e), e, colors, id);
+        LoadEffectParams();
+        _c.LightingChanged(P);
+        _palStatus.Text = all
+            ? L.F("Paleta „{0}“ primijenjena na sve efekte.", name)
+            : L.F("Paleta „{0}“ primijenjena na efekt {1}.", name, EffectName(lc.Effect));
+    }
+
+    private static void ApplyPaletteTo(EffectParams ep, EffectType e, string[] colors, string id)
+    {
+        var slot = Slots.TryGetValue(e, out var sl) ? sl : default;
+        if (EffectParams.SupportsMultiColors(e) && slot.C2 != null)
+        {
+            int n = colors.Length >= 8 ? 8 : colors.Length >= 6 ? 6 : colors.Length >= 4 ? 4 : 2;
+            for (int i = 0; i < 8; i++) ep.SetColor(i, colors[Math.Min(i, colors.Length - 1)]);
+            ep.Colors = n;
+            ep.Rainbow = false;                         // paleta zamjenjuje dugu
+        }
+        else
+        {
+            var (a, b) = PickPair(colors);
+            ep.Color1 = a;
+            if (slot.C2 != null) ep.Color2 = b;
+            if (slot.RainbowOpt) ep.Rainbow = false;
+        }
+        ep.Palette = id;
+    }
+
+    /// <summary>Za efekte s dvije boje: najživlja boja palete i boja koja se od nje najviše razlikuje.</summary>
+    private static (string, string) PickPair(string[] colors)
+    {
+        var cs = colors.Select(h => ColorUtil.Parse(h, Color.Black)).ToArray();
+        int Vivid(Color c) => (Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B))) * 2 + Math.Max(c.R, Math.Max(c.G, c.B));
+        int ia = 0;
+        for (int i = 1; i < cs.Length; i++) if (Vivid(cs[i]) > Vivid(cs[ia])) ia = i;
+        int ib = ia;
+        double best = -1;
+        for (int i = 0; i < cs.Length; i++)
+        {
+            double d = Math.Pow(cs[i].R - cs[ia].R, 2) + Math.Pow(cs[i].G - cs[ia].G, 2) + Math.Pow(cs[i].B - cs[ia].B, 2);
+            if (d > best) { best = d; ib = i; }
+        }
+        return (ColorUtil.ToHex(cs[ia]), ColorUtil.ToHex(cs[ib]));
+    }
+
+    private string[] CurrentEffectColors()
+    {
+        var lc = P.Lighting;
+        var ep = lc.Current;
+        var slot = Slots.TryGetValue(lc.Effect, out var sl) ? sl : default;
+        if (EffectParams.SupportsMultiColors(lc.Effect) && slot.C2 != null) return ep.ActiveColors();
+        return new[] { ep.Color1 ?? "#00C8FF", ep.Color2 ?? ep.Color1 ?? "#FF2A6D" };
+    }
+
+    private void SaveCurrentAsPalette()
+    {
+        var list = _c.Settings.CustomPalettes;
+        int n = 1;
+        while (list.Any(p => p.Name == L.F("Moja paleta {0}", n))) n++;
+        var cp = new CustomPalette { Id = "moja-" + Guid.NewGuid().ToString("N")[..8], Name = L.F("Moja paleta {0}", n), Colors = CurrentEffectColors() };
+        list.Add(cp);
+        P.Lighting.Current.Palette = cp.Id;
+        _c.SaveSoon();
+        _palCat = "Vlastite";
+        BuildPaletteGrid();
+        _palStatus.Text = L.F("Spremljeno kao „{0}“.", cp.Name);
+    }
+
+    private void RenameCustomPalette(string id)
+    {
+        var cp = _c.Settings.CustomPalettes.FirstOrDefault(p => p.Id == id);
+        if (cp == null) return;
+        string name = PromptDialog.Show(this, L.T("Preimenuj paletu"), L.T("Naziv palete:"), cp.Name);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        cp.Name = name.Trim();
+        _c.SaveSoon();
+        BuildPaletteGrid();
+    }
+
+    private void DeleteCustomPalette(string id)
+    {
+        int removed = _c.Settings.CustomPalettes.RemoveAll(p => p.Id == id);
+        if (removed == 0) return;
+        _c.SaveSoon();
+        BuildPaletteGrid();
+        _palStatus.Text = L.T("Paleta obrisana.");
+    }
+
+    private void ReverseEffectColors()
+    {
+        var lc = P.Lighting;
+        var ep = lc.Current;
+        var slot = Slots.TryGetValue(lc.Effect, out var sl) ? sl : default;
+        if (slot.C1 == null) return;
+        if (EffectParams.SupportsMultiColors(lc.Effect) && slot.C2 != null)
+        {
+            var act = ep.ActiveColors();
+            ep.Colors = act.Length;
+            for (int i = 0; i < act.Length; i++) ep.SetColor(i, act[act.Length - 1 - i]);
+        }
+        else if (slot.C2 != null) (ep.Color1, ep.Color2) = (ep.Color2, ep.Color1);
+        ep.Palette = null;
+        LoadEffectParams();
+        _c.LightingChanged(P);
+        _palStatus.Text = L.T("Redoslijed boja je obrnut.");
+    }
+
+    private void RandomPalette()
+    {
+        var p = Palettes.All[Random.Shared.Next(Palettes.All.Length)];
+        if (_palCat != "Sve" && _palCat != p.Category)
+        {
+            _palCat = "Sve";
+            BuildPaletteGrid();
+        }
+        ApplyPalette(p.Id, L.T(p.Name), p.Colors);
+        var tile = _palGrid.Controls.OfType<PaletteTile>().FirstOrDefault(t => t.PaletteId == p.Id);
+        if (tile != null) _palGrid.ScrollControlIntoView(tile);
+        _palStatus.Text = L.F("Nasumično: {0}", L.T(p.Name)) + "  ·  " + _palStatus.Text;
     }
 
     private void PaintSelected(Color? color)

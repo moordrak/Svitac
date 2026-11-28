@@ -47,13 +47,80 @@ public sealed class EffectParams
     public string Color2;
     public string Color3;           // neobavezne dodatne boje gradijenta (null = samo dvije boje)
     public string Color4;
+    public string Color5;
+    public string Color6;
+    public string Color7;
+    public string Color8;
+    /// <summary>Koliko boja efekt koristi (2, 4, 6 ili 8); 0 = stari zapis, broj se izvodi iz popunjenih boja.</summary>
+    public int Colors;
+    /// <summary>Oznaka zadnje primijenjene palete (samo za označavanje u sučelju).</summary>
+    public string Palette;
     public string Background = "#000000";
     public int Speed = 50;          // 1..100
     public int Direction;           // 0 lijevo→desno, 1 desno→lijevo, 2 gore→dolje, 3 iz središta
     public bool Rainbow = true;     // kod efekata s dugom: duga ili vlastite boje (Boja 1 ↔ Boja 2)
 
-    /// <summary>Efekti koji prelijevaju boje pa mogu imati i Boju 3 i Boju 4.</summary>
-    public static bool SupportsFourColors(EffectType e) => e is EffectType.Wave or EffectType.ColorCycle or EffectType.Swirl
+    /// <summary>Zamjenske boje kad dodatna boja još nije postavljena (Boja 3 … Boja 8).</summary>
+    public static readonly string[] ExtraDefaults = { "#FFD000", "#00FF88", "#FF2A6D", "#7A2BFF", "#FFFFFF", "#00C8FF" };
+
+    public string GetColor(int i) => i switch
+    {
+        0 => Color1, 1 => Color2, 2 => Color3, 3 => Color4, 4 => Color5, 5 => Color6, 6 => Color7, 7 => Color8, _ => null
+    };
+
+    public void SetColor(int i, string hex)
+    {
+        switch (i)
+        {
+            case 0: Color1 = hex; break;
+            case 1: Color2 = hex; break;
+            case 2: Color3 = hex; break;
+            case 3: Color4 = hex; break;
+            case 4: Color5 = hex; break;
+            case 5: Color6 = hex; break;
+            case 6: Color7 = hex; break;
+            case 7: Color8 = hex; break;
+        }
+    }
+
+    /// <summary>Broj boja koje efekt koristi: 2, 4, 6 ili 8.</summary>
+    public int ColorCount()
+    {
+        if (Colors >= 2) return Math.Clamp(Colors / 2 * 2, 2, 8);
+        int n = 2;                                    // stari zapis: Boja 3/4 postavljene = četiri boje
+        while (n < 8 && !string.IsNullOrEmpty(GetColor(n))) n++;
+        return n <= 2 ? 2 : n <= 4 ? 4 : n <= 6 ? 6 : 8;
+    }
+
+    /// <summary>Postavlja broj boja; nedostajuće boje dobiju zamjenske vrijednosti, ostale se pamte.</summary>
+    public void SetColorCount(int n)
+    {
+        Colors = Math.Clamp(n / 2 * 2, 2, 8);
+        for (int i = 2; i < Colors; i++)
+            if (string.IsNullOrEmpty(GetColor(i))) SetColor(i, ExtraDefaults[i - 2]);
+    }
+
+    /// <summary>Boje koje efekt stvarno koristi, redom (bez praznih).</summary>
+    public string[] ActiveColors()
+    {
+        int n = ColorCount();
+        var r = new string[n];
+        for (int i = 0; i < n; i++)
+            r[i] = string.IsNullOrEmpty(GetColor(i)) ? (i < 2 ? (i == 0 ? "#00C8FF" : "#FF2A6D") : ExtraDefaults[i - 2]) : GetColor(i);
+        return r;
+    }
+
+    public void CopyColorsFrom(EffectParams d)
+    {
+        for (int i = 0; i < 8; i++) SetColor(i, d.GetColor(i));
+        Colors = d.Colors;
+        Palette = d.Palette;
+        Background = d.Background;
+        Rainbow = d.Rainbow;
+    }
+
+    /// <summary>Efekti koji prelijevaju boje pa mogu imati do osam boja.</summary>
+    public static bool SupportsMultiColors(EffectType e) => e is EffectType.Wave or EffectType.ColorCycle or EffectType.Swirl
         or EffectType.RadialRainbow or EffectType.GradientWave or EffectType.Mosaic or EffectType.Audio or EffectType.Spectrum;
 
     public static EffectParams DefaultFor(EffectType e, LightingConfig legacy)
@@ -176,6 +243,16 @@ public sealed class AppSettings
     public bool PcSwapRG;                 // dodatna zamjena crvene i zelene za ventilatore s drugim redoslijedom
     /// <summary>Raspored uređaja na slici: "mouse", "ram", "pc:&lt;izlaz&gt;" → položaj, oblik i smjer.</summary>
     public Dictionary<string, DevicePlacement> Placements = new();
+    /// <summary>Palete boja koje je korisnik spremio.</summary>
+    public List<CustomPalette> CustomPalettes = new();
+}
+
+/// <summary>Vlastita paleta boja (do osam boja).</summary>
+public sealed class CustomPalette
+{
+    public string Id;
+    public string Name;
+    public string[] Colors = Array.Empty<string>();
 }
 
 /// <summary>Kako je uređaj postavljen na slici (o tome ovisi kako ga efekti zahvaćaju).</summary>
@@ -259,6 +336,8 @@ public static class SettingsStore
         s.Profiles ??= new();
         s.ZoneOverrides ??= new();
         s.Placements ??= new();
+        s.CustomPalettes ??= new();
+        s.CustomPalettes.RemoveAll(cp => cp == null || cp.Colors == null || cp.Colors.Length < 2);
         foreach (var k in s.Placements.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) s.Placements.Remove(k);
         if (s.Profiles.Count == 0) s.Profiles.Add(CreateDefaultProfile());
         foreach (var p in s.Profiles)

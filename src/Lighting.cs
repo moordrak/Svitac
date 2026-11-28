@@ -63,11 +63,14 @@ public sealed class EffectRenderer : IDisposable
         var c2 = ColorUtil.Parse(ep.Color2, Color.Red);
         var bg = ColorUtil.Parse(ep.Background, Color.Black);
         double speed = Math.Clamp(ep.Speed, 1, 100) / 50.0;    // 0.02 .. 2
-        // do četiri vlastite boje (Boja 3 i 4 su neobavezne)
+        // do osam vlastitih boja (2, 4, 6 ili 8 – npr. iz palete); ostali efekti koriste samo Boju 1 i 2
         var stops = new List<Color> { c1, c2 };
-        if (!string.IsNullOrEmpty(ep.Color3)) stops.Add(ColorUtil.Parse(ep.Color3, c2));
-        if (!string.IsNullOrEmpty(ep.Color4)) stops.Add(ColorUtil.Parse(ep.Color4, c2));
-        // gradijent 0..1: Boja 1 → Boja 2 (→ Boja 3 → Boja 4)
+        if (EffectParams.SupportsMultiColors(cfg.Effect))
+        {
+            var act = ep.ActiveColors();
+            for (int i = 2; i < act.Length; i++) stops.Add(ColorUtil.Parse(act[i], c2));
+        }
+        // gradijent 0..1: Boja 1 → Boja 2 (→ … → Boja 8)
         Color Grad(double k)
         {
             k = Math.Clamp(k, 0, 1) * (stops.Count - 1);
