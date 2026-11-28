@@ -14,6 +14,7 @@ internal sealed class FansPage : Panel
     private bool _demo, _loading;
     private FanSnapshot _snap;
     private int _sel = -1;          // indeks kanala na čipu
+    private bool _ready;            // ima očitanja (ne ovisi o tome je li stranica trenutno vidljiva)
 
     private TeleBox _tCpu, _tGpu, _tCount, _tProfile;
     private Button _enableBtn, _disableBtn, _adminBtn, _reportBtn;
@@ -342,6 +343,7 @@ internal sealed class FansPage : Panel
         bool elevated = PawnIoHost.IsElevated || _demo;
         _snap = _demo ? Jitter(_snap) : _c.Fans.Snapshot;
         bool ready = enabled && elevated && _snap != null;
+        _ready = ready;
 
         _enableBtn.Visible = !enabled;
         _adminBtn.Visible = enabled && !elevated;
@@ -449,7 +451,7 @@ internal sealed class FansPage : Panel
     private void LoadEditor(bool updateOnly = false)
     {
         var fan = _snap?.Fans.FirstOrDefault(f => f.Index == _sel);
-        _editCard.Visible = fan != null && _fanCard.Visible;
+        _editCard.Visible = fan != null && _ready;
         if (fan == null) return;
         var prof = _c.ActiveFanProfile ?? new FanProfile { Id = "bios" };
         bool editable = prof.Id != "bios";
@@ -587,7 +589,9 @@ internal sealed class FanCard : Control
         var modeColor = _mode == "BIOS" ? Theme.Muted : _mode == "TEST" ? Theme.Warn : Theme.Accent;
         var ms = TextRenderer.MeasureText(g, _mode, smallFont, Size.Empty, TextFormatFlags.NoPadding);
         TextRenderer.DrawText(g, _mode, smallFont, new Rectangle(Width - 10 - ms.Width, 12, ms.Width, 14), modeColor, FR);
-        TextRenderer.DrawText(g, _name + (_pump ? " · " + L.T("pumpa") : ""), nameFont, new Rectangle(x, 10, w - ms.Width - 6, 18), Theme.TextSoft, F);
+        string pumpTag = L.T("pumpa");
+        bool tag = _pump && !_name.Contains(pumpTag, StringComparison.OrdinalIgnoreCase);
+        TextRenderer.DrawText(g, _name + (tag ? " · " + pumpTag : ""), nameFont, new Rectangle(x, 10, w - ms.Width - 6, 18), Theme.TextSoft, F);
         string rpm = _r.Rpm is float v ? $"{v:0}" : "—";
         var vs = TextRenderer.MeasureText(g, rpm, valueFont, Size.Empty, TextFormatFlags.NoPadding);
         TextRenderer.DrawText(g, rpm, valueFont, new Rectangle(x, 30, w, vs.Height), on ? Theme.Text : Theme.Muted, F);
