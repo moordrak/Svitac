@@ -391,7 +391,7 @@ public sealed class MainForm : Form
         _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(24, 12, 24, 12) };
         AddPage(nav, L.T("Osvjetljenje"), "\uE706", L.T("Klikni ili povuci preko tipki za odabir, zatim ih oboji kistom."), BuildLightingTab());
         _mousePage = new MousePage(_c, ShowPage);
-        AddPage(nav, L.T("Miš"), "\uE962", L.T("DPI, brzina izvještavanja i tipke miša. Upisuju se u memoriju miša, pa rade i bez programa."), _mousePage);
+        AddPage(nav, L.T("Miš"), "\uE962", L.T("DPI, odziv i tipke, upisani u memoriju miša."), _mousePage);
         AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 u tri banke. Banku na tipkovnici biraš tipkama M1, M2 i M3."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());

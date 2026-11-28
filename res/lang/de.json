@@ -575,5 +575,5 @@
  "Odaberi tipku na slici": "Taste im Bild wählen",
  "Miš nema ugrađene profile (0x8100).": "Die Maus hat keine integrierten Profile (0x8100).",
  "Nepoznat format memorije miša (model {0}, format {1}, sektor {2}).": "Unbekanntes Speicherformat der Maus (Modell {0}, Format {1}, Sektor {2}).",
- "DPI, brzina izvještavanja i tipke miša. Upisuju se u memoriju miša, pa rade i bez programa.": "DPI, Abfragerate und Tasten der Maus. Sie werden in den Mausspeicher geschrieben und funktionieren auch ohne das Programm."
+ "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, Abfragerate und Tasten, im Mausspeicher gespeichert."
 }

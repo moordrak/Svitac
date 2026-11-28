@@ -642,6 +642,9 @@ internal sealed class MousePage : Panel
         _readBtn.Enabled = on && !_busy;
         _applyBtn.Enabled = on && !_busy && _state != null;
         _applyBtn.Text = _dirty ? L.T("Primijeni") + " ●" : L.T("Primijeni");
+        // isključeni gumb ne smije izgledati kao istaknuti
+        if (_applyBtn.Enabled) { Theme.StyleFlat(_applyBtn, Theme.Accent, Theme.Accent); _applyBtn.ForeColor = Color.FromArgb(4, 16, 24); }
+        else Theme.StyleFlat(_applyBtn, Theme.ControlBg, Theme.Border);
 
         string text = _statusText;
         bool err = _statusError;

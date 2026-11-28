@@ -575,5 +575,5 @@
  "Odaberi tipku na slici": "Pick a button in the picture",
  "Miš nema ugrađene profile (0x8100).": "The mouse has no onboard profiles (0x8100).",
  "Nepoznat format memorije miša (model {0}, format {1}, sektor {2}).": "Unknown mouse memory format (model {0}, format {1}, sector {2}).",
- "DPI, brzina izvještavanja i tipke miša. Upisuju se u memoriju miša, pa rade i bez programa.": "Mouse DPI, report rate and buttons. They are written to the mouse memory, so they work without the program."
+ "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, polling and buttons, stored in the mouse memory."
 }
