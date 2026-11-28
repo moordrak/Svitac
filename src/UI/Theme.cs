@@ -174,9 +174,10 @@ internal static class Theme
                 l.BorderStyle = BorderStyle.None;
                 return;
             case ComboBox cb:
-                cb.BackColor = ControlBg;
+                cb.BackColor = Input;
                 cb.ForeColor = Text;
                 cb.FlatStyle = FlatStyle.Flat;
+                HudComboSkin.Attach(cb);
                 return;
             case NumericUpDown n:
                 n.BackColor = Input;
@@ -315,6 +316,189 @@ internal static class Theme
             string s = ch.ToString();
             g.DrawString(s, font, b, x, at.Y, sf);
             x += g.MeasureString(s, font, PointF.Empty, sf).Width + spacing;
+        }
+    }
+}
+
+/// <summary>
+/// Futuristički izgled padajućeg izbornika: ComboBox se crta sam (tamna podloga, tanki rub s odrezanim
+/// gornjim desnim kutom, cijan naglasak kad je aktivan, strelica u obliku „V“), a stavke na popisu su tamne
+/// s naglašenom odabranom stavkom. Windows tako više ne crta svoj stari 3D/bijeli rub, a cijeli rub je unutar
+/// kontrole, pa se donji rub ne može odrezati.
+/// </summary>
+internal sealed class HudComboSkin : NativeWindow
+{
+    private const int WM_PAINT = 0x000F, WM_ERASEBKGND = 0x0014, WM_MOUSEMOVE = 0x0200, WM_MOUSELEAVE = 0x02A3;
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ComboBox, HudComboSkin> Skins = new();
+    private readonly ComboBox _cb;
+    private bool _hover;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PAINTSTRUCT
+    {
+        public IntPtr hdc;
+        public int fErase;
+        public int left, top, right, bottom;
+        public int fRestore, fIncUpdate;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public byte[] rgbReserved;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TRACKMOUSEEVENT
+    {
+        public int cbSize;
+        public int dwFlags;
+        public IntPtr hwndTrack;
+        public int dwHoverTime;
+    }
+
+    [DllImport("user32.dll")] private static extern IntPtr BeginPaint(IntPtr hwnd, out PAINTSTRUCT ps);
+    [DllImport("user32.dll")] private static extern bool EndPaint(IntPtr hwnd, ref PAINTSTRUCT ps);
+    [DllImport("user32.dll")] private static extern bool TrackMouseEvent(ref TRACKMOUSEEVENT e);
+
+    private HudComboSkin(ComboBox cb)
+    {
+        _cb = cb;
+        cb.HandleCreated += (_, _) => { if (Handle == IntPtr.Zero) AssignHandle(cb.Handle); };
+        cb.HandleDestroyed += (_, _) => ReleaseHandle();
+        if (cb.IsHandleCreated) AssignHandle(cb.Handle);
+        cb.GotFocus += (_, _) => cb.Invalidate();
+        cb.LostFocus += (_, _) => cb.Invalidate();
+        cb.DropDown += (_, _) => cb.Invalidate();
+        cb.DropDownClosed += (_, _) => cb.Invalidate();
+        cb.SelectedIndexChanged += (_, _) => cb.Invalidate();
+        cb.EnabledChanged += (_, _) => cb.Invalidate();
+        cb.FontChanged += (_, _) => FitItemHeight();
+        cb.DpiChangedAfterParent += (_, _) => FitItemHeight();
+
+        cb.DrawMode = DrawMode.OwnerDrawFixed;
+        FitItemHeight();
+        cb.DrawItem += DrawItem;
+    }
+
+    public static void Attach(ComboBox cb)
+    {
+        if (Skins.TryGetValue(cb, out _)) return;
+        Skins.Add(cb, new HudComboSkin(cb));
+    }
+
+    private void FitItemHeight()
+    {
+        int h = TextRenderer.MeasureText("Ag", _cb.Font).Height + 6;
+        if (_cb.ItemHeight != h) _cb.ItemHeight = h;
+    }
+
+    private void DrawItem(object sender, DrawItemEventArgs e)
+    {
+        var g = e.Graphics;
+        var r = e.Bounds;
+        bool edit = (e.State & DrawItemState.ComboBoxEdit) != 0;
+        bool sel = !edit && (e.State & DrawItemState.Selected) != 0;
+        using (var bg = new SolidBrush(sel ? Theme.AccentBg : Theme.Input)) g.FillRectangle(bg, r);
+        if (sel) using (var bar = new SolidBrush(Theme.Accent)) g.FillRectangle(bar, r.X, r.Y, 2, r.Height);
+        if (e.Index < 0) return;
+        string text = _cb.GetItemText(_cb.Items[e.Index]);
+        TextRenderer.DrawText(g, text, _cb.Font, new Rectangle(r.X + 8, r.Y, r.Width - 10, r.Height), sel ? Theme.Text : Theme.TextSoft,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        switch (m.Msg)
+        {
+            case WM_PAINT when _cb.DropDownStyle == ComboBoxStyle.DropDownList:
+            {
+                IntPtr hdc = BeginPaint(m.HWnd, out var ps);
+                try
+                {
+                    var rect = new Rectangle(0, 0, _cb.Width, _cb.Height);
+                    if (rect.Width > 0 && rect.Height > 0)
+                    {
+                        using var buf = BufferedGraphicsManager.Current.Allocate(hdc, rect);
+                        Paint(buf.Graphics, rect, true);
+                        buf.Render();
+                    }
+                }
+                finally
+                {
+                    EndPaint(m.HWnd, ref ps);
+                }
+                return;
+            }
+            case WM_PAINT:
+            {
+                // uredivi izbornik: tekst crta Windows (polje za unos), a rub i strelica crtaju se preko
+                base.WndProc(ref m);
+                using var g = Graphics.FromHwnd(m.HWnd);
+                Paint(g, new Rectangle(0, 0, _cb.Width, _cb.Height), false);
+                return;
+            }
+            case WM_ERASEBKGND when _cb.DropDownStyle == ComboBoxStyle.DropDownList:
+                m.Result = (IntPtr)1;
+                return;
+            case WM_MOUSEMOVE:
+                if (!_hover)
+                {
+                    _hover = true;
+                    var t = new TRACKMOUSEEVENT { cbSize = Marshal.SizeOf<TRACKMOUSEEVENT>(), dwFlags = 0x02 /* TME_LEAVE */, hwndTrack = m.HWnd };
+                    TrackMouseEvent(ref t);
+                    _cb.Invalidate();
+                }
+                break;
+            case WM_MOUSELEAVE:
+                _hover = false;
+                _cb.Invalidate();
+                break;
+        }
+        base.WndProc(ref m);
+    }
+
+    private void Paint(Graphics g, Rectangle rect, bool full)
+    {
+        bool hot = _cb.Focused || _cb.DroppedDown || _hover;
+        bool enabled = _cb.Enabled;
+        int btnW = Math.Max(22, rect.Height);
+        var parentBg = _cb.Parent?.BackColor ?? Theme.Ground;
+        if (parentBg.A < 255) parentBg = Theme.Ground;
+
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var shape = new RectangleF(0.5f, 0.5f, rect.Width - 1.5f, rect.Height - 1.5f);
+        float cut = Math.Min(8, rect.Height / 3f);
+        using var path = Theme.Cut(shape, cut);
+        if (full)
+        {
+            g.Clear(parentBg);
+            using (var bg = new SolidBrush(hot ? Color.FromArgb(14, 20, 31) : Theme.Input)) g.FillPath(bg, path);
+            string text = _cb.SelectedIndex >= 0 ? _cb.GetItemText(_cb.SelectedItem) : _cb.Text;
+            TextRenderer.DrawText(g, text, _cb.Font, new Rectangle(8, 0, rect.Width - btnW - 10, rect.Height),
+                enabled ? Theme.Text : Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        }
+        else
+        {
+            // uredivi: samo pokrij stari rub i područje strelice
+            using var edge = new Pen(Theme.Input, 3);
+            g.DrawRectangle(edge, 1, 1, rect.Width - 3, rect.Height - 3);
+            using var bb = new SolidBrush(Theme.Input);
+            g.FillRectangle(bb, rect.Width - btnW, 1, btnW - 1, rect.Height - 2);
+        }
+
+        // razdjelnik i strelica
+        float bx = rect.Width - btnW;
+        using (var sep = new Pen(Theme.BorderSoft)) g.DrawLine(sep, bx, 5, bx, rect.Height - 6);
+        float cx = bx + btnW / 2f, cy = rect.Height / 2f + (_cb.DroppedDown ? -1 : 1);
+        float aw = 4f, ah = 2.5f;
+        var arrow = _cb.DroppedDown
+            ? new[] { new PointF(cx - aw, cy + ah), new PointF(cx, cy - ah), new PointF(cx + aw, cy + ah) }
+            : new[] { new PointF(cx - aw, cy - ah), new PointF(cx, cy + ah), new PointF(cx + aw, cy - ah) };
+        using (var ap = new Pen(enabled ? (hot ? Theme.Accent : Theme.TextSoft) : Theme.Muted, 1.6f)) g.DrawLines(ap, arrow);
+
+        // rub s odrezanim kutom; kad je aktivan, cijan rub i kratka svjetleća crta na dnu
+        using (var bp = new Pen(hot && enabled ? Theme.Accent : Theme.Border, 1f)) g.DrawPath(bp, path);
+        if (enabled)
+        {
+            float y = rect.Height - 1.5f;
+            using var glow = new Pen(Color.FromArgb(hot ? 255 : 150, Theme.Accent), 2f);
+            g.DrawLine(glow, 1, y, Math.Min(26, rect.Width / 4f), y);
         }
     }
 }
@@ -752,32 +936,72 @@ internal sealed class SegmentBar : Control
     }
 }
 
-/// <summary>Polje telemetrije u zaglavlju: oznaka, vrijednost i (po želji) mala krivulja.</summary>
+/// <summary>
+/// Polje telemetrije u zaglavlju: oznaka, vrijednost i (po želji) mala krivulja desno od vrijednosti.
+/// Veličina se računa iz stvarne veličine fontova (i DPI-ja), pa se ništa ne reže, a ispod brojke nema praznog prostora.
+/// </summary>
 internal sealed class TeleBox : Control
 {
+    private const int PadX = 9, PadTop = 6, Gap = 2, PadBottom = 6, SparkW = 44;
     private readonly Queue<float> _history = new();
+    private readonly int _minWidth;
     public string Caption { get; set; }
     public string Value { get; private set; } = "—";
     public Color ValueColor { get; set; } = Theme.Text;
     public bool Spark { get; set; }
     public float SparkMax { get; set; } = 60;
+    /// <summary>Najširi očekivani tekst vrijednosti (za širinu polja).</summary>
+    public string Template { get; set; } = "000.0";
 
-    public TeleBox(string caption, int width = 104)
+    public TeleBox(string caption, int width = 92)
     {
         Caption = caption;
+        _minWidth = width;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        Size = new Size(width, 58);
         Margin = new Padding(0, 0, 4, 0);
+        Fit();
+    }
+
+    private static Font CaptionFont() => Theme.Mono(7f);
+    private static Font ValueFont() => Theme.Mono(12.5f);
+    private const TextFormatFlags Flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+
+    /// <summary>Izračunaj veličinu polja iz fontova, oznake i najšire vrijednosti.</summary>
+    public void Fit()
+    {
+        using var cf = CaptionFont();
+        using var vf = ValueFont();
+        var cap = TextRenderer.MeasureText(Caption.ToUpperInvariant(), cf, Size.Empty, Flags);
+        var tpl = TextRenderer.MeasureText(Template, vf, Size.Empty, Flags);
+        var cur = TextRenderer.MeasureText(Value, vf, Size.Empty, Flags);
+        int valueW = Math.Max(tpl.Width, cur.Width) + (Spark ? SparkW + 8 : 0);
+        int w = Math.Max(_minWidth, PadX * 2 + Math.Max(cap.Width, valueW) + 2);
+        int h = PadTop + cap.Height + Gap + vf.Height + PadBottom;
+        if (Width != w || Height != h) Size = new Size(w, h);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        Fit();
+    }
+
+    protected override void OnDpiChangedAfterParent(EventArgs e)
+    {
+        base.OnDpiChangedAfterParent(e);
+        Fit();
     }
 
     public void Set(string value, float? sample = null)
     {
-        Value = value;
+        bool longer = (value?.Length ?? 0) > (Value?.Length ?? 0);
+        Value = value ?? "—";
         if (sample is float s)
         {
             _history.Enqueue(s);
             while (_history.Count > 30) _history.Dequeue();
         }
+        if (longer) Fit();   // npr. broj „zauzeto“ dobije znamenku više: polje se raširi umjesto da se reže
         Invalidate();
     }
 
@@ -789,13 +1013,19 @@ internal sealed class TeleBox : Control
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         using (var b = new SolidBrush(Theme.Surface)) g.FillRectangle(b, r);
         using (var p = new Pen(Theme.BorderSoft)) g.DrawRectangle(p, r);
-        using (var cf = Theme.Mono(7f))
-            TextRenderer.DrawText(g, Caption.ToUpperInvariant(), cf, new Point(9, 6), Theme.Muted);
-        using (var vf = Theme.Mono(12.5f))
-            TextRenderer.DrawText(g, Value, vf, new Rectangle(8, 20, Width - 12, 22), ValueColor, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        using var cf = CaptionFont();
+        using var vf = ValueFont();
+        int capH = TextRenderer.MeasureText("A", cf, Size.Empty, Flags).Height;
+        TextRenderer.DrawText(g, Caption.ToUpperInvariant(), cf, new Rectangle(PadX, PadTop, Width - PadX * 2, capH), Theme.Muted, Flags | TextFormatFlags.Left);
+        int vy = PadTop + capH + Gap;
+        int sparkSpace = Spark ? SparkW + 8 : 0;
+        TextRenderer.DrawText(g, Value, vf, new Rectangle(PadX, vy, Width - PadX * 2 - sparkSpace, vf.Height), ValueColor,
+            Flags | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         if (Spark && _history.Count > 1)
         {
-            var pts = _history.Select((v, i) => new PointF(9 + i * (Width - 18) / 29f, Height - 6 - Math.Clamp(v / SparkMax, 0, 1) * 10)).ToArray();
+            // krivulja desno od broja, u visini broja
+            float x0 = Width - PadX - SparkW, top = vy + 2, hgt = Math.Max(6, vf.Height - 4);
+            var pts = _history.Select((v, i) => new PointF(x0 + i * SparkW / 29f, top + hgt - Math.Clamp(v / SparkMax, 0, 1) * hgt)).ToArray();
             using var sp = new Pen(Theme.Accent, 1.4f);
             g.DrawLines(sp, pts);
             using var dot = new SolidBrush(Theme.Accent);

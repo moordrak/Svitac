@@ -1,5 +1,11 @@
 # Popis promjena
 
+## v2.0.1
+- **Tipkovnica brža i bez grešaka „zauzeto“ (kao OpenRGB):** G815 potvrđuje svaki paket boja, pa program sada čeka te potvrde umjesto da pakete šalje naslijepo. Najviše nekoliko paketa je „u letu“ odjednom; čim tipkovnica javi „zauzeto“, šalje se jedan po jedan i taj se paket ponovi. Red tipkovnice se više ne prepuni.
+- **Manje paketa po okviru:** nepuni paketi završavaju oznakom kraja (0xFF) kao u OpenRGB-u, pa više ne treba punilo drugim tipkama ni slanje samo punih velikih paketa. Boja s više od 4 tipke ide jednim velikim paketom. Ako tipkovnica to ne prihvati, program se sam vrati na stari način.
+- **Tipkovnica ima svoju nit:** efekti, miš, matična ploča i memorija više ne čekaju tipkovnicu, a tipkovnica uvijek dobiva najnoviji okvir (međuokviri se preskaču umjesto da se gomilaju). Promjene boja i efekata vide se odmah.
+- **Sučelje:** padajući izbornici su u HUD stilu (tamni, rub s odrezanim kutom, cijan naglasak, strelica „V“), donji rub izbornika profila više nije odrezan. Polja telemetrije u zaglavlju su široka i visoka koliko treba (bez rezanja i bez praznine ispod brojki). Pločice u Postavkama su iste širine. Kod makroa je stupac G1–G5 širi, a gumbi desno više nisu odrezani.
+
 ## v2.0.0
 - **Novo ime: SVITAC.** Program više nije samo za G815, nego upravlja i mišem, matičnom pločom i memorijom, pa se sada zove SVITAC. Exe je `SVITAC.exe`, a postavke su u `%APPDATA%\SVITAC`. Pri prvom pokretanju postavke, profili i makroi iz stare mape `%APPDATA%\G815Studio` sami se kopiraju, a pokretanje s Windowsima prebacuje se na novo ime.
 - **Novo futurističko sučelje:** tamna HUD tema s odsječenim kutovima i cijan naglaskom, ugrađeni fontovi (Chakra Petch, Barlow, JetBrains Mono), uređaji u bočnoj traci s indikatorom stanja, šesterokutni gumbi banki M1–M3, telemetrija u zaglavlju (FPS s grafom, paketi, vrijeme slanja, zauzeto), pločice efekata s animiranim LED-icama, kružni brojčanici za brzinu i svjetlinu, segmentni birač smjera, makro koraci kao vremenska crta i sjaj (bloom) oko tipki na slici tipkovnice.
