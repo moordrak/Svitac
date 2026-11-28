@@ -1,9 +1,9 @@
 # Popis promjena
 
 ## v2.0.1
-- **Tipkovnica brža i bez grešaka „zauzeto“ (kao OpenRGB):** G815 potvrđuje svaki paket boja, pa program sada čeka te potvrde umjesto da pakete šalje naslijepo. Najviše nekoliko paketa je „u letu“ odjednom; čim tipkovnica javi „zauzeto“, šalje se jedan po jedan i taj se paket ponovi. Red tipkovnice se više ne prepuni.
+- **Tipkovnica brža i bez grešaka „zauzeto“ (kao SignalRGB):** paketi boja idu bez čekanja potvrde, ali iza svakog paketa je stanka od oko 1 ms, koliko tipkovnici treba da ga obradi. Red tipkovnice se tako ne prepuni. Ako ipak javi „zauzeto“, stanka se sama produlji, a kad je mirno, vrati se na 1 ms. Commit također ide bez čekanja.
 - **Manje paketa po okviru:** nepuni paketi završavaju oznakom kraja (0xFF) kao u OpenRGB-u, pa više ne treba punilo drugim tipkama ni slanje samo punih velikih paketa. Boja s više od 4 tipke ide jednim velikim paketom. Ako tipkovnica to ne prihvati, program se sam vrati na stari način.
-- **Glatke animacije s puno boja (npr. duga):** G815 obradi samo oko 50–60 paketa u sekundi, pa program mjeri koliko traje jedan paket i svakom okviru daje samo onoliko paketa koliko stane u vrijeme okvira. Kad točne boje traže više paketa, tipke se poredaju po nijansi i slične boje spoje u isti veliki paket (do 13 tipki). Ako ni to ne stane, okvir osvježi dio tipki, a ostale idu u idućem okviru. Animacija se tako miče umjesto da šteka na 2 FPS.
+- **Broj paketa prema brzini tipkovnice:** program mjeri koliko traje jedan paket i svakom okviru daje samo onoliko paketa koliko stane u vrijeme okvira. Kad točne boje traže više, slične nijanse spajaju se u isti veliki paket, a ako ni to ne stane, ostatak tipki osvježi se u idućem okviru.
 - **Tipkovnica ima svoju nit:** efekti, miš, matična ploča i memorija više ne čekaju tipkovnicu, a tipkovnica uvijek dobiva najnoviji okvir (međuokviri se preskaču umjesto da se gomilaju). Promjene boja i efekata vide se odmah.
 - **Sučelje:** padajući izbornici su u HUD stilu (tamni, rub s odrezanim kutom, cijan naglasak, strelica „V“), donji rub izbornika profila više nije odrezan. Polja telemetrije u zaglavlju su široka i visoka koliko treba (bez rezanja i bez praznine ispod brojki). Pločice u Postavkama su iste širine. Kod makroa je stupac G1–G5 širi, a gumbi desno više nisu odrezani.
 

@@ -212,35 +212,30 @@ public sealed class G815Keyboard : IDisposable
     private int _busyTotal;
 
     // ---- Način slanja boja (sam se prilagođava stvarnoj tipkovnici) ----
-    // Kao u OpenRGB-u: svaki paket boja tipkovnica potvrđuje odgovorom s istim softverskim ID-om.
-    // OpenRGB nakon svakog paketa čeka taj odgovor; ovdje smije biti nekoliko paketa "u letu" (prozor),
-    // a prozor se smanji na 1 čim tipkovnica javi "zauzeto". Tako se njezin red nikad ne prepuni.
-    private volatile bool _ackMode = true;
+    // Kao u SignalRGB-u: bez čekanja potvrda, ali sa stankom od ~1 ms iza svakog paketa (SendPaced).
+    // Čekanje potvrda (kao OpenRGB) na G815 traje ~18 ms po paketu, što je za animacije presporo.
     // Nepuni paketi završavaju bajtom 0xFF ("kraj podataka", kao u OpenRGB-u), pa ne treba punilo
     // drugim tipkama ni slanje samo punih velikih paketa. Ako ih tipkovnica ipak odbija, vraća se stari način.
     private volatile bool _terminator = true;
-    private int _termAccepted, _termRejected, _timeoutsInRow;
-    private int _window = 2, _okInRow;
-    private const int MaxWindow = 4;
-    private const int AckTimeoutMs = 40;
+    private int _termRejected;
     private readonly object _sendLock = new();
 
     private readonly record struct Packet(byte Fn, byte[] Args, bool Partial);
 
     private void ResetSendState()
     {
-        _ackMode = true;
         _terminator = true;
-        _termAccepted = _termRejected = _timeoutsInRow = _okInRow = 0;
-        _window = 2;
-        _msPerPacket = 4;
+        _termRejected = 0;
+        _gapMs = MinGapMs;
+        _quietFrames = _busyAtLastFrame = 0;
+        _msPerPacket = 1.2;
         Interlocked.Exchange(ref _busyTotal, 0);
     }
 
     /// <summary>
     /// Šalje promijenjene boje. Tipke iste boje grupiraju se u veliki paket (funkcija 6: boja + do 13 tipki),
     /// ostale idu malim paketima (funkcija 1: 4× tipka + boja). Na kraju ide "commit" (funkcija 7).
-    /// Vraća se tek kad je tipkovnica potvrdila sve pakete, pa se sljedeći okvir nikad ne gomila iza ovoga.
+    /// Paketi idu s razmakom koji tipkovnica stigne obraditi, pa se sljedeći okvir ne gomila iza ovoga.
     /// </summary>
     public void SendColors(IReadOnlyList<(byte Zone, Color Color)> changes) => SendColors(changes, null);
 
@@ -255,7 +250,7 @@ public sealed class G815Keyboard : IDisposable
         lock (_sendLock)
         {
             List<Packet> packets = null;
-            if (_terminator && _ackMode)
+            if (_terminator)
             {
                 // tipkovnica obradi samo ograničen broj paketa u sekundi (izmjereno), pa okvir dobiva
                 // najviše onoliko paketa koliko stane u vrijeme jednog okvira
@@ -265,11 +260,10 @@ public sealed class G815Keyboard : IDisposable
             packets ??= BuildPackets(changes, current);
 
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            if (_ackMode) SendAcked(dev, packets);
-            else SendUnacked(dev, packets);
+            SendPaced(dev, packets);
             Commit(dev);
             double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-            if (_ackMode && packets.Count > 0)
+            if (packets.Count > 0)
                 _msPerPacket = _msPerPacket * 0.8 + ms / (packets.Count + 1) * 0.2;
             LastPacketCount = packets.Count + 1;
         }
@@ -279,7 +273,7 @@ public sealed class G815Keyboard : IDisposable
     public volatile int FrameBudgetMs = 50;
     /// <summary>Izmjereno prosječno vrijeme obrade jednog paketa na tipkovnici (ms).</summary>
     public double MsPerPacket => _msPerPacket;
-    private double _msPerPacket = 4;
+    private double _msPerPacket = 1.2;
     private const int MinPackets = 4;
     private int _rotate;
 
@@ -467,137 +461,67 @@ public sealed class G815Keyboard : IDisposable
         return _sw;
     }
 
-    /// <summary>Slanje s potvrdom: najviše <see cref="_window"/> nepotvrđenih paketa odjednom.</summary>
-    private void SendAcked(HidppDevice dev, List<Packet> packets)
+    /// <summary>
+    /// Slanje kao u SignalRGB-u: paketi idu bez čekanja potvrde, ali iza SVAKOG paketa je kratka stanka
+    /// (~1 ms), koliko tipkovnici treba da obradi paket. Tako se njezin red ne prepuni (nema „zauzeto“),
+    /// a ne gubi se vrijeme na čekanje potvrda (one stižu sporo). Ako ipak javi „zauzeto“, stanka se produlji,
+    /// a kad je mirno, polako se vrati na 1 ms. Greške stižu asinkrono (OnDeviceError).
+    /// </summary>
+    private void SendPaced(HidppDevice dev, List<Packet> packets)
     {
-        var queue = new Queue<(int Idx, int Tries)>();
-        for (int i = 0; i < packets.Count; i++) queue.Enqueue((i, 0));
-        var flight = new Queue<(int Idx, int Tries, int Key, Task<byte[]> Task)>();
-        try
-        {
-            while (queue.Count > 0 || flight.Count > 0)
-            {
-                while (flight.Count < _window && queue.Count > 0)
-                {
-                    var (idx, tries) = queue.Dequeue();
-                    var p = packets[idx];
-                    byte sw = NextSw();
-                    lock (_recent) _recent[sw] = (p.Fn, p.Args);
-                    if (tries == 0) CountSent(p.Fn, p.Args);
-                    var t = dev.SendTracked(_perKey, p.Fn, p.Args, sw, out int key);
-                    flight.Enqueue((idx, tries, key, t));
-                }
-
-                var f = flight.Dequeue();
-                var pk = packets[f.Idx];
-                bool done;
-                try
-                {
-                    done = f.Task.Wait(AckTimeoutMs);
-                }
-                catch (AggregateException ae) when (ae.InnerException is HidppException he)
-                {
-                    _timeoutsInRow = 0;
-                    _okInRow = 0;
-                    if (he.ErrorCode == 0x08)
-                    {
-                        // zauzeto: tipkovnica još obrađuje prethodne pakete. Uspori (prozor 1), kratko pričekaj
-                        // i pošalji isti paket ponovno. Ostale tipke se ne diraju.
-                        Interlocked.Increment(ref _busyTotal);
-                        _window = 1;
-                        if (f.Tries < 6)
-                        {
-                            Thread.Sleep(1 + f.Tries);
-                            queue.Enqueue((f.Idx, f.Tries + 1));
-                        }
-                        else Reject(pk);
-                    }
-                    else if (he.ErrorCode == 0x02) OnInvalid(pk, (byte)(f.Key & 0xFF));
-                    else
-                    {
-                        Reject(pk);
-                        LogOnce(_perKey, (byte)(f.Key & 0xFF), he.ErrorCode);
-                    }
-                    continue;
-                }
-                catch (AggregateException ae) when (ae.InnerException != null)
-                {
-                    throw ae.InnerException;
-                }
-
-                if (!done)
-                {
-                    // potvrda nije stigla: smatraj paket poslanim. Ako se to ponavlja, ova tipkovnica
-                    // ne potvrđuje pakete pa se prelazi na slanje bez čekanja (s razmakom).
-                    dev.CancelTracked(f.Key);
-                    if (++_timeoutsInRow >= 6)
-                    {
-                        _ackMode = false;
-                        Log.Write("Tipkovnica ne potvrđuje pakete boja, prelazim na slanje bez čekanja potvrde.");
-                        var rest = flight.Select(x => packets[x.Idx]).Concat(queue.Select(x => packets[x.Idx])).ToList();
-                        foreach (var x in flight) dev.CancelTracked(x.Key);
-                        flight.Clear();
-                        queue.Clear();
-                        SendUnacked(dev, rest);
-                        return;
-                    }
-                    continue;
-                }
-
-                _timeoutsInRow = 0;
-                if (pk.Partial && _terminator) Interlocked.Increment(ref _termAccepted);
-                // dok tipkovnica stiže, prozor se polako širi
-                if (++_okInRow >= 24 && _window < MaxWindow)
-                {
-                    _window++;
-                    _okInRow = 0;
-                }
-            }
-        }
-        finally
-        {
-            foreach (var f in flight) dev.CancelTracked(f.Key);
-        }
-    }
-
-    /// <summary>Stari način: slanje bez čekanja potvrde, s kratkim stankama. Greške stižu asinkrono.</summary>
-    private void SendUnacked(HidppDevice dev, List<Packet> packets)
-    {
-        Interlocked.Exchange(ref _busyInFrame, 0);
-        bool pace = DateTime.UtcNow < _paceUntil;
-        int sent = 0;
+        int busyBefore = Volatile.Read(ref _busyTotal);
+        long gapTicks = (long)(_gapMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
         foreach (var p in packets)
         {
-            if (sent > 0 && (pace ? sent % 2 == 0 : sent % 4 == 0)) Thread.Sleep(1);
+            WaitUntil(_nextSendAt);
             byte sw = NextSw();
             lock (_recent) _recent[sw] = (p.Fn, p.Args);
             CountSent(p.Fn, p.Args);
             dev.Send(_perKey, p.Fn, p.Args, sw);
-            sent++;
+            _nextSendAt = System.Diagnostics.Stopwatch.GetTimestamp() + gapTicks;
         }
-        if (Volatile.Read(ref _busyInFrame) > 0) _paceUntil = DateTime.UtcNow.AddSeconds(2);
+        WaitUntil(_nextSendAt);
+
+        // greška „zauzeto“ stiže s malim zakašnjenjem, pa se gleda i ona iz prošlog okvira
+        int busyNow = Volatile.Read(ref _busyTotal);
+        if (busyNow > busyBefore || busyNow > _busyAtLastFrame)
+        {
+            _gapMs = Math.Min(4.0, _gapMs + 0.25);
+            _quietFrames = 0;
+        }
+        else if (++_quietFrames >= 60 && _gapMs > MinGapMs)
+        {
+            _gapMs = Math.Max(MinGapMs, _gapMs - 0.05);
+            _quietFrames = 50;
+        }
+        _busyAtLastFrame = busyNow;
     }
+
+    /// <summary>Precizno čekanje do trenutka (Thread.Sleep ima korak ~1–2 ms, pa se kraj odradi vrtnjom).</summary>
+    private static void WaitUntil(long timestamp)
+    {
+        if (timestamp == 0) return;
+        while (true)
+        {
+            long left = timestamp - System.Diagnostics.Stopwatch.GetTimestamp();
+            if (left <= 0) return;
+            double ms = left * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (ms > 1.6) Thread.Sleep(1);
+            else Thread.SpinWait(50);
+        }
+    }
+
+    private const double MinGapMs = 1.0;
+    private double _gapMs = MinGapMs;
+    private int _quietFrames, _busyAtLastFrame;
+    private long _nextSendAt;
 
     private void Commit(HidppDevice dev)
     {
-        // commit: pričekaj potvrdu (kao OpenRGB), ali izostanak potvrde nije greška
-        for (int attempt = 0; attempt < 4; attempt++)
-        {
-            try
-            {
-                dev.Request(_perKey, 7, Array.Empty<byte>(), 50);
-                break;
-            }
-            catch (TimeoutException)
-            {
-                break;
-            }
-            catch (HidppException ex) when (ex.ErrorCode == 0x08)
-            {
-                Interlocked.Increment(ref _busyTotal);
-                Thread.Sleep(2 + attempt * 2);
-            }
-        }
+        // commit kao u SignalRGB-u: bez čekanja potvrde (potvrde stižu sporo, a čekanje bi kočilo svaki okvir)
+        dev.Send(_perKey, 7, Array.Empty<byte>(), NextSw());
+        // i iza commita stanka, da prvi paket idućeg okvira ne stigne prerano
+        _nextSendAt = System.Diagnostics.Stopwatch.GetTimestamp() + (long)(_gapMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
     }
 
     /// <summary>Zone u paketu (do bajta 0xFF "kraj podataka").</summary>
@@ -622,31 +546,7 @@ public sealed class G815Keyboard : IDisposable
         }
     }
 
-    private void Reject(Packet p)
-    {
-        foreach (byte z in ZonesOf(p.Fn, p.Args))
-            if (!_zoneBad[z]) _rejected.Enqueue(z);
-    }
 
-    /// <summary>Greška 0x02 (neispravan argument) na paket poslan s potvrdom.</summary>
-    private void OnInvalid(Packet p, byte fnSw)
-    {
-        if (p.Partial && _terminator && Volatile.Read(ref _termAccepted) == 0)
-        {
-            // dosad nijedan nepuni paket s 0xFF nije prošao: možda ga ova tipkovnica ne razumije
-            if (Interlocked.Increment(ref _termRejected) >= 3)
-            {
-                _terminator = false;
-                Log.Write("Tipkovnica odbija nepune pakete s oznakom kraja, prelazim na pune pakete s punilom.");
-            }
-        }
-        else
-        {
-            foreach (byte z in ZonesOf(p.Fn, p.Args)) CountInvalid(z);
-        }
-        Reject(p);
-        LogOnce(_perKey, fnSw, 0x02);
-    }
 
     private readonly System.Collections.Concurrent.ConcurrentQueue<byte> _rejected = new();
     private readonly int[] _zoneSent = new int[256];
@@ -685,6 +585,18 @@ public sealed class G815Keyboard : IDisposable
         lock (_recent)
         {
             if (!_recent.TryGetValue((byte)(fnSw & 0x0F), out var p) || p.Fn != fnSw >> 4) return;
+            bool partial = p.Fn == 6 ? p.Args.Skip(3).Contains((byte)0xFF) : Enumerable.Range(0, 4).Any(j => p.Args[j * 4] == 0xFF);
+            if (invalid && partial)
+            {
+                // nepun paket s oznakom kraja (0xFF) odbijen: zone se ne proglašavaju neispravnima.
+                // Ako se to ponavlja, ova tipkovnica ne razumije oznaku kraja pa se prelazi na pune pakete s punilom.
+                invalid = false;
+                if (_terminator && Interlocked.Increment(ref _termRejected) >= 5)
+                {
+                    _terminator = false;
+                    Log.Write("Tipkovnica odbija nepune pakete s oznakom kraja, prelazim na pune pakete s punilom.");
+                }
+            }
             foreach (byte z in ZonesOf(p.Fn, p.Args))
             {
                 if (invalid) CountInvalid(z);
@@ -693,12 +605,10 @@ public sealed class G815Keyboard : IDisposable
         }
     }
 
-    private int _busyInFrame;
     private int _resendRequested;
 
     /// <summary>True (jednom) ako je tipkovnica odbila neki paket pa treba ponovno poslati sve boje.</summary>
     public bool TakeResendRequest() => Interlocked.Exchange(ref _resendRequested, 0) == 1;
-    private DateTime _paceUntil;
 
     private readonly Dictionary<int, DateTime> _errLogged = new();
     private readonly Dictionary<byte, (byte Fn, byte[] Args)> _recent = new();
@@ -719,7 +629,6 @@ public sealed class G815Keyboard : IDisposable
     {
         if (feature == _perKey && code == 0x08)
         {
-            Interlocked.Increment(ref _busyInFrame);
             Interlocked.Increment(ref _busyTotal);
             RememberRejected(fnSw);
             return;
