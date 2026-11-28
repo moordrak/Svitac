@@ -87,7 +87,7 @@ public sealed class AppController : IDisposable
         _display.Changed += _ => UpdateLightsOff();
 
         _connectTimer = new System.Windows.Forms.Timer { Interval = 3000 };
-        _connectTimer.Tick += (_, _) => { TryConnect(); TryConnectMouse(); TryConnectPc(); };
+        _connectTimer.Tick += (_, _) => { TryConnect(); TryConnectMouse(); TryConnectPc(); PollMouseLive(); };
         _connectTimer.Start();
 
         _watchTimer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -101,6 +101,7 @@ public sealed class AppController : IDisposable
         TryConnectMouse();
         TryConnectPc();
         TryConnectRam();
+        UpdateHook();
     }
 
     // ------------------------------------------------------------ spajanje
@@ -391,15 +392,81 @@ public sealed class AppController : IDisposable
 
     private void UpdateHook()
     {
-        if (Recorder.IsRecording || EffectNeedsPresses) Hook.Install();
+        if (Recorder.IsRecording || EffectNeedsPresses || MouseNeedsHook) Hook.Install();
         else Hook.Uninstall();
     }
 
     private void OnHookKey(KeyHookEvent e)
     {
+        if (e.Vk >= LogitechMouse.FirstFKeyVk && e.Vk < LogitechMouse.FirstFKeyVk + 12 && !e.OwnInjected && OnMouseKey(e)) return;
         if (!e.Down || !EffectNeedsPresses) return;
         int usage = ScanMap.ToUsage(e.Scan, e.Extended, e.Vk, IsIso);
         if (usage > 0) Engine.NotifyKeyPress("U" + usage.ToString("X2"));
+    }
+
+    // ------------------------------------------------------------ tipke miša sa SVITAC radnjama
+
+    // tipke miša s radnjom programa u memoriji miša "pritisnu" F13–F24, a ovdje se to pretvara u radnju
+    private bool MouseNeedsHook =>
+        Settings.MouseSetup?.Buttons?.Values.Any(b => b?.Kind == MouseActionKind.Svitac && b.Vk != 0) == true;
+
+    private readonly HashSet<int> _mouseKeysHeld = new();
+
+    /// <summary>SVITAC radnje za tipke miša.</summary>
+    public const int ActNextEffect = 10, ActNextBank = 11, ActPrevEffect = 12;
+
+    private bool OnMouseKey(KeyHookEvent e)
+    {
+        var act = Settings.MouseSetup?.Buttons?.Values.FirstOrDefault(b => b?.Kind == MouseActionKind.Svitac && b.Vk == e.Vk);
+        if (act == null) return false;
+        if (e.Down)
+        {
+            if (!_mouseKeysHeld.Add(e.Vk)) return true;   // ponavljanje dok se drži
+            switch (act.Code)
+            {
+                case >= 1 and <= 5: OnGKeyDown(act.Code); break;
+                case ActNextEffect: StepEffect(1); break;
+                case ActPrevEffect: StepEffect(-1); break;
+                case ActNextBank: SetBank(Bank % 3 + 1); break;
+            }
+        }
+        else
+        {
+            _mouseKeysHeld.Remove(e.Vk);
+            if (act.Code is >= 1 and <= 5) OnGKeyUp(act.Code);
+        }
+        return true;
+    }
+
+    /// <summary>Sljedeći ili prethodni efekt osvjetljenja (tipkom miša).</summary>
+    public void StepEffect(int dir)
+    {
+        var p = EffectiveProfile;
+        if (p == null) return;
+        var all = Enum.GetValues<EffectType>().Where(t => t != EffectType.Off).ToArray();
+        int i = Array.IndexOf(all, p.Lighting.Effect);
+        p.Lighting.Effect = all[((i < 0 ? 0 : i) + dir + all.Length) % all.Length];
+        LightingChanged(p);
+        EffectChangedExternally?.Invoke();
+    }
+
+    public event Action EffectChangedExternally;
+
+    /// <summary>Pozvati nakon upisa profila u miš: spremi postavke i (po potrebi) uključi hook za SVITAC radnje.</summary>
+    public void MouseSetupChanged(MouseConfig cfg)
+    {
+        Settings.MouseSetup = cfg;
+        SaveSoon();
+        UpdateHook();
+    }
+
+    private int _mouseLiveTicks;
+
+    private void PollMouseLive()
+    {
+        if (!Mouse.IsConnected || _disposed || _mouseLiveTicks++ % 10 != 0) return;   // svakih ~30 s
+        Task.Run(() => { try { Mouse.ReadLive(); } catch { } })
+            .ContinueWith(_ => _ui.Post(__ => StateChanged?.Invoke(), null));
     }
 
     // ------------------------------------------------------------ kraj

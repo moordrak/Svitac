@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.2.0
+- **Nova stranica Miš (G502 X PLUS):** napredne postavke miša izravno u SVITCU, bez G HUB-a. Postavke se upisuju u ugrađenu memoriju miša (HID++ 0x8100, isti format profila kao u libratbagu), pa rade i kad SVITAC nije pokrenut, i na drugom računalu.
+- **DPI i senzor:** do 5 DPI razina (100–25 600, korak prema senzoru) s klizačem i točnim unosom, zadana razina te razina za DPI shift (snajper).
+- **Tipke:** svakoj tipki miša (lijeva, desna, kotačić, nagib kotačića, G4–G9) dodjeljuje se radnja: tipke miša, DPI gore/dolje/kruženje/shift, promjena profila, tipka ili kombinacija s tipkovnice, medijske tipke ili onemogućeno. Tipka se bira na slici miša ili s popisa, a tvornička radnja vraća se jednim klikom. Lijevi klik uvijek ostaje na barem jednoj tipki.
+- **SVITAC radnje na tipkama miša:** makro G1–G5 iz aktivne banke, sljedeći ili prethodni efekt osvjetljenja i sljedeća banka. Miš za njih šalje tipku F13–F24, a SVITAC je pretvara u radnju dok je pokrenut.
+- **Izvedba i memorija:** brzina izvještavanja (125–1000 Hz), pet ugrađenih profila (klik na utor čita ga, *Primijeni* ga upisuje i uključuje), način rada miša i stanje baterije. Baterija se vidi i u bočnoj traci.
+- Prije upisa program pročita postojeći profil iz miša (ili tvornički, ako utor još nije upisan) i mijenja samo DPI, brzinu i tipke, pa rasvjeta i ostala polja profila ostaju netaknuta. Sve što se pročita i upiše zapisuje se u `log.txt`.
+
 ## v2.1.0
 - **Palete boja:** nova kartica *Osvjetljenje → Palete boja* s 65 gotovih paleta od po osam boja, u kategorijama Neon, Priroda, Vatra i led, Igre, Pastel, Jednobojno i Zastave. Klik na paletu odmah je primjenjuje na odabrani efekt ili, uz *Primijeni na: Sve efekte*, na sve efekte odjednom. Efekti s dvije boje iz palete uzmu najživlju boju i boju koja se od nje najviše razlikuje.
 - **Vlastite palete:** *Spremi kao paletu* sprema trenutne boje efekta u kategoriju *Vlastite* (desni klik na paletu: preimenuj ili obriši). Tu su i *Obrni redoslijed* i *Nasumična paleta*.

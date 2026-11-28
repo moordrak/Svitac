@@ -245,6 +245,37 @@ public sealed class AppSettings
     public Dictionary<string, DevicePlacement> Placements = new();
     /// <summary>Palete boja koje je korisnik spremio.</summary>
     public List<CustomPalette> CustomPalettes = new();
+    /// <summary>Napredne postavke miša (DPI, odziv, tipke) – zadnje upisane u ugrađenu memoriju miša.</summary>
+    public MouseConfig MouseSetup = new();
+}
+
+/// <summary>Vrsta radnje tipke miša u ugrađenom profilu.</summary>
+public enum MouseActionKind { Raw, Mouse, Special, Key, Media, Svitac, Disabled }
+
+/// <summary>Radnja jedne tipke miša.</summary>
+public sealed class MouseButtonAction
+{
+    public MouseActionKind Kind = MouseActionKind.Raw;
+    /// <summary>Mouse: tipka 1–5; Special: HID++ kod; Key: HID usage; Media: consumer usage; Svitac: radnja programa.</summary>
+    public int Code;
+    /// <summary>Key: HID modifikatori (1 Ctrl, 2 Shift, 4 Alt, 8 Win).</summary>
+    public int Mods;
+    /// <summary>Key: Windows tipka (za prikaz); Svitac: tipka F13–F24 kojom miš javlja pritisak.</summary>
+    public int Vk;
+    /// <summary>Raw: 4 bajta iz miša (npr. ugrađeni makro) koji se upisuju nepromijenjeni.</summary>
+    public string Raw;
+}
+
+/// <summary>Ugrađeni profil miša kako ga uređuje stranica Miš.</summary>
+public sealed class MouseConfig
+{
+    public int Slot = 1;
+    public List<int> Dpi = new() { 800, 1600, 3200, 6400, 12800 };
+    public int DefaultDpi = 1;
+    public int ShiftDpi;
+    public int ReportRate = 1000;
+    /// <summary>Uloga tipke ("L", "R", "M", "TL", "TR", "G4"…"G9", "B12") → radnja.</summary>
+    public Dictionary<string, MouseButtonAction> Buttons = new();
 }
 
 /// <summary>Vlastita paleta boja (do osam boja).</summary>
@@ -337,6 +368,10 @@ public static class SettingsStore
         s.ZoneOverrides ??= new();
         s.Placements ??= new();
         s.CustomPalettes ??= new();
+        s.MouseSetup ??= new();
+        s.MouseSetup.Dpi ??= new();
+        s.MouseSetup.Buttons ??= new();
+        foreach (var k in s.MouseSetup.Buttons.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) s.MouseSetup.Buttons.Remove(k);
         s.CustomPalettes.RemoveAll(cp => cp == null || cp.Colors == null || cp.Colors.Length < 2);
         foreach (var k in s.Placements.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) s.Placements.Remove(k);
         if (s.Profiles.Count == 0) s.Profiles.Add(CreateDefaultProfile());

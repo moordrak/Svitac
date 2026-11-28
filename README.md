@@ -31,6 +31,14 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 |---|---|---|
 | ![Vatra](docs/screenshots/osvjetljenje-vatra.png) | ![Zvjezdano nebo](docs/screenshots/osvjetljenje-zvijezde.png) | ![Statično](docs/screenshots/osvjetljenje-staticno.png) |
 
+### Miš (G502 X PLUS)
+- **DPI razine** (do 5, 100–25 600), zadana razina i **DPI shift** (snajper).
+- **Radnje tipki:** tipke miša, DPI, profili, tipke i kombinacije s tipkovnice, medijske tipke, onemogućeno ili SVITAC radnje (makro G1–G5, sljedeći efekt, sljedeća banka).
+- **Brzina izvještavanja** (125–1000 Hz), **pet ugrađenih profila** i stanje baterije.
+- Sve se upisuje u **memoriju miša**, pa radi i bez programa.
+
+![Miš](docs/screenshots/mis.png)
+
 ### Makroi
 - **G1–G5 u tri banke (M1/M2/M3):** 15 makroa po profilu.
 - **Koraci:** tipka ili kombinacija, spusti/otpusti, kašnjenje, upiši tekst (i č/ć/š/đ/ž), pokreni program, **HTTP poziv** (npr. Home Assistant webhook) i **unos vrijednosti**.
@@ -82,6 +90,7 @@ Workflow `build.yml` izradi exe na svaki push. Kad se objavi release, sam ga dod
 - Sučelje je WinForms s vlastitim crtanjem (GDI+). Fontovi Chakra Petch, Barlow i JetBrains Mono ugrađeni su u exe (licenca SIL OFL, u `res/fonts`). Prijevodi su u `res/lang/<jezik>.json`, a ključ je hrvatski izvorni tekst.
 
 - Indeksi HID++ značajki otkrivaju se dinamički: 0x8081 per-key osvjetljenje, 0x8100 ugrađeni profili (host način), 0x8010 G tipke, 0x8020 M tipke, 0x8030 MR.
+- Miš: ugrađeni profili 0x8100 (čitanje i upis sektora s CRC-CCITT, format profila kao u libratbagu), DPI senzora 0x2201, brzine izvještavanja 0x8060 i baterija 0x1004/0x1000.
 - Boje se šalju kao u OpenRGB-u: samo promijenjene tipke, grupirane po boji (do 13 tipki po paketu), bez čekanja potvrde, s commitom na kraju.
 - Reaktivni efekti i snimanje koriste globalni hook tipkovnice. On je aktivan samo dok je potreban.
 - Makroi šalju scan kodove (SendInput) pa rade i u većini igara. Neke igre s anti-cheatom blokiraju umjetni unos.

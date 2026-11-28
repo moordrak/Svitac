@@ -5,7 +5,7 @@ namespace Svitac;
 /// Koristi značajku 0x8071 RGB efekti (ili stariju 0x8070): svakom klasteru LED-ica postavlja se
 /// efekt "statično" s bojom. Miš NE prebacuje u host način, pa DPI i tipke miša rade normalno.
 /// </summary>
-public sealed class LogitechMouse : IDisposable
+public sealed partial class LogitechMouse : IDisposable
 {
     private const ushort FeatRgbEffects = 0x8071;
     private const ushort FeatColorLedEffects = 0x8070;
@@ -241,6 +241,7 @@ public sealed class LogitechMouse : IDisposable
         while (!_stop)
         {
             Thread.Sleep(33);   // najviše ~30 promjena u sekundi
+            if (_pauseLights) continue;   // upis u memoriju miša je u tijeku
             HidppDevice dev;
             Cluster[] clusters;
             int[] desired;
@@ -423,6 +424,7 @@ public sealed class LogitechMouse : IDisposable
             dev = _dev;
             _dev = null;
             Status = L.T("Miš odspojen ili spava – ponovno spajanje…");
+            ResetOnboardCache();
         }
         _stop = true;
         if (dev != null)
@@ -450,6 +452,7 @@ public sealed class LogitechMouse : IDisposable
             dev = _dev;
             _dev = null;
             Status = L.T("Upravljanje mišem isključeno.");
+            ResetOnboardCache();
         }
         if (dev == null) return;
         dev.Disconnected -= OnDisconnected;

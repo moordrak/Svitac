@@ -25,6 +25,10 @@ public sealed class MainForm : Form
     private DeviceChip _chipKb, _chipMouse, _chipPc, _chipRam;
     private readonly List<EffectTile> _tiles = new();
 
+    // miš
+    private MousePage _mousePage;
+    internal MousePage MousePageForScreenshots => _mousePage;
+
     // osvjetljenje
     private KeyboardView _kbView;
     internal KeyboardView KeyboardViewForScreenshots => _kbView;
@@ -158,6 +162,7 @@ public sealed class MainForm : Form
         FitHeader();
 
         _c.StateChanged += OnStateChanged;
+        _c.EffectChangedExternally += OnEffectChangedExternally;
         _c.MacrosChanged += OnMacrosChanged;
         _c.Recorder.StepsChanged += OnRecorderSteps;
         _uiTimer.Tick += OnUiTick;
@@ -265,6 +270,7 @@ public sealed class MainForm : Form
         _zoneTimer.Stop();
         _zoneTimer.Dispose();
         _c.StateChanged -= OnStateChanged;
+        _c.EffectChangedExternally -= OnEffectChangedExternally;
         _c.MacrosChanged -= OnMacrosChanged;
         _c.Recorder.StepsChanged -= OnRecorderSteps;
         if (_c.Recorder.IsRecording && !_c.HardwareRecording) _c.StopUiRecording();
@@ -384,6 +390,8 @@ public sealed class MainForm : Form
         // ---- stranice
         _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(24, 12, 24, 12) };
         AddPage(nav, L.T("Osvjetljenje"), "\uE706", L.T("Klikni ili povuci preko tipki za odabir, zatim ih oboji kistom."), BuildLightingTab());
+        _mousePage = new MousePage(_c, ShowPage);
+        AddPage(nav, L.T("Miš"), "\uE962", L.T("DPI, brzina izvještavanja i tipke miša. Upisuju se u memoriju miša, pa rade i bez programa."), _mousePage);
         AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 u tri banke. Banku na tipkovnici biraš tipkama M1, M2 i M3."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());
@@ -1323,6 +1331,11 @@ public sealed class MainForm : Form
         UpdateRecordingUi();
     }
 
+    private void OnEffectChangedExternally()
+    {
+        if (!IsDisposed) ReloadAll();
+    }
+
     private void OnMacrosChanged()
     {
         if (IsDisposed) return;
@@ -1388,7 +1401,8 @@ public sealed class MainForm : Form
         _chipKb.Set(kb.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
             kb.IsConnected ? L.T("USB · upravlja SVITAC") : L.T("nije spojena"));
         _chipMouse.Set(!_c.Settings.MouseEnabled ? DeviceChip.State.Off : _c.Mouse.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
-            !_c.Settings.MouseEnabled ? L.T("isključeno") : _c.Mouse.IsConnected ? _c.Mouse.Name : L.T("nije pronađen"));
+            !_c.Settings.MouseEnabled ? L.T("isključeno") : _c.Mouse.IsConnected
+                ? _c.Mouse.Name + (_c.Mouse.Battery >= 0 ? $" · {_c.Mouse.Battery} %" : "") : L.T("nije pronađen"));
         _chipPc.Set(!_c.Settings.PcEnabled ? DeviceChip.State.Off : _c.Pc.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
             !_c.Settings.PcEnabled ? L.T("isključeno") : _c.Pc.IsConnected ? L.F("{0} izlaza", _c.Pc.Channels.Count()) : L.T("nije pronađen"));
         _chipRam.Set(!_c.Settings.RamEnabled ? DeviceChip.State.Off : _c.Ram.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
