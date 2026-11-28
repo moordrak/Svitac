@@ -141,6 +141,8 @@ internal sealed class HudScrollHost : Panel
 
     private readonly Control _inner;
     private readonly HudScrollBar _bar = new();
+    // unutarnja kontrola je u ovom panelu; izvorna traka pada desno izvan njega pa se nikad ne crta
+    private readonly Panel _clip = new() { Margin = Padding.Empty, Padding = Padding.Empty };
     private bool _vVisible, _syncing;
 
     static HudScrollHost()
@@ -168,13 +170,14 @@ internal sealed class HudScrollHost : Panel
         inner.Margin = Padding.Empty;
         inner.MinimumSize = Size.Empty;
         inner.MaximumSize = Size.Empty;
+        _clip.BackColor = inner.BackColor;
+        _clip.Controls.Add(inner);
+        Controls.Add(_clip);
         Controls.Add(_bar);
-        Controls.Add(inner);
-        _bar.BringToFront();
         _bar.Scrolled += ScrollInner;
         _bar.Wheel += e => ForwardWheel(e.Delta);
         inner.MouseWheel += (_, _) => BeginSync();
-        inner.BackColorChanged += (_, _) => BackColor = inner.BackColor;
+        inner.BackColorChanged += (_, _) => { BackColor = inner.BackColor; _clip.BackColor = inner.BackColor; };
         if (inner is ScrollableControl sc) sc.Scroll += (_, _) => BeginSync();
         if (inner is ListBox lb) lb.SelectedIndexChanged += (_, _) => BeginSync();
         inner.ControlAdded += (_, _) => BeginSync();
@@ -187,6 +190,10 @@ internal sealed class HudScrollHost : Panel
     public static HudScrollHost Wrap(Control inner) => new(inner);
 
     public Control Inner => _inner;
+
+    /// <summary>Za provjeru na snimkama: stanje svih okvira.</summary>
+    internal static string Diagnostics() => string.Join("\n", Hosts.Select(h =>
+        $"{h._inner.GetType().Name} host={h.Bounds} vis={h.Visible} v={h._vVisible} inner={h._inner.Bounds} client={h._inner.ClientSize} bar={h._bar.Visible}/{h._bar.Bounds} val={h._bar.Value}"));
 
     protected override void Dispose(bool disposing)
     {
@@ -207,6 +214,8 @@ internal sealed class HudScrollHost : Panel
         // izlazi desno izvan okvira, pa se sadržaj ne preslaguje dok se traka pojavljuje/nestaje
         int b = BarWidth;
         int w = Math.Max(1, Width - b + (_vVisible ? NativeWidth : 0));
+        var clip = new Rectangle(0, 0, Math.Max(1, Width - b), Height);
+        if (_clip.Bounds != clip) _clip.Bounds = clip;
         if (_inner.Bounds != new Rectangle(0, 0, w, Height)) _inner.Bounds = new Rectangle(0, 0, w, Height);
         _bar.Bounds = new Rectangle(Width - b, 0, b, Height);
         _bar.Visible = _vVisible;
