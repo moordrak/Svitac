@@ -10,7 +10,7 @@ Sučelje je na **hrvatskom, engleskom, njemačkom, francuskom, španjolskom i ta
 
 ![Osvjetljenje – val duge](docs/screenshots/osvjetljenje-val.png)
 
-Popis promjena po verzijama je u [CHANGELOG.md](CHANGELOG.md).
+Popis promjena po verzijama je u [CHANGELOG.md](CHANGELOG.md). Do verzije 1.8.1 program se razvijao u repozitoriju [moordrak/G815Studio](https://github.com/moordrak/G815Studio), a od v2.0.0 ovdje, s cijelom poviješću.
 
 ## Preuzimanje
 
