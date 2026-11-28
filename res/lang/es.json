@@ -575,5 +575,13 @@
  "Odaberi tipku na slici": "Elige un botón en la imagen",
  "Miš nema ugrađene profile (0x8100).": "El ratón no tiene perfiles integrados (0x8100).",
  "Nepoznat format memorije miša (model {0}, format {1}, sektor {2}).": "Formato de memoria del ratón desconocido (modelo {0}, formato {1}, sector {2}).",
- "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, sondeo y botones, guardados en la memoria del ratón."
+ "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, sondeo y botones, guardados en la memoria del ratón.",
+ "Uređaji u efektima": "Dispositivos en efectos",
+ "spojena": "conectado",
+ "spojen": "conectado",
+ "Isključen iz efekata – klik ga uključuje.": "Excluido de los efectos: haz clic para incluirlo.",
+ "Prati efekte – klik ga isključuje iz efekata.": "Sigue los efectos: haz clic para excluirlo.",
+ "tipkovnica nije spojena": "teclado no conectado",
+ "baterija": "batería",
+ "profil miša {0}": "perfil del ratón {0}"
 }

@@ -682,7 +682,30 @@ public sealed class MainForm : Form
 
         split.Controls.Add(HudScrollHost.Wrap(controls), 0, 1);
         page.Controls.Add(split);
+        _lightSplit = split;
+        split.Resize += (_, _) => FitLightingSplit();
         return page;
+    }
+
+    private TableLayoutPanel _lightSplit;
+
+    /// <summary>
+    /// Slika uređaja dobiva najviše 56 % visine, ali ne više nego što joj treba pri trenutnoj širini.
+    /// Na okomitom monitoru (uzak, visok prozor) tako ne ostaje prazan prostor oko slike, a kontrole dobiju ostatak.
+    /// </summary>
+    private void FitLightingSplit()
+    {
+        var split = _lightSplit;
+        if (split == null || _kbView == null || split.Height <= 0) return;
+        int want = _kbView.PreferredHeightFor(Math.Max(100, split.ClientSize.Width - _kbView.Margin.Horizontal)) + _kbView.Margin.Vertical;
+        int max = (int)(split.ClientSize.Height * 0.56f);
+        int h = want <= 0 ? max : Math.Clamp(want, Math.Min(_kbView.MinimumSize.Height, max), max);
+        var row = split.RowStyles[0];
+        if (row.SizeType == SizeType.Absolute && Math.Abs(row.Height - h) < 2) return;
+        split.SuspendLayout();
+        split.RowStyles[0] = new RowStyle(SizeType.Absolute, h);
+        split.RowStyles[1] = new RowStyle(SizeType.Percent, 100);
+        split.ResumeLayout();
     }
 
     private Control BuildMacroTab()
@@ -1235,6 +1258,7 @@ public sealed class MainForm : Form
     {
         _shownKeys = _c.Keys;
         _kbView.SetKeys(_c.Keys);
+        FitLightingSplit();
         object sel = _zoneKey.SelectedItem;
         string selId = (sel as KeyDef)?.Id;
         _zoneKey.Items.Clear();

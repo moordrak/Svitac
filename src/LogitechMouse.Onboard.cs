@@ -56,12 +56,18 @@ public sealed partial class LogitechMouse
     public bool Charging { get; private set; }
     /// <summary>Zadnji pročitani DPI senzora (0 = nepoznato).</summary>
     public int CurrentDpi { get; private set; }
+    /// <summary>Zadnja pročitana brzina izvještavanja u Hz (0 = nepoznato).</summary>
+    public int ReportRate { get; private set; }
+    /// <summary>Aktivni ugrađeni profil (utor 1–5) dok miš radi iz svoje memorije; 0 = nepoznato ili host način.</summary>
+    public int ActiveSlot { get; private set; }
 
     private void ResetOnboardCache()
     {
         _buttons = null;
         Battery = -1;
         CurrentDpi = 0;
+        ReportRate = 0;
+        ActiveSlot = 0;
     }
 
     private HidppDevice Dev()
@@ -110,6 +116,27 @@ public sealed partial class LogitechMouse
                 }
             }
             catch (Exception ex) { Log.Write("Miš: DPI: " + ex.Message); }
+            try
+            {
+                byte f = TryFeature(dev, FeatRate);
+                if (f != 0)
+                {
+                    int ms = dev.Request(f, 1, Array.Empty<byte>(), 500)[0];
+                    if (ms > 0) ReportRate = 1000 / ms;
+                }
+            }
+            catch (Exception ex) { Log.Write("Miš: brzina izvještavanja: " + ex.Message); }
+            try
+            {
+                byte ob = TryFeature(dev, FeatOnboard);
+                if (ob != 0)
+                {
+                    bool onboard = dev.Request(ob, 2, Array.Empty<byte>(), 500)[0] == 1;
+                    int p = dev.Request(ob, 4, Array.Empty<byte>(), 500)[1];
+                    ActiveSlot = !onboard ? 0 : OneBasedProfile ? Math.Max(1, p) : p + 1;
+                }
+            }
+            catch (Exception ex) { Log.Write("Miš: aktivni profil: " + ex.Message); }
         }
     }
 

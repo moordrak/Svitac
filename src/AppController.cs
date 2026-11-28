@@ -102,6 +102,7 @@ public sealed class AppController : IDisposable
         TryConnectPc();
         TryConnectRam();
         UpdateHook();
+        ApplyExclusions();
     }
 
     // ------------------------------------------------------------ spajanje
@@ -404,6 +405,31 @@ public sealed class AppController : IDisposable
         if (usage > 0) Engine.NotifyKeyPress("U" + usage.ToString("X2"));
     }
 
+    // ------------------------------------------------------------ uređaji u efektima
+
+    /// <summary>Je li uređaj ("kb", "mouse", "pc", "ram") isključen iz efekata.</summary>
+    public bool IsExcluded(string id) => Settings.ExcludedDevices.Contains(id);
+
+    /// <summary>Uključi ili isključi uređaj iz efekata (isključen = njegove LED-ice su ugašene).</summary>
+    public void SetExcluded(string id, bool excluded)
+    {
+        Settings.ExcludedDevices.Remove(id);
+        if (excluded) Settings.ExcludedDevices.Add(id);
+        ApplyExclusions();
+        SaveSoon();
+        StateChanged?.Invoke();
+    }
+
+    private void ApplyExclusions()
+    {
+        Engine.KbExcluded = IsExcluded("kb");
+        Engine.MouseExcluded = IsExcluded("mouse");
+        Engine.PcExcluded = IsExcluded("pc");
+        Engine.RamExcluded = IsExcluded("ram");
+        Engine.ForceResend();
+        ApplySolidModes();
+    }
+
     // ------------------------------------------------------------ tipke miša sa SVITAC radnjama
 
     // tipke miša s radnjom programa u memoriji miša "pritisnu" F13–F24, a ovdje se to pretvara u radnju
@@ -508,7 +534,7 @@ public sealed class AppController : IDisposable
     {
         Engine.MouseFollow = Settings.MouseFollow;
         if (Settings.MouseEnabled && !Settings.MouseFollow && Mouse.IsConnected)
-            Mouse.SetColors(new[] { AllDark ? Color.Black : ColorUtil.Parse(Settings.MouseColor) });
+            Mouse.SetColors(new[] { AllDark || IsExcluded("mouse") ? Color.Black : ColorUtil.Parse(Settings.MouseColor) });
     }
 
     private void OnMouseChanged()
@@ -596,7 +622,7 @@ public sealed class AppController : IDisposable
         Engine.PcFollow = Settings.PcFollow;
         if (Settings.PcEnabled && !Settings.PcFollow && Pc.IsConnected)
         {
-            var c = AllDark ? Color.Black : ColorUtil.Parse(Settings.PcColor);
+            var c = AllDark || IsExcluded("pc") ? Color.Black : ColorUtil.Parse(Settings.PcColor);
             Pc.SetSegmentColors(Enumerable.Repeat(c, Math.Max(1, Pc.TotalSegments)).ToArray());
         }
     }

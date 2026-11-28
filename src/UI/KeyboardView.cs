@@ -141,6 +141,29 @@ public sealed class KeyboardView : Control
     /// <summary>Svi uređaji izvan tipkovnice, po jedna tipka (nosi okvir uređaja).</summary>
     private List<KeyDef> Devices => _keys.Where(k => k.Device != null).GroupBy(k => k.Device).Select(g => g.First()).ToList();
 
+    /// <summary>
+    /// Visina koju slika treba pri danoj širini (sve stane bez praznog prostora iznad i ispod).
+    /// Na uskom (okomitom) zaslonu slika se ne razvlači u visinu, pa ostaje više mjesta za kontrole.
+    /// </summary>
+    public int PreferredHeightFor(int width)
+    {
+        var real = RealKeys.ToList();
+        if (real.Count == 0) return 0;
+        float maxX = real.Max(k => k.X + k.W);
+        float maxY = real.Max(k => k.Y + k.H);
+        float wu = maxX + 2 * PadUnits, hu = maxY + BottomUnits;
+        float x0 = -PadUnits, y0 = 0, x1 = wu - PadUnits, y1 = hu;
+        foreach (var d in Devices)
+        {
+            x0 = Math.Min(x0, d.DevX - 0.3f);
+            y0 = Math.Min(y0, d.DevY - (d.Shape == "pc" ? 0.5f : 0.3f));
+            x1 = Math.Max(x1, d.DevX + d.DevW + 0.3f);
+            y1 = Math.Max(y1, d.DevY + d.DevH + (d.Shape == "ram" ? 0.6f : 0.3f));
+        }
+        float s = Math.Max(8, (width - 24) / (x1 - x0));
+        return (int)Math.Ceiling((y1 - y0) * s + 24);
+    }
+
     private Geo ComputeGeo()
     {
         if (_frozenGeo != null) return _frozenGeo;

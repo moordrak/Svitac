@@ -575,5 +575,13 @@
  "Odaberi tipku na slici": "Pick a button in the picture",
  "Miš nema ugrađene profile (0x8100).": "The mouse has no onboard profiles (0x8100).",
  "Nepoznat format memorije miša (model {0}, format {1}, sektor {2}).": "Unknown mouse memory format (model {0}, format {1}, sector {2}).",
- "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, polling and buttons, stored in the mouse memory."
+ "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, polling and buttons, stored in the mouse memory.",
+ "Uređaji u efektima": "Devices in effects",
+ "spojena": "connected",
+ "spojen": "connected",
+ "Isključen iz efekata – klik ga uključuje.": "Excluded from effects – click to include it.",
+ "Prati efekte – klik ga isključuje iz efekata.": "Follows effects – click to exclude it.",
+ "tipkovnica nije spojena": "keyboard not connected",
+ "baterija": "battery",
+ "profil miša {0}": "mouse profile {0}"
 }
