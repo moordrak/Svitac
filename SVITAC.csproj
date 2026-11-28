@@ -11,7 +11,7 @@
     <RootNamespace>Svitac</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
-    <Version>2.2.1</Version>
+    <Version>2.3.0</Version>
     <Product>SVITAC</Product>
     <AssemblyTitle>SVITAC</AssemblyTitle>
     <Company>moordrak</Company>
@@ -20,6 +20,11 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <NoWarn>CA1416;CS8632</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ventilatori i temperature (LibreHardwareMonitorLib, licenca MPL-2.0) -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- PawnIO (službeni instalacijski program i SMBus modul), vidi third_party/pawnio/README.md -->

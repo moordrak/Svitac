@@ -71,6 +71,7 @@ internal sealed class TrayContext : ApplicationContext
 
         _c.Notify += msg => _icon.ShowBalloonTip(2500, "SVITAC", msg, ToolTipIcon.Info);
         _c.StateChanged += UpdateTooltip;
+        _c.FansUpdated += () => { if ((DateTime.Now - _tipTime).TotalSeconds >= 5) UpdateTooltip(); };
         UpdateTooltip();
 
         if (!startHidden) ShowForm();
@@ -156,8 +157,11 @@ internal sealed class TrayContext : ApplicationContext
         }
     }
 
+    private DateTime _tipTime;
+
     private void UpdateTooltip()
     {
+        _tipTime = DateTime.Now;
         var lines = new List<string>
         {
             $"SVITAC · {_c.EffectiveProfile?.Name} (M{_c.Bank})" + (_c.Keyboard.IsConnected ? "" : " · " + L.T("tipkovnica nije spojena"))
@@ -171,6 +175,16 @@ internal sealed class TrayContext : ApplicationContext
             if (m.ReportRate > 0) parts.Add($"{m.ReportRate} Hz");
             if (m.ActiveSlot > 0) parts.Add(L.F("profil miša {0}", m.ActiveSlot));
             lines.Add(m.Name + (parts.Count > 0 ? ": " + string.Join(" · ", parts) : ""));
+        }
+        var fans = _c.Settings.FansEnabled ? _c.Fans.Snapshot : null;
+        if (fans != null && (fans.CpuTemp != null || fans.GpuTemp != null))
+        {
+            var parts = new List<string>();
+            if (fans.CpuTemp is float ct) parts.Add($"CPU {ct:0} °C");
+            if (fans.GpuTemp is float gt) parts.Add($"GPU {gt:0} °C");
+            var cpuFan = fans.Fans.FirstOrDefault(f => f.Rpm > 0);
+            if (cpuFan != null) parts.Add($"{cpuFan.Rpm:0} o/min");
+            lines.Add(string.Join(" · ", parts));
         }
         string t = string.Join("\n", lines);
         _icon.Text = t.Length > 127 ? t[..127] : t;   // Windows dopušta najviše 127 znakova

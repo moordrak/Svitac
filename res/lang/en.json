@@ -583,5 +583,21 @@
  "Prati efekte – klik ga isključuje iz efekata.": "Follows effects – click to exclude it.",
  "tipkovnica nije spojena": "keyboard not connected",
  "baterija": "battery",
- "profil miša {0}": "mouse profile {0}"
+ "profil miša {0}": "mouse profile {0}",
+ "Za ventilatore program mora raditi kao administrator.": "The program must run as administrator for fans.",
+ "{0}: {1} ventilatora": "{0}: {1} fans",
+ "Ploča": "Board",
+ "Ploča ne javlja ventilatore (vidi log.txt).": "The board reports no fans (see log.txt).",
+ "Ventilatori": "Fans",
+ "Uključi ventilatore": "Enable fans",
+ "Otvori izvještaj": "Open report",
+ "Isključi": "Disable",
+ "Ventilatori na ploči": "Motherboard fans",
+ "Temperature": "Temperatures",
+ "SVITAC može očitati ventilatore spojene na matičnu ploču i temperature procesora, ploče i grafičke kartice. Za to koristi biblioteku LibreHardwareMonitor i drajver PawnIO (isti koji služi za RGB na memoriji), pa program mora raditi kao administrator.": "SVITAC can read the fans connected to the motherboard and the CPU, board and graphics card temperatures. It uses the LibreHardwareMonitor library and the PawnIO driver (the same one used for memory RGB), so the program must run as administrator.",
+ "Ova verzija samo čita: ventilatorima i dalje upravlja BIOS i SVITAC ništa ne upisuje u čip. Pri prvom očitanju u log.txt se zapišu svi kanali, a „Otvori izvještaj“ pokazuje puni izvještaj. Pošalji ga, pa iz njega slijede krivulje i profili ventilatora.": "This version only reads: the BIOS still controls the fans and SVITAC writes nothing to the chip. On the first reading all channels are written to log.txt, and “Open report” shows the full report. Send it, and fan curves and profiles will follow from it.",
+ "o/min": "RPM",
+ "stoji ili nije spojen": "stopped or not connected",
+ "SNAGA": "POWER",
+ "Okretaji ventilatora na ploči i temperature procesora, ploče i grafičke.": "Motherboard fan speeds and CPU, board and GPU temperatures."
 }

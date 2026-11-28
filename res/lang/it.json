@@ -583,5 +583,21 @@
  "Prati efekte – klik ga isključuje iz efekata.": "Segue gli effetti – clic per escluderlo.",
  "tipkovnica nije spojena": "tastiera non collegata",
  "baterija": "batteria",
- "profil miša {0}": "profilo mouse {0}"
+ "profil miša {0}": "profilo mouse {0}",
+ "Za ventilatore program mora raditi kao administrator.": "Per le ventole il programma deve essere eseguito come amministratore.",
+ "{0}: {1} ventilatora": "{0}: {1} ventole",
+ "Ploča": "Scheda madre",
+ "Ploča ne javlja ventilatore (vidi log.txt).": "La scheda madre non segnala ventole (vedi log.txt).",
+ "Ventilatori": "Ventole",
+ "Uključi ventilatore": "Attiva ventole",
+ "Otvori izvještaj": "Apri rapporto",
+ "Isključi": "Disattiva",
+ "Ventilatori na ploči": "Ventole della scheda madre",
+ "Temperature": "Temperature",
+ "SVITAC može očitati ventilatore spojene na matičnu ploču i temperature procesora, ploče i grafičke kartice. Za to koristi biblioteku LibreHardwareMonitor i drajver PawnIO (isti koji služi za RGB na memoriji), pa program mora raditi kao administrator.": "SVITAC può leggere le ventole collegate alla scheda madre e le temperature di processore, scheda madre e scheda video. Usa la libreria LibreHardwareMonitor e il driver PawnIO (lo stesso usato per l'RGB della memoria), quindi il programma deve essere eseguito come amministratore.",
+ "Ova verzija samo čita: ventilatorima i dalje upravlja BIOS i SVITAC ništa ne upisuje u čip. Pri prvom očitanju u log.txt se zapišu svi kanali, a „Otvori izvještaj“ pokazuje puni izvještaj. Pošalji ga, pa iz njega slijede krivulje i profili ventilatora.": "Questa versione legge soltanto: le ventole restano controllate dal BIOS e SVITAC non scrive nulla nel chip. Alla prima lettura tutti i canali vengono scritti in log.txt e «Apri rapporto» mostra il rapporto completo. Invialo e da lì seguiranno curve e profili delle ventole.",
+ "o/min": "giri/min",
+ "stoji ili nije spojen": "ferma o non collegata",
+ "SNAGA": "POTENZA",
+ "Okretaji ventilatora na ploči i temperature procesora, ploče i grafičke.": "Velocità delle ventole della scheda madre e temperature di CPU, scheda e GPU."
 }

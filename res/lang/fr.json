@@ -583,5 +583,21 @@
  "Prati efekte – klik ga isključuje iz efekata.": "Suit les effets – clique pour l'exclure.",
  "tipkovnica nije spojena": "clavier non connecté",
  "baterija": "batterie",
- "profil miša {0}": "profil souris {0}"
+ "profil miša {0}": "profil souris {0}",
+ "Za ventilatore program mora raditi kao administrator.": "Pour les ventilateurs, le programme doit être lancé en administrateur.",
+ "{0}: {1} ventilatora": "{0} : {1} ventilateurs",
+ "Ploča": "Carte mère",
+ "Ploča ne javlja ventilatore (vidi log.txt).": "La carte mère ne signale aucun ventilateur (voir log.txt).",
+ "Ventilatori": "Ventilateurs",
+ "Uključi ventilatore": "Activer les ventilateurs",
+ "Otvori izvještaj": "Ouvrir le rapport",
+ "Isključi": "Désactiver",
+ "Ventilatori na ploči": "Ventilateurs de la carte mère",
+ "Temperature": "Températures",
+ "SVITAC može očitati ventilatore spojene na matičnu ploču i temperature procesora, ploče i grafičke kartice. Za to koristi biblioteku LibreHardwareMonitor i drajver PawnIO (isti koji služi za RGB na memoriji), pa program mora raditi kao administrator.": "SVITAC peut lire les ventilateurs branchés sur la carte mère ainsi que les températures du processeur, de la carte mère et de la carte graphique. Il utilise la bibliothèque LibreHardwareMonitor et le pilote PawnIO (le même que pour le RGB de la mémoire) : le programme doit donc être lancé en administrateur.",
+ "Ova verzija samo čita: ventilatorima i dalje upravlja BIOS i SVITAC ništa ne upisuje u čip. Pri prvom očitanju u log.txt se zapišu svi kanali, a „Otvori izvještaj“ pokazuje puni izvještaj. Pošalji ga, pa iz njega slijede krivulje i profili ventilatora.": "Cette version se contente de lire : le BIOS contrôle toujours les ventilateurs et SVITAC n'écrit rien dans la puce. À la première lecture, tous les canaux sont écrits dans log.txt, et « Ouvrir le rapport » affiche le rapport complet. Envoie-le : les courbes et profils de ventilation en découleront.",
+ "o/min": "tr/min",
+ "stoji ili nije spojen": "arrêté ou non branché",
+ "SNAGA": "PUISSANCE",
+ "Okretaji ventilatora na ploči i temperature procesora, ploče i grafičke.": "Vitesse des ventilateurs de la carte mère et températures du CPU, de la carte et du GPU."
 }

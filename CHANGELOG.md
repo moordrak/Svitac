@@ -1,5 +1,11 @@
 # Popis promjena
 
+## v2.3.0
+- **Nova stranica Ventilatori:** okretaji (o/min) i trenutna snaga svakog ventilatora na matičnoj ploči, s rotorom koji se vrti dok ventilator radi, te temperature procesora, ploče i grafičke kartice s krivuljom zadnjih očitanja. Temperature iznad 70 °C označene su narančasto, a iznad 85 °C crveno.
+- **Samo čitanje:** ventilatorima i dalje upravlja BIOS, SVITAC ništa ne upisuje u čip. Pri prvom očitanju u `log.txt` se zapišu ploča, čip i svi kanali, a *Otvori izvještaj* pokazuje puni izvještaj (`ventilatori-izvjestaj.txt`). Iz njega slijede krivulje i profili ventilatora.
+- **Oblačić ikone u traci** pokazuje i temperaturu procesora i grafičke te okretaje ventilatora procesora.
+- Koristi se LibreHardwareMonitorLib (MPL-2.0) s drajverom PawnIO, pa program mora raditi kao administrator. Opcija je isključena dok je ne uključiš na stranici Ventilatori.
+
 ## v2.2.1
 - **Ikona u traci, desni klik:** popis svih uređaja (tipkovnica, miš, ASRock RGB, Kingston Fury) sa stanjem. Klik na uređaj isključuje ga iz efekata (njegove LED-ice ostaju ugašene), a ponovni klik ga vraća. Izbor se pamti.
 - **Ikona u traci, oblačić:** uz profil i banku sada piše i baterija miša, trenutni DPI, brzina izvještavanja i aktivni profil u mišu.

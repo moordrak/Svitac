@@ -583,5 +583,21 @@
  "Prati efekte – klik ga isključuje iz efekata.": "Sigue los efectos: haz clic para excluirlo.",
  "tipkovnica nije spojena": "teclado no conectado",
  "baterija": "batería",
- "profil miša {0}": "perfil del ratón {0}"
+ "profil miša {0}": "perfil del ratón {0}",
+ "Za ventilatore program mora raditi kao administrator.": "Para los ventiladores, el programa debe ejecutarse como administrador.",
+ "{0}: {1} ventilatora": "{0}: {1} ventiladores",
+ "Ploča": "Placa",
+ "Ploča ne javlja ventilatore (vidi log.txt).": "La placa no informa de ventiladores (ver log.txt).",
+ "Ventilatori": "Ventiladores",
+ "Uključi ventilatore": "Activar ventiladores",
+ "Otvori izvještaj": "Abrir informe",
+ "Isključi": "Desactivar",
+ "Ventilatori na ploči": "Ventiladores de la placa",
+ "Temperature": "Temperaturas",
+ "SVITAC može očitati ventilatore spojene na matičnu ploču i temperature procesora, ploče i grafičke kartice. Za to koristi biblioteku LibreHardwareMonitor i drajver PawnIO (isti koji služi za RGB na memoriji), pa program mora raditi kao administrator.": "SVITAC puede leer los ventiladores conectados a la placa base y las temperaturas del procesador, la placa y la tarjeta gráfica. Usa la biblioteca LibreHardwareMonitor y el controlador PawnIO (el mismo que para el RGB de la memoria), por lo que el programa debe ejecutarse como administrador.",
+ "Ova verzija samo čita: ventilatorima i dalje upravlja BIOS i SVITAC ništa ne upisuje u čip. Pri prvom očitanju u log.txt se zapišu svi kanali, a „Otvori izvještaj“ pokazuje puni izvještaj. Pošalji ga, pa iz njega slijede krivulje i profili ventilatora.": "Esta versión solo lee: la BIOS sigue controlando los ventiladores y SVITAC no escribe nada en el chip. En la primera lectura todos los canales se escriben en log.txt, y «Abrir informe» muestra el informe completo. Envíalo y de él saldrán las curvas y perfiles de ventiladores.",
+ "o/min": "RPM",
+ "stoji ili nije spojen": "parado o no conectado",
+ "SNAGA": "POTENCIA",
+ "Okretaji ventilatora na ploči i temperature procesora, ploče i grafičke.": "Velocidad de los ventiladores de la placa y temperaturas de CPU, placa y GPU."
 }
