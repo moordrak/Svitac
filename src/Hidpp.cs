@@ -92,6 +92,8 @@ public sealed class HidppDevice : IDisposable
         finally
         {
             _pending?.TrySetException(new IOException(L.T("Uređaj je odspojen.")));
+            foreach (var kv in _inflight) kv.Value.TrySetException(new IOException(L.T("Uređaj je odspojen.")));
+            _inflight.Clear();
             if (!_disposed) Disconnected?.Invoke();
         }
     }
@@ -172,65 +174,32 @@ public sealed class HidppDevice : IDisposable
     }
 
     /// <summary>
-    /// Šalje niz paketa iste značajke s najviše <paramref name="window"/> nepotvrđenih paketa odjednom.
-    /// To je višestruko brže od čekanja svakog paketa, a red tipkovnice se ipak ne prepuni.
-    /// Paket na koji tipkovnica odgovori "zauzeto" (0x08) šalje se ponovno.
+    /// Šalje paket i vraća zadatak koji se završi kad uređaj potvrdi paket (odgovor s istim
+    /// softverskim ID-om) ili javi grešku (HidppException). Uređaj HID++ 2.0 potvrđuje svaki paket,
+    /// pa se po potvrdama može točno odmjeriti koliko paketa smije biti "u letu" (isto kao OpenRGB,
+    /// koji nakon svakog paketa čeka odgovor). Ako potvrda ne stigne, pozivatelj poziva <see cref="CancelTracked"/>.
     /// </summary>
-    public int SendBatch(byte featureIndex, IReadOnlyList<(byte Function, byte[] Args)> packets, int window, int timeoutMs)
+    public Task<byte[]> SendTracked(byte featureIndex, byte function, byte[] args, byte swId, out int key)
     {
         if (_disposed) throw new ObjectDisposedException(nameof(HidppDevice));
-        int busy = 0;
-        lock (_requestLock)
+        byte fnSw = (byte)((function << 4) | (swId & 0x0F));
+        key = (featureIndex << 8) | fnSw;
+        var tcs = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _inflight[key] = tcs;
+        try
         {
-            var queue = new Queue<(int Index, int Tries)>();
-            for (int i = 0; i < packets.Count; i++) queue.Enqueue((i, 0));
-            var flight = new Queue<(int Index, int Tries, int Key, Task<byte[]> Task)>();
-            byte sw = 1;
-            try
-            {
-                while (queue.Count > 0 || flight.Count > 0)
-                {
-                    while (flight.Count < window && queue.Count > 0)
-                    {
-                        var (idx, tries) = queue.Dequeue();
-                        var (fn, args) = packets[idx];
-                        byte fnSw = (byte)((fn << 4) | sw);
-                        int key = (featureIndex << 8) | fnSw;
-                        var tcs = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-                        _inflight[key] = tcs;
-                        _stream.Write(Build(featureIndex, fn, sw, args));
-                        flight.Enqueue((idx, tries, key, tcs.Task));
-                        sw = (byte)(sw % 9 + 1); // softverski ID 1..9 (0x0A i 0x0B su zauzeti)
-                    }
-
-                    var (fi, ft, fk, task) = flight.Dequeue();
-                    bool finished;
-                    try { finished = task.Wait(timeoutMs); }
-                    catch (AggregateException ae) when (ae.InnerException is HidppException he && he.ErrorCode == 0x08 && ft < 10)
-                    {
-                        busy++;
-                        Thread.Sleep(1 + ft);
-                        queue.Enqueue((fi, ft + 1));
-                        continue;
-                    }
-                    catch (AggregateException ae) when (ae.InnerException != null)
-                    {
-                        throw ae.InnerException;
-                    }
-                    if (!finished)
-                    {
-                        _inflight.TryRemove(fk, out _);
-                        throw new TimeoutException(L.T("Tipkovnica nije potvrdila paket boja."));
-                    }
-                }
-            }
-            finally
-            {
-                foreach (var f in flight) _inflight.TryRemove(f.Key, out _);
-            }
+            _stream.Write(Build(featureIndex, function, (byte)(swId & 0x0F), args));
         }
-        return busy;
+        catch
+        {
+            _inflight.TryRemove(key, out _);
+            throw;
+        }
+        return tcs.Task;
     }
+
+    /// <summary>Prestani čekati potvrdu paketa (istekao rok).</summary>
+    public void CancelTracked(int key) => _inflight.TryRemove(key, out _);
 
     public byte[] Request(byte featureIndex, byte function, params byte[] args) =>
         Request(featureIndex, function, args, 1000);

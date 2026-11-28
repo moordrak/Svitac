@@ -47,3 +47,27 @@ jobs:
             sleep 10
           done
           exit 1
+      - name: Samostalni release (push na main s novom verzijom)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' SVITAC.csproj | head -1)
+          TAG="v.$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG već postoji, preskačem."
+            exit 0
+          fi
+          # bilješke: odjeljak "## v<verzija>" iz CHANGELOG.md
+          awk -v h="## v$VER" '$0==h{f=1;next} f&&/^## /{exit} f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "SVITAC $VER" > notes.md
+          for i in 1 2 3; do
+            if gh release view "$TAG" >/dev/null 2>&1 || \
+               gh release create "$TAG" --target "$GITHUB_SHA" --title "SVITAC $VER" --notes-file notes.md; then
+              gh release upload "$TAG" publish/SVITAC.exe --clobber && exit 0
+            fi
+            echo "Pokušaj $i nije uspio, ponavljam za 10 s…"
+            sleep 10
+          done
+          exit 1

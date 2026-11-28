@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.0.1
+- **Tipkovnica brža i bez grešaka „zauzeto“ (kao SignalRGB):** paketi boja idu bez čekanja potvrde, ali iza svakog paketa je stanka od oko 1 ms, koliko tipkovnici treba da ga obradi. Red tipkovnice se tako ne prepuni. Ako ipak javi „zauzeto“, stanka se sama produlji, a kad je mirno, vrati se na 1 ms. Commit također ide bez čekanja.
+- **Manje paketa po okviru:** nepuni paketi završavaju oznakom kraja (0xFF) kao u OpenRGB-u, pa više ne treba punilo drugim tipkama ni slanje samo punih velikih paketa. Boja s više od 4 tipke ide jednim velikim paketom. Ako tipkovnica to ne prihvati, program se sam vrati na stari način.
+- **Broj paketa prema brzini tipkovnice:** program mjeri koliko traje jedan paket i svakom okviru daje samo onoliko paketa koliko stane u vrijeme okvira. Kad točne boje traže više, slične nijanse spajaju se u isti veliki paket, a ako ni to ne stane, ostatak tipki osvježi se u idućem okviru.
+- **Animacije jednako brze i kad program nije u fokusu:** Windows usporava programe u pozadini (štednja EcoQoS, a Windows 11 tada zanemaruje precizni timer, pa stanke traju ~15 ms). SVITAC to za sebe isključuje i za stanke koristi timer visoke razlučivosti.
+- **Tipkovnica ima svoju nit:** efekti, miš, matična ploča i memorija više ne čekaju tipkovnicu, a tipkovnica uvijek dobiva najnoviji okvir (međuokviri se preskaču umjesto da se gomilaju). Promjene boja i efekata vide se odmah.
+- **Sučelje:** padajući izbornici su u HUD stilu (tamni, rub s odrezanim kutom, cijan naglasak, strelica „V“), donji rub izbornika profila više nije odrezan. Polja telemetrije u zaglavlju su široka i visoka koliko treba (bez rezanja i bez praznine ispod brojki). Pločice u Postavkama su iste širine. Kod makroa je stupac G1–G5 širi, a gumbi desno više nisu odrezani.
+
 ## v2.0.0
 - **Novo ime: SVITAC.** Program više nije samo za G815, nego upravlja i mišem, matičnom pločom i memorijom, pa se sada zove SVITAC. Exe je `SVITAC.exe`, a postavke su u `%APPDATA%\SVITAC`. Pri prvom pokretanju postavke, profili i makroi iz stare mape `%APPDATA%\G815Studio` sami se kopiraju, a pokretanje s Windowsima prebacuje se na novo ime.
 - **Novo futurističko sučelje:** tamna HUD tema s odsječenim kutovima i cijan naglaskom, ugrađeni fontovi (Chakra Petch, Barlow, JetBrains Mono), uređaji u bočnoj traci s indikatorom stanja, šesterokutni gumbi banki M1–M3, telemetrija u zaglavlju (FPS s grafom, paketi, vrijeme slanja, zauzeto), pločice efekata s animiranim LED-icama, kružni brojčanici za brzinu i svjetlinu, segmentni birač smjera, makro koraci kao vremenska crta i sjaj (bloom) oko tipki na slici tipkovnice.

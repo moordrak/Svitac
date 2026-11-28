@@ -18,6 +18,7 @@ public sealed class MainForm : Form
     private readonly List<(NavButton Nav, Control Page, string Title, string Subtitle)> _pages = new();
     private Panel _host;
     private Panel _header;
+    private FlowLayoutPanel _headerRight, _headerProf;
     private string _titleText = "", _subtitleText = "";
     private readonly HexButton[] _sideBank = new HexButton[3];
     private TeleBox _tFps, _tPackets, _tSend, _tBusy;
@@ -145,6 +146,7 @@ public sealed class MainForm : Form
 
         BuildLayout();
         Theme.Apply(this);
+        FitHeader();
 
         _c.StateChanged += OnStateChanged;
         _c.MacrosChanged += OnMacrosChanged;
@@ -154,6 +156,75 @@ public sealed class MainForm : Form
 
         ReloadAll();
         UpdateRecordingUi();
+    }
+
+    /// <summary>
+    /// Zaglavlje je visoko koliko traže telemetrija i izbor profila (ovisno o fontu i DPI-ju),
+    /// pa se donji rub padajućeg izbornika nikad ne odreže.
+    /// </summary>
+    private void FitHeader()
+    {
+        if (_header == null || _headerRight == null) return;
+        if (_headerProf != null && _profileCombo != null)
+        {
+            // stupac s profilom uvijek visok koliko oznaka + cijeli izbornik (s donjim rubom)
+            var lbl = _headerProf.Controls[0];
+            int h = lbl.Height + lbl.Margin.Vertical + _profileCombo.Height + _profileCombo.Margin.Vertical;
+            if (_headerProf.MinimumSize.Height != h) _headerProf.MinimumSize = new Size(0, h);
+        }
+        int need = _headerRight.GetPreferredSize(Size.Empty).Height + _header.Padding.Vertical + 2;
+        _header.Height = Math.Max(100, need);
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        FitHeader();
+    }
+
+    protected override void OnDpiChanged(DpiChangedEventArgs e)
+    {
+        base.OnDpiChanged(e);
+        FitHeader();
+    }
+
+    private bool _equalizing;
+
+    private void EqualizeButtons(Control parent)
+    {
+        if (_equalizing) return;
+        _equalizing = true;
+        try
+        {
+            var btns = parent.Controls.OfType<Button>().ToList();
+            if (btns.Count < 2) return;
+            int max = btns.Max(b => Math.Max(b.Width, b.GetPreferredSize(Size.Empty).Width));
+            foreach (var b in btns)
+                if (b.MinimumSize.Width != max) b.MinimumSize = new Size(max, b.MinimumSize.Height);
+        }
+        finally
+        {
+            _equalizing = false;
+        }
+    }
+
+    /// <summary>Pločice (Card) u stupcu dobiju istu širinu: širinu najšire.</summary>
+    private void EqualizeCards(Control parent)
+    {
+        if (_equalizing) return;
+        _equalizing = true;
+        try
+        {
+            var cards = parent.Controls.OfType<Card>().Where(c => c.Controls.Count > 0).ToList();
+            if (cards.Count < 2) return;
+            int max = cards.Max(c => c.Controls.Cast<Control>().Max(x => x.Right) + c.Padding.Right);
+            foreach (var c in cards)
+                if (c.MinimumSize.Width != max) c.MinimumSize = new Size(max, 0);
+        }
+        finally
+        {
+            _equalizing = false;
+        }
     }
 
     /// <summary>Za snimke zaslona: dopusti prozor veći od zaslona.</summary>
@@ -278,14 +349,15 @@ public sealed class MainForm : Form
             Theme.GlowLine(g, new PointF(24, _header.Height - 1), new PointF(110, _header.Height - 1), Theme.Accent, 1);
         };
         var right = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = Theme.Ground, Padding = new Padding(0, 4, 0, 0) };
-        _tFps = new TeleBox("FPS") { Spark = true };
-        _tPackets = new TeleBox(L.T("Paketa"), 92);
-        _tSend = new TeleBox(L.T("Slanje"), 92);
-        _tBusy = new TeleBox(L.T("Zauzeto"), 92);
+        _tFps = new TeleBox("FPS", 104) { Spark = true, Template = "00" };
+        _tPackets = new TeleBox(L.T("Paketa"), 92) { Template = "00.0" };
+        _tSend = new TeleBox(L.T("Slanje"), 92) { Template = "00.0 ms" };
+        _tBusy = new TeleBox(L.T("Zauzeto"), 92) { Template = "0000×" };
+        foreach (var t in new[] { _tFps, _tPackets, _tSend, _tBusy }) t.Fit();
         right.Controls.AddRange(new Control[] { _tFps, _tPackets, _tSend, _tBusy });
         var prof = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Theme.Ground, Margin = new Padding(12, 0, 0, 0) };
         prof.Controls.Add(new Label { Text = L.T("Profil").ToUpperInvariant(), AutoSize = true, Font = Theme.Mono(7.5f), ForeColor = Theme.Muted, Margin = new Padding(0, 4, 0, 6) });
-        _profileCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(0) };
+        _profileCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(0, 0, 0, 3) };
         _profileCombo.SelectedIndexChanged += (_, _) =>
         {
             if (_loading || _profileCombo.SelectedItem is not string name) return;
@@ -294,7 +366,11 @@ public sealed class MainForm : Form
         };
         prof.Controls.Add(_profileCombo);
         right.Controls.Add(prof);
+        _headerProf = prof;
+        // ComboBox dobije pravu visinu tek kad se stvori (crtanje stavki), pa se zaglavlje tada ponovno prilagodi
+        _profileCombo.SizeChanged += (_, _) => FitHeader();
         _header.Controls.Add(right);
+        _headerRight = right;
 
         // ---- stranice
         _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(24, 12, 24, 12) };
@@ -589,9 +665,10 @@ public sealed class MainForm : Form
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 300));
+        // lijevi stupac (G1–G5) dovoljno širok i na većem DPI-ju; desni stupac (gumbi) širok koliko gumbi traže
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, LogicalToDeviceUnits(360)));
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
         // lijevo: banka + G tipke
         var left = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1 };
@@ -693,6 +770,15 @@ public sealed class MainForm : Form
         right.Controls.Add(Ui.Btn(L.T("Očisti makro"), (_, _) => ClearMacro(), 210));
         right.Controls.Add(new Label { Height = 10 });
         right.Controls.Add(Primary(Ui.Btn(L.T("▶ Testiraj (za 3 s)"), async (_, _) => await TestMacro(), 210)));
+        right.Margin = new Padding(0, 0, 4, 0);
+        foreach (var b in right.Controls.OfType<Button>())
+        {
+            // gumb raste s tekstom (prijevodi, DPI) umjesto da se tekst odreže; svi su na kraju iste širine
+            b.AutoSize = true;
+            b.AutoSizeMode = AutoSizeMode.GrowOnly;
+            b.MinimumSize = new Size(LogicalToDeviceUnits(230), 0);
+        }
+        right.Layout += (_, _) => EqualizeButtons(right);
         table.Controls.Add(right, 2, 0);
 
         page.Controls.Add(table);
@@ -1059,6 +1145,8 @@ public sealed class MainForm : Form
         flow.Controls.Add(Ui.Group(L.T("Računalo (ASRock RGB)"), pc));
         flow.Controls.Add(Ui.Group(L.T("Memorija (Kingston Fury)"), ram));
 
+        // sve pločice iste širine (najšira određuje širinu ostalih)
+        flow.Layout += (_, _) => EqualizeCards(flow);
         page.Controls.Add(flow);
         return page;
     }
@@ -1542,10 +1630,16 @@ public sealed class MainForm : Form
         string text = _gList.Items[e.Index] as string ?? "";
         int cut = text.IndexOf("   ", StringComparison.Ordinal);
         string key = cut > 0 ? text[..cut] : text, desc = cut > 0 ? text[(cut + 3)..] : "";
+        int keyW;
         using (var kf = Theme.Heading(13f))
-            TextRenderer.DrawText(g, key, kf, new Rectangle(card.X + 12, card.Y, 50, card.Height), Theme.Accent, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+        {
+            // stupac s oznakom G tipke širok koliko treba (ovisi o fontu i DPI-ju), da se oznaka ne reže
+            keyW = TextRenderer.MeasureText(g, "G55", kf, Size.Empty, TextFormatFlags.NoPadding).Width + 6;
+            TextRenderer.DrawText(g, key, kf, new Rectangle(card.X + 12, card.Y, keyW, card.Height), Theme.Accent, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
+        }
         using var df = Theme.UiFont(10.5f);
-        TextRenderer.DrawText(g, desc, df, new Rectangle(card.X + 62, card.Y, card.Width - 68, card.Height), sel ? Theme.Text : Theme.TextSoft,
+        int dx = card.X + 12 + keyW + 8;
+        TextRenderer.DrawText(g, desc, df, new Rectangle(dx, card.Y, card.Right - dx - 6, card.Height), sel ? Theme.Text : Theme.TextSoft,
             TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
     }
 

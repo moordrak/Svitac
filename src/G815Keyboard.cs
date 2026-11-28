@@ -90,6 +90,7 @@ public sealed class G815Keyboard : IDisposable
                     if (_gkeys != 0) TryRun(() => dev.Request(_gkeys, 2, 0x01), "G tipke");
 
                     _gMask = 0;
+                    ResetSendState();
                     dev.Disconnected += OnDeviceDisconnected;
                     _dev = dev;
                     Log.Write("Spojeno: " + DeviceName);
@@ -206,16 +207,39 @@ public sealed class G815Keyboard : IDisposable
 
     /// <summary>Broj paketa poslanih u zadnjem okviru (za dijagnostiku u statusnoj traci).</summary>
     public int LastPacketCount { get; private set; }
-    public int BusyRetries { get; private set; }
+    /// <summary>Ukupan broj odgovora "zauzeto" (0x08) od spajanja.</summary>
+    public int BusyRetries => Volatile.Read(ref _busyTotal);
+    private int _busyTotal;
+
+    // ---- Način slanja boja (sam se prilagođava stvarnoj tipkovnici) ----
+    // Kao u SignalRGB-u: bez čekanja potvrda, ali sa stankom od ~1 ms iza svakog paketa (SendPaced).
+    // Čekanje potvrda (kao OpenRGB) na G815 traje ~18 ms po paketu, što je za animacije presporo.
+    // Nepuni paketi završavaju bajtom 0xFF ("kraj podataka", kao u OpenRGB-u), pa ne treba punilo
+    // drugim tipkama ni slanje samo punih velikih paketa. Ako ih tipkovnica ipak odbija, vraća se stari način.
+    private volatile bool _terminator = true;
+    private int _termRejected;
+    private readonly object _sendLock = new();
+
+    private readonly record struct Packet(byte Fn, byte[] Args, bool Partial);
+
+    private void ResetSendState()
+    {
+        _terminator = true;
+        _termRejected = 0;
+        _gapMs = MinGapMs;
+        _quietFrames = _busyAtLastFrame = 0;
+        _msPerPacket = 1.2;
+        Interlocked.Exchange(ref _busyTotal, 0);
+    }
 
     /// <summary>
-    /// Šalje promijenjene boje. Tipke slične boje grupiraju se u jedan paket (do 13 zona),
-    /// ostale idu po 4 u paketu. Na kraju ide "commit" (funkcija 7).
-    /// Svaki paket čeka potvrdu tipkovnice, pa se njezin red nikad ne prepuni (greška 0x08 "zauzeto").
+    /// Šalje promijenjene boje. Tipke iste boje grupiraju se u veliki paket (funkcija 6: boja + do 13 tipki),
+    /// ostale idu malim paketima (funkcija 1: 4× tipka + boja). Na kraju ide "commit" (funkcija 7).
+    /// Paketi idu s razmakom koji tipkovnica stigne obraditi, pa se sljedeći okvir ne gomila iza ovoga.
     /// </summary>
     public void SendColors(IReadOnlyList<(byte Zone, Color Color)> changes) => SendColors(changes, null);
 
-    /// <param name="current">trenutne boje svih tipki tipkovnice – njima se popunjavaju prazna mjesta u malim paketima</param>
+    /// <param name="current">trenutne boje svih tipki – samo za stari način (punilo malih paketa)</param>
     public void SendColors(IReadOnlyList<(byte Zone, Color Color)> changes, IReadOnlyList<(byte Zone, Color Color)> current)
     {
         var dev = _dev;
@@ -223,32 +247,186 @@ public sealed class G815Keyboard : IDisposable
         if (changes.Any(c => _zoneBad[c.Zone])) changes = changes.Where(c => !_zoneBad[c.Zone]).ToList();
         if (changes.Count == 0) return;
 
-        // Isto kao OpenRGB: promijenjene tipke grupiraju se po boji. Grupa od 4+ tipke ide
-        // "velikim" paketom (funkcija 6: boja + do 13 tipki, ostatak 0), ostale "malim" (funkcija 1: 4× tipka+boja).
-        // Mali paket G815 prihvaća samo s 4 različite postojeće tipke (s nulama ili ponavljanjem vraća 0x02),
-        // pa se prazna mjesta pune drugim tipkama s njihovom trenutnom bojom.
-        var packets = new List<(byte Function, byte[] Args)>();
+        lock (_sendLock)
+        {
+            List<Packet> packets = null;
+            if (_terminator)
+            {
+                // tipkovnica obradi samo ograničen broj paketa u sekundi (izmjereno), pa okvir dobiva
+                // najviše onoliko paketa koliko stane u vrijeme jednog okvira
+                int budget = Math.Clamp((int)(FrameBudgetMs / Math.Max(0.5, _msPerPacket)), MinPackets, 200);
+                packets = BuildBudgetPackets(changes, budget);
+            }
+            packets ??= BuildPackets(changes, current);
+
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            SendPaced(dev, packets);
+            Commit(dev);
+            double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (packets.Count > 0)
+                _msPerPacket = _msPerPacket * 0.8 + ms / (packets.Count + 1) * 0.2;
+            LastPacketCount = packets.Count + 1;
+        }
+    }
+
+    /// <summary>Vrijeme za jedan okvir (ms); postavlja ga osvjetljenje prema FPS-u.</summary>
+    public volatile int FrameBudgetMs = 50;
+    /// <summary>Izmjereno prosječno vrijeme obrade jednog paketa na tipkovnici (ms).</summary>
+    public double MsPerPacket => _msPerPacket;
+    private double _msPerPacket = 1.2;
+    private const int MinPackets = 4;
+    private int _rotate;
+
+    /// <summary>
+    /// Paketi za okvir s ograničenim brojem paketa. Ako točne boje traže više paketa nego što stane u okvir,
+    /// tipke se poredaju po nijansi i susjedne slične boje spoje u veliki paket (do 13 tipki, prosječna boja).
+    /// Dopuštena razlika boja raste samo koliko treba. Ako ni tada ne stane, ovaj okvir dobiva dio tipki
+    /// (svaki put drugi dio), a ostale idu u idućem okviru. Tako animacija ostaje glatka, a tipkovnica ne zaostaje.
+    /// </summary>
+    private List<Packet> BuildBudgetPackets(IReadOnlyList<(byte Zone, Color Color)> changes, int budget)
+    {
+        var items = changes
+            .Select(c => (c.Zone, c.Color, Key: SortKey(c.Color)))
+            .OrderBy(x => x.Key)
+            .Select(x => (x.Zone, x.Color))
+            .ToList();
+
+        // ako ni najgrublje spajanje (13 tipki po paketu) ne stane, šalje se dio tipki, svaki okvir drugi
+        int maxKeys = budget * 13;
+        if (items.Count > maxKeys)
+        {
+            var byZone = changes.ToList();
+            int start = _rotate % byZone.Count;
+            var take = new HashSet<byte>();
+            for (int i = 0; i < maxKeys; i++) take.Add(byZone[(start + i) % byZone.Count].Zone);
+            _rotate = (start + maxKeys) % byZone.Count;
+            foreach (var c in byZone) if (!take.Contains(c.Zone)) _rejected.Enqueue(c.Zone);   // idu u idućem okviru
+            items = items.Where(x => take.Contains(x.Zone)).ToList();
+        }
+
+        // najmanja dopuštena razlika boja (zbroj |dR|+|dG|+|dB|) s kojom paketi stanu u okvir
+        int lo = 0, hi = 765;
+        if (Chunk(items, 0, null) > budget)
+        {
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (Chunk(items, mid, null) <= budget) hi = mid; else lo = mid + 1;
+            }
+        }
+        var packets = new List<Packet>();
+        Chunk(items, lo, packets);
+        return packets;
+    }
+
+    /// <summary>Slaže pakete uz dopuštenu razliku boja; vraća broj paketa (i puni listu ako je zadana).</summary>
+    private static int Chunk(List<(byte Zone, Color Color)> items, int tolerance, List<Packet> output)
+    {
+        int bigs = 0;
+        var singles = new List<(byte Zone, Color Color)>();
+        int i = 0;
+        while (i < items.Count)
+        {
+            var c0 = items[i].Color;
+            int j = i + 1;
+            while (j < items.Count && j - i < 13 && Dist(c0, items[j].Color) <= tolerance) j++;
+            int n = j - i;
+            if (n >= 3)
+            {
+                bigs++;
+                if (output != null)
+                {
+                    int r = 0, g = 0, b = 0;
+                    for (int k = i; k < j; k++) { r += items[k].Color.R; g += items[k].Color.G; b += items[k].Color.B; }
+                    var a = new byte[16];
+                    a[0] = (byte)(r / n); a[1] = (byte)(g / n); a[2] = (byte)(b / n);
+                    for (int k = 0; k < n; k++) a[3 + k] = items[i + k].Zone;
+                    if (n < 13) a[3 + n] = 0xFF;
+                    output.Add(new Packet(6, a, n < 13));
+                }
+            }
+            else
+            {
+                for (int k = i; k < j; k++) singles.Add(items[k]);
+            }
+            i = j;
+        }
+        if (output != null)
+        {
+            for (int k = 0; k < singles.Count; k += 4)
+            {
+                var a = new byte[16];
+                int n = Math.Min(4, singles.Count - k);
+                for (int m = 0; m < n; m++)
+                {
+                    var (zone, col) = singles[k + m];
+                    a[m * 4] = zone; a[m * 4 + 1] = col.R; a[m * 4 + 2] = col.G; a[m * 4 + 3] = col.B;
+                }
+                if (n < 4) a[n * 4] = 0xFF;
+                output.Add(new Packet(1, a, n < 4));
+            }
+        }
+        return bigs + (singles.Count + 3) / 4;
+    }
+
+    private static int Dist(Color a, Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
+
+    /// <summary>Redoslijed za spajanje: sive/crne po svjetlini, ostale po nijansi pa svjetlini.</summary>
+    private static double SortKey(Color c)
+    {
+        float sat = c.GetSaturation(), bri = c.GetBrightness();
+        if (sat < 0.15f || bri < 0.06f) return -1000 + bri * 100;
+        return c.GetHue() * 1000 + bri * 100;
+    }
+
+    private List<Packet> BuildPackets(IReadOnlyList<(byte Zone, Color Color)> changes, IReadOnlyList<(byte Zone, Color Color)> current)
+    {
+        bool term = _terminator;
+        var packets = new List<Packet>();
         var singles = new List<(byte Zone, Color Color)>();
         // kod animacija (puno promjena) gotovo iste boje idu u isti veliki paket: manje paketa, a razlika se ne vidi
         int q = changes.Count > 40 ? 2 : 0;
         foreach (var group in changes.GroupBy(c => ((c.Color.R >> q) << 16) | ((c.Color.G >> q) << 8) | (c.Color.B >> q)))
         {
             var list = group.ToList();
-            // veliki paket samo pun (13 tipki): G815 odbija i nule i ponavljanje na praznim mjestima
-            int full = list.Count / 13 * 13;
             var col = list[0].Color;
-            for (int i = 0; i < full; i += 13)
+            int i = 0;
+            if (term)
             {
-                var a = new byte[16];
-                a[0] = col.R; a[1] = col.G; a[2] = col.B;
-                for (int j = 0; j < 13; j++) a[3 + j] = list[i + j].Zone;
-                packets.Add((6, a));
+                // kao OpenRGB: boja s više od 4 tipke ide velikim paketom; nepun paket završava s 0xFF.
+                // Ostatak od 1–2 tipke ide malim paketima (tamo dijele mjesto s drugim bojama).
+                if (list.Count > 4)
+                {
+                    while (list.Count - i >= 3)
+                    {
+                        int n = Math.Min(13, list.Count - i);
+                        var a = new byte[16];
+                        a[0] = col.R; a[1] = col.G; a[2] = col.B;
+                        for (int j = 0; j < n; j++) a[3 + j] = list[i + j].Zone;
+                        if (n < 13) a[3 + n] = 0xFF;
+                        packets.Add(new Packet(6, a, n < 13));
+                        i += n;
+                    }
+                }
             }
-            singles.AddRange(list.Skip(full));
+            else
+            {
+                // stari način: veliki paket samo pun (13 tipki), jer G815 odbija nule na praznim mjestima
+                int full = list.Count / 13 * 13;
+                for (; i < full; i += 13)
+                {
+                    var a = new byte[16];
+                    a[0] = col.R; a[1] = col.G; a[2] = col.B;
+                    for (int j = 0; j < 13; j++) a[3 + j] = list[i + j].Zone;
+                    packets.Add(new Packet(6, a, false));
+                }
+            }
+            for (; i < list.Count; i++) singles.Add(list[i]);
         }
 
-        if (singles.Count % 4 != 0 && current != null)
+        if (!term && singles.Count % 4 != 0 && current != null)
         {
+            // stari način: prazna mjesta malog paketa pune se drugim tipkama s njihovom trenutnom bojom
             var changed = new HashSet<byte>(changes.Select(c => c.Zone));
             foreach (var f in current)
             {
@@ -270,52 +448,105 @@ public sealed class G815Keyboard : IDisposable
                 a[j * 4 + 2] = col.G;
                 a[j * 4 + 3] = col.B;
             }
-            packets.Add((1, a));
+            if (n < 4 && term) a[n * 4] = 0xFF;
+            packets.Add(new Packet(1, a, n < 4));
         }
+        return packets;
+    }
 
-        Interlocked.Exchange(ref _busyInFrame, 0);
-        bool pace = DateTime.UtcNow < _paceUntil;
-        int sent = 0;
-        foreach (var (fn, args) in packets)
+    private byte NextSw()
+    {
+        // softverski ID 1–9 (0x0A i 0x0B koriste drugi zahtjevi), po njemu se zna koji je paket potvrđen ili odbijen
+        _sw = (byte)(_sw % 9 + 1);
+        return _sw;
+    }
+
+    /// <summary>
+    /// Slanje kao u SignalRGB-u: paketi idu bez čekanja potvrde, ali iza SVAKOG paketa je kratka stanka
+    /// (~1 ms), koliko tipkovnici treba da obradi paket. Tako se njezin red ne prepuni (nema „zauzeto“),
+    /// a ne gubi se vrijeme na čekanje potvrda (one stižu sporo). Ako ipak javi „zauzeto“, stanka se produlji,
+    /// a kad je mirno, polako se vrati na 1 ms. Greške stižu asinkrono (OnDeviceError).
+    /// </summary>
+    private void SendPaced(HidppDevice dev, List<Packet> packets)
+    {
+        int busyBefore = Volatile.Read(ref _busyTotal);
+        long gapTicks = (long)(_gapMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+        foreach (var p in packets)
         {
-            // svaki paket dobiva svoj softverski ID (1–9), pa se iz greške zna koji je paket odbijen i njegove
-            // se tipke pošalju ponovno. Nakon 8 paketa kratka stanka: red tipkovnice se isprazni (manje „zauzeto“),
-            // a ID-ovi se ne ponove prije nego stigne eventualna greška za stariji paket.
-            if (sent > 0 && (pace ? sent % 4 == 0 : sent % 8 == 0)) Thread.Sleep(1);
-            _sw = (byte)(_sw % 9 + 1);
-            lock (_recent) _recent[_sw] = (fn, args);
-            CountSent(fn, args);
-            dev.Send(_perKey, fn, args, _sw);  // WriteFile čeka dok paket ne ode na USB
-            sent++;
+            WaitUntil(_nextSendAt);
+            byte sw = NextSw();
+            lock (_recent) _recent[sw] = (p.Fn, p.Args);
+            CountSent(p.Fn, p.Args);
+            dev.Send(_perKey, p.Fn, p.Args, sw);
+            _nextSendAt = System.Diagnostics.Stopwatch.GetTimestamp() + gapTicks;
         }
+        WaitUntil(_nextSendAt);
 
-        // commit: kratko pričekaj potvrdu, ali izostanak potvrde nije greška
-        for (int attempt = 0; attempt < 3; attempt++)
+        // greška „zauzeto“ stiže s malim zakašnjenjem, pa se gleda i ona iz prošlog okvira
+        int busyNow = Volatile.Read(ref _busyTotal);
+        if (busyNow > busyBefore || busyNow > _busyAtLastFrame)
         {
-            try
-            {
-                dev.Request(_perKey, 7, Array.Empty<byte>(), 30);
-                break;
-            }
-            catch (TimeoutException)
-            {
-                break;
-            }
-            catch (HidppException ex) when (ex.ErrorCode == 0x08)
-            {
-                Thread.Sleep(2);
-            }
+            _gapMs = Math.Min(4.0, _gapMs + 0.25);
+            _quietFrames = 0;
         }
-        LastPacketCount = packets.Count + 1;
-
-        if (Volatile.Read(ref _busyInFrame) > 0)
+        else if (++_quietFrames >= 60 && _gapMs > MinGapMs)
         {
-            // tipkovnica nije stigla obraditi neke pakete: iduće 2 s šalji s većim razmakom.
-            // Odbijeni paketi su već zapisani (TakeRejectedZones), pa se ponovno šalju samo njihove tipke.
-            BusyRetries += _busyInFrame;
-            _paceUntil = DateTime.UtcNow.AddSeconds(2);
+            _gapMs = Math.Max(MinGapMs, _gapMs - 0.05);
+            _quietFrames = 50;
+        }
+        _busyAtLastFrame = busyNow;
+    }
+
+    /// <summary>Precizno čekanje do trenutka (Thread.Sleep ima korak ~1–2 ms, pa se kraj odradi vrtnjom).</summary>
+    private static void WaitUntil(long timestamp)
+    {
+        if (timestamp == 0) return;
+        while (true)
+        {
+            long left = timestamp - System.Diagnostics.Stopwatch.GetTimestamp();
+            if (left <= 0) return;
+            double ms = left * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (ms > 0.8) Timing.Sleep(ms - 0.5);
+            else Thread.SpinWait(50);
         }
     }
+
+    private const double MinGapMs = 1.0;
+    private double _gapMs = MinGapMs;
+    private int _quietFrames, _busyAtLastFrame;
+    private long _nextSendAt;
+
+    private void Commit(HidppDevice dev)
+    {
+        // commit kao u SignalRGB-u: bez čekanja potvrde (potvrde stižu sporo, a čekanje bi kočilo svaki okvir)
+        dev.Send(_perKey, 7, Array.Empty<byte>(), NextSw());
+        // i iza commita stanka, da prvi paket idućeg okvira ne stigne prerano
+        _nextSendAt = System.Diagnostics.Stopwatch.GetTimestamp() + (long)(_gapMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+    }
+
+    /// <summary>Zone u paketu (do bajta 0xFF "kraj podataka").</summary>
+    private static IEnumerable<byte> ZonesOf(byte fn, byte[] a)
+    {
+        if (fn == 6)
+        {
+            for (int j = 3; j < 16; j++)
+            {
+                if (a[j] == 0xFF) yield break;
+                if (a[j] != 0) yield return a[j];
+            }
+        }
+        else
+        {
+            for (int j = 0; j < 4; j++)
+            {
+                byte z = a[j * 4];
+                if (z == 0xFF) yield break;
+                if (z != 0) yield return z;
+            }
+        }
+    }
+
+
 
     private readonly System.Collections.Concurrent.ConcurrentQueue<byte> _rejected = new();
     private readonly int[] _zoneSent = new int[256];
@@ -327,8 +558,7 @@ public sealed class G815Keyboard : IDisposable
 
     private void CountSent(byte fn, byte[] a)
     {
-        if (fn == 6) { for (int j = 3; j < 16; j++) if (a[j] != 0) Interlocked.Increment(ref _zoneSent[a[j]]); }
-        else for (int j = 0; j < 4; j++) if (a[j * 4] != 0) Interlocked.Increment(ref _zoneSent[a[j * 4]]);
+        foreach (byte z in ZonesOf(fn, a)) Interlocked.Increment(ref _zoneSent[z]);
     }
 
     /// <summary>Greška 0x02: zona koja je u odbijenim paketima puno češće nego u prihvaćenima je neispravna.</summary>
@@ -355,9 +585,19 @@ public sealed class G815Keyboard : IDisposable
         lock (_recent)
         {
             if (!_recent.TryGetValue((byte)(fnSw & 0x0F), out var p) || p.Fn != fnSw >> 4) return;
-            var a = p.Args;
-            var zones = p.Fn == 6 ? a.Skip(3).Where(z => z != 0) : Enumerable.Range(0, 4).Select(j => a[j * 4]).Where(z => z != 0);
-            foreach (byte z in zones)
+            bool partial = p.Fn == 6 ? p.Args.Skip(3).Contains((byte)0xFF) : Enumerable.Range(0, 4).Any(j => p.Args[j * 4] == 0xFF);
+            if (invalid && partial)
+            {
+                // nepun paket s oznakom kraja (0xFF) odbijen: zone se ne proglašavaju neispravnima.
+                // Ako se to ponavlja, ova tipkovnica ne razumije oznaku kraja pa se prelazi na pune pakete s punilom.
+                invalid = false;
+                if (_terminator && Interlocked.Increment(ref _termRejected) >= 5)
+                {
+                    _terminator = false;
+                    Log.Write("Tipkovnica odbija nepune pakete s oznakom kraja, prelazim na pune pakete s punilom.");
+                }
+            }
+            foreach (byte z in ZonesOf(p.Fn, p.Args))
             {
                 if (invalid) CountInvalid(z);
                 if (!_zoneBad[z]) _rejected.Enqueue(z);
@@ -365,12 +605,10 @@ public sealed class G815Keyboard : IDisposable
         }
     }
 
-    private int _busyInFrame;
     private int _resendRequested;
 
     /// <summary>True (jednom) ako je tipkovnica odbila neki paket pa treba ponovno poslati sve boje.</summary>
     public bool TakeResendRequest() => Interlocked.Exchange(ref _resendRequested, 0) == 1;
-    private DateTime _paceUntil;
 
     private readonly Dictionary<int, DateTime> _errLogged = new();
     private readonly Dictionary<byte, (byte Fn, byte[] Args)> _recent = new();
@@ -381,28 +619,30 @@ public sealed class G815Keyboard : IDisposable
         lock (_recent)
         {
             if (!_recent.TryGetValue((byte)(fnSw & 0x0F), out var p) || p.Fn != fnSw >> 4) return "";
-            var a = p.Args;
-            var zones = p.Fn == 6
-                ? a.Skip(3).Where(z => z != 0).Select(z => $"0x{z:X2}")
-                : Enumerable.Range(0, 4).Select(j => $"0x{a[j * 4]:X2}");
+            var zones = ZonesOf(p.Fn, p.Args).Select(z => $"0x{z:X2}");
             return " – zone u paketu: " + string.Join(", ", zones);
         }
     }
 
+    /// <summary>Greška na paket za koji se ne čeka potvrda (stari način ili zakašnjela greška).</summary>
     private void OnDeviceError(byte feature, byte fnSw, byte code)
     {
         if (feature == _perKey && code == 0x08)
         {
-            Interlocked.Increment(ref _busyInFrame);
+            Interlocked.Increment(ref _busyTotal);
             RememberRejected(fnSw);
             return;
         }
-        // odbijen paket boja: tipke iz njega nisu osvježene → zatraži ponovno slanje svega (rijetko)
         if (feature == _perKey && code == 0x02)
         {
             RememberRejected(fnSw, invalid: true);
         }
-        // istu grešku zapiši najviše jednom u minuti (da log ne naraste)
+        LogOnce(feature, fnSw, code);
+    }
+
+    /// <summary>Istu grešku zapiši najviše jednom u minuti (da log ne naraste).</summary>
+    private void LogOnce(byte feature, byte fnSw, byte code)
+    {
         int key = (feature << 16) | (fnSw << 8) | code;
         lock (_errLogged)
         {

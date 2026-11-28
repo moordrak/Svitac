@@ -488,7 +488,17 @@ public sealed class LightingEngine : IDisposable
     private long _settleAt;       // kad se slika smiri, u tom trenutku jednom ponovno pošalji sve tipke
     private readonly Color[] _snapshot = new Color[KeyLayouts.ZoneCount];
     private Thread _thread;
+    private Thread _kbThread;
     private volatile bool _stop;
+
+    // Tipkovnica ima svoju nit (kao miš, ASRock i memorija): petlja efekata samo ostavi najnoviji okvir,
+    // a nit tipkovnice uvijek pošalje najnoviji. Sporo slanje tako ne usporava efekte ni druge uređaje,
+    // a okviri se ne gomilaju (među dva slanja preskoče se međuokviri).
+    private readonly Color[] _kbFrame = new Color[256];
+    private readonly Color[] _kbWork = new Color[256];
+    private LightKey[] _kbKeys = Array.Empty<LightKey>();
+    private bool _kbDirty;
+    private readonly AutoResetEvent _kbWake = new(false);
 
     private LightingConfig _cfg = new();
     private LightKey[] _keys = Array.Empty<LightKey>();
@@ -527,6 +537,8 @@ public sealed class LightingEngine : IDisposable
         _thread = new Thread(Loop) { IsBackground = true, Name = "Osvjetljenje", Priority = ThreadPriority.AboveNormal };
         _thread.SetApartmentState(ApartmentState.MTA);
         _thread.Start();
+        _kbThread = new Thread(KeyboardLoop) { IsBackground = true, Name = "Tipkovnica RGB", Priority = ThreadPriority.AboveNormal };
+        _kbThread.Start();
     }
 
     public void SetConfig(LightingConfig cfg)
@@ -660,18 +672,50 @@ public sealed class LightingEngine : IDisposable
 
             lock (_snapshot) Array.Copy(_frame, _snapshot, _frame.Length);
 
-            if (_kb.TakeResendRequest()) ForceResend();
-            if (_kb.IsConnected) Send(keys);
+            lock (_kbFrame)
+            {
+                Array.Copy(_frame, _kbFrame, Math.Min(_frame.Length, _kbFrame.Length));
+                _kbKeys = keys;
+                _kbDirty = true;
+            }
+            _kbWake.Set();
             PushMouse();
             PushPc();
             PushRam();
-            UpdateStats();
 
             int fps = Math.Clamp(Fps, 5, 60);
             if (EffectRenderer.IsAudioEffect(cfg.Effect)) fps = Math.Max(fps, 60);
-            int wait = 1000 / fps - (int)(_clock.ElapsedMilliseconds - start);
-            Thread.Sleep(Math.Max(1, wait));
+            double wait = 1000.0 / fps - (_clock.ElapsedMilliseconds - start);
+            Timing.Sleep(Math.Max(1, wait));
         }
+    }
+
+    private void KeyboardLoop()
+    {
+        try { timeBeginPeriod(1); } catch { }
+        try
+        {
+            while (!_stop)
+            {
+                _kbWake.WaitOne(100);
+                if (_stop) break;
+                LightKey[] keys;
+                bool dirty;
+                lock (_kbFrame)
+                {
+                    dirty = _kbDirty;
+                    _kbDirty = false;
+                    if (dirty) Array.Copy(_kbFrame, _kbWork, _kbWork.Length);
+                    keys = _kbKeys;
+                }
+                // vrijeme za okvir prema FPS-u, ali najviše ~15 okvira u sekundi kad tipkovnica ne stiže više
+                int fps = Math.Clamp(Fps, 5, 60);
+                _kb.FrameBudgetMs = Math.Max(1000 / fps, 33);
+                if (dirty && _kb.IsConnected) Send(keys, _kbWork);
+                UpdateStats();
+            }
+        }
+        finally { try { timeEndPeriod(1); } catch { } }
     }
 
     private void PushMouse()
@@ -710,7 +754,7 @@ public sealed class LightingEngine : IDisposable
         pc.SetSegmentColors(cols);
     }
 
-    private void Send(LightKey[] keys)
+    private void Send(LightKey[] keys, Color[] frame)
     {
         // zone 0xE0+ su virtualne zone računala i miša i nikad ne idu tipkovnici
         foreach (var k in keys) if (!_mouseZone[k.Zone] && k.Zone < FirstVirtualZone) _everUsed[k.Zone] = true;
@@ -734,7 +778,7 @@ public sealed class LightingEngine : IDisposable
             for (int z = 0; z < 256; z++)
             {
                 if (!_everUsed[z]) continue;
-                var c = _frame[z];
+                var c = frame[z];
                 if (_sentValid[z] && !Differs(_sent[z], c)) continue;
                 changes.Add(((byte)z, Color.FromArgb(255, c.R, c.G, c.B)));
             }
@@ -748,7 +792,7 @@ public sealed class LightingEngine : IDisposable
             // punilo za male pakete: druge tipke s bojom iz ovog okvira (one se ionako ne mijenjaju)
             var current = new List<(byte Zone, Color Color)>();
             for (int z = 1; z < FirstVirtualZone; z++)
-                if (_everUsed[z]) current.Add(((byte)z, Color.FromArgb(255, _frame[z].R, _frame[z].G, _frame[z].B)));
+                if (_everUsed[z]) current.Add(((byte)z, Color.FromArgb(255, frame[z].R, frame[z].G, frame[z].B)));
             _kb.SendColors(changes, current);
             _framesThisSecond++;
             _packetsAccum += _kb.LastPacketCount;
@@ -762,12 +806,6 @@ public sealed class LightingEngine : IDisposable
                 }
             }
             LastError = null;
-        }
-        catch (HidppException ex) when (ex.ErrorCode == 0x08)
-        {
-            // zauzeto i nakon ponavljanja: ne šalji ponovno cijelu tipkovnicu,
-            // promjene iz ovog okvira ionako nisu označene kao poslane pa idu u idućem
-            Thread.Sleep(10);
         }
         catch (Exception ex)
         {
@@ -806,7 +844,9 @@ public sealed class LightingEngine : IDisposable
     public void Dispose()
     {
         _stop = true;
+        _kbWake.Set();
         _thread?.Join(1000);
+        _kbThread?.Join(1000);
         _renderer.Dispose();
     }
 
@@ -815,9 +855,9 @@ public sealed class LightingEngine : IDisposable
     {
         LightKey[] keys;
         lock (_lock) keys = _keys;
-        Array.Clear(_frame);
+        var black = new Color[256];
         ForceResend();
-        if (_kb.IsConnected && keys != null) Send(keys);
+        if (_kb.IsConnected && keys != null) Send(keys, black);
     }
 }
 
