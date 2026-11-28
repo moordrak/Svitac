@@ -23,6 +23,7 @@ internal static class Program
         Application.ThreadException += (_, e) => ReportError(e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportError(e.ExceptionObject as Exception);
 
+        Timing.DisableBackgroundThrottling();
         ApplicationConfiguration.Initialize();
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
 

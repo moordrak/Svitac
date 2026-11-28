@@ -685,8 +685,8 @@ public sealed class LightingEngine : IDisposable
 
             int fps = Math.Clamp(Fps, 5, 60);
             if (EffectRenderer.IsAudioEffect(cfg.Effect)) fps = Math.Max(fps, 60);
-            int wait = 1000 / fps - (int)(_clock.ElapsedMilliseconds - start);
-            Thread.Sleep(Math.Max(1, wait));
+            double wait = 1000.0 / fps - (_clock.ElapsedMilliseconds - start);
+            Timing.Sleep(Math.Max(1, wait));
         }
     }
 

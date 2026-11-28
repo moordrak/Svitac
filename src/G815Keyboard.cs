@@ -506,7 +506,7 @@ public sealed class G815Keyboard : IDisposable
             long left = timestamp - System.Diagnostics.Stopwatch.GetTimestamp();
             if (left <= 0) return;
             double ms = left * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-            if (ms > 1.6) Thread.Sleep(1);
+            if (ms > 0.8) Timing.Sleep(ms - 0.5);
             else Thread.SpinWait(50);
         }
     }
