@@ -32,7 +32,7 @@ internal sealed class TrayContext : ApplicationContext
     private readonly NotifyIcon _icon;
     private readonly SynchronizationContext _ui;
     private readonly ContextMenuStrip _menu;
-    private readonly ToolStripMenuItem _profilesMenu, _lightsOff, _status, _open, _reconnect, _exit;
+    private readonly ToolStripMenuItem _profilesMenu, _fansMenu, _lightsOff, _status, _open, _reconnect, _exit;
     private MainForm _form;
 
     public TrayContext(bool startHidden)
@@ -44,6 +44,7 @@ internal sealed class TrayContext : ApplicationContext
         _menu = new ContextMenuStrip { Renderer = new DarkRenderer(), BackColor = Theme.Surface, ForeColor = Theme.TextSoft, Font = Theme.UiFont(10f) };
         _status = new ToolStripMenuItem("…") { Enabled = false };   // naslov popisa uređaja
         _profilesMenu = new ToolStripMenuItem();
+        _fansMenu = new ToolStripMenuItem();
         _lightsOff = new ToolStripMenuItem { CheckOnClick = true };
         _lightsOff.CheckedChanged += (_, _) => _c.SetLightsOff(_lightsOff.Checked);
         _open = new ToolStripMenuItem("", null, (_, _) => ShowForm()) { Font = Theme.UiFont(10f, FontStyle.Bold) };
@@ -54,6 +55,7 @@ internal sealed class TrayContext : ApplicationContext
         _menu.Items.Add(_status);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(_profilesMenu);
+        _menu.Items.Add(_fansMenu);
         _menu.Items.Add(_lightsOff);
         _menu.Items.Add(_reconnect);
         _menu.Items.Add(new ToolStripSeparator());
@@ -105,6 +107,17 @@ internal sealed class TrayContext : ApplicationContext
         _exit.Text = L.T("Izlaz");
         _status.Text = L.T("Uređaji u efektima");
         RebuildDevices();
+        _fansMenu.Text = L.T("Ventilatori");
+        _fansMenu.Visible = _c.Settings.FansEnabled;
+        _fansMenu.DropDownItems.Clear();
+        foreach (var id in FanProfile.Ids)
+        {
+            string fid = id;
+            _fansMenu.DropDownItems.Add(new ToolStripMenuItem(FanProfile.DisplayName(fid), null, (_, _) => _c.SetFanProfile(fid))
+            {
+                Checked = _c.Settings.ActiveFanProfile == fid
+            });
+        }
         _profilesMenu.DropDownItems.Clear();
         foreach (var p in _c.Settings.Profiles)
         {
@@ -184,6 +197,7 @@ internal sealed class TrayContext : ApplicationContext
             if (fans.GpuTemp is float gt) parts.Add($"GPU {gt:0} °C");
             var cpuFan = fans.Fans.FirstOrDefault(f => f.Rpm > 0);
             if (cpuFan != null) parts.Add($"{cpuFan.Rpm:0} o/min");
+            if (_c.Settings.ActiveFanProfile != "bios") parts.Add(FanProfile.DisplayName(_c.Settings.ActiveFanProfile));
             lines.Add(string.Join(" · ", parts));
         }
         string t = string.Join("\n", lines);

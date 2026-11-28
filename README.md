@@ -42,7 +42,8 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 ### Ventilatori i temperature
 - **Okretaji i snaga** svakog ventilatora na matičnoj ploči (Super I/O, npr. Nuvoton na ASRock B760M Pro RS).
 - **Temperature** procesora, ploče i grafičke kartice, s kratkom krivuljom zadnjih očitanja. CPU i GPU temperatura vide se i u oblačiću ikone u traci.
-- Zasad **samo čitanje**: ventilatorima upravlja BIOS. Krivulje i profili dolaze u sljedećoj verziji.
+- **Profili** BIOS, Tiho, Normalno i Puna snaga: po kanalu BIOS, fiksna snaga ili **krivulja** (CPU, GPU ili toplije od njih), s uređivačem krivulje i testom kanala.
+- **Zaštite:** pumpa najmanje 60 %, ostali 20 %, iznad zadane temperature 100 %, a pri izlazu, spavanju ili rušenju upravljanje se vraća BIOS-u.
 - Treba administratorska prava (drajver PawnIO, isti kao za RAM).
 
 ![Ventilatori](docs/screenshots/ventilatori.png)

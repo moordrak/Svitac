@@ -21,7 +21,11 @@ internal static class Program
 
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => ReportError(e.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportError(e.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            FanMonitor.EmergencyRestore();   // program se ruši: ventilatori odmah natrag BIOS-u
+            ReportError(e.ExceptionObject as Exception);
+        };
 
         Timing.DisableBackgroundThrottling();
         ApplicationConfiguration.Initialize();
