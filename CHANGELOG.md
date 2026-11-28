@@ -1,5 +1,11 @@
 # Popis promjena
 
+## v2.2.1
+- **Ikona u traci, desni klik:** popis svih uređaja (tipkovnica, miš, ASRock RGB, Kingston Fury) sa stanjem. Klik na uređaj isključuje ga iz efekata (njegove LED-ice ostaju ugašene), a ponovni klik ga vraća. Izbor se pamti.
+- **Ikona u traci, oblačić:** uz profil i banku sada piše i baterija miša, trenutni DPI, brzina izvještavanja i aktivni profil u mišu.
+- **Okomiti monitor:** na stranici Osvjetljenje slika uređaja zauzima samo onoliko visine koliko joj treba pri širini prozora, pa kontrole ispod dobiju ostatak.
+- **Miš:** kartice stranice Miš šire su prema najduljem prijevodu, pa „Performance and memory“ i slični nazivi stanu.
+
 ## v2.2.0
 - **Nova stranica Miš (G502 X PLUS):** napredne postavke miša izravno u SVITCU, bez G HUB-a. Postavke se upisuju u ugrađenu memoriju miša (HID++ 0x8100, isti format profila kao u libratbagu), pa rade i kad SVITAC nije pokrenut, i na drugom računalu.
 - **DPI i senzor:** do 5 DPI razina (100–25 600, korak prema senzoru) s klizačem i točnim unosom, zadana razina te razina za DPI shift (snajper).

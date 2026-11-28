@@ -575,5 +575,13 @@
  "Odaberi tipku na slici": "Taste im Bild wählen",
  "Miš nema ugrađene profile (0x8100).": "Die Maus hat keine integrierten Profile (0x8100).",
  "Nepoznat format memorije miša (model {0}, format {1}, sektor {2}).": "Unbekanntes Speicherformat der Maus (Modell {0}, Format {1}, Sektor {2}).",
- "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, Abfragerate und Tasten, im Mausspeicher gespeichert."
+ "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, Abfragerate und Tasten, im Mausspeicher gespeichert.",
+ "Uređaji u efektima": "Geräte in Effekten",
+ "spojena": "verbunden",
+ "spojen": "verbunden",
+ "Isključen iz efekata – klik ga uključuje.": "Von Effekten ausgeschlossen – Klick schließt es wieder ein.",
+ "Prati efekte – klik ga isključuje iz efekata.": "Folgt den Effekten – Klick schließt es aus.",
+ "tipkovnica nije spojena": "Tastatur nicht verbunden",
+ "baterija": "Akku",
+ "profil miša {0}": "Mausprofil {0}"
 }

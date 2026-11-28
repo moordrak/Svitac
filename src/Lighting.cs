@@ -570,6 +570,21 @@ public sealed class LightingEngine : IDisposable
     /// <summary>Zone od ove naviše su virtualne (računalo, miš) i nikad ne idu tipkovnici.</summary>
     public const int FirstVirtualZone = 0xE0;
 
+    /// <summary>Uređaji isključeni iz efekata (izbornik ikone u traci): njihove LED-ice ostaju ugašene.</summary>
+    public volatile bool KbExcluded, MouseExcluded, PcExcluded, RamExcluded;
+
+    private void ApplyExclusions()
+    {
+        int[] mz, pz, rz;
+        lock (_lock) { mz = _mouseZones; pz = _pcZones; rz = _ramZones; }
+        if (KbExcluded)
+            for (int z = 0; z < FirstVirtualZone && z < _frame.Length; z++)
+                if (!_mouseZone[z]) _frame[z] = Color.Black;
+        if (MouseExcluded) foreach (int z in mz) _frame[z] = Color.Black;
+        if (PcExcluded) foreach (int z in pz) _frame[z] = Color.Black;
+        if (RamExcluded) foreach (int z in rz) _frame[z] = Color.Black;
+    }
+
     public void SetKeys(IEnumerable<KeyDef> defs)
     {
         var mz = defs.Where(k => k.Shape == "mouse").Select(k => (int)k.Zone).ToArray();
@@ -666,6 +681,7 @@ public sealed class LightingEngine : IDisposable
                 else if (!LightsOff)
                 {
                     _renderer.Render(cfg, keys, bas, _clock.Elapsed.TotalSeconds, _frame);
+                    ApplyExclusions();
                 }
             }
             catch (Exception ex)

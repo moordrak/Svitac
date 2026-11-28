@@ -99,7 +99,11 @@ internal sealed class MousePage : Panel
 
         // ---- kartice
         var tabRow = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Theme.Ground };
-        _tabs = new SegmentBar(new[] { L.T("DPI i senzor"), L.T("Tipke"), L.T("Izvedba i memorija") }) { Location = new Point(0, 2), Size = new Size(560, 36) };
+        var tabNames = new[] { L.T("DPI i senzor"), L.T("Tipke"), L.T("Izvedba i memorija") };
+        int tabW;
+        using (var tf = Theme.Mono(11f))
+            tabW = tabNames.Max(n => TextRenderer.MeasureText(n, tf).Width) + 40;   // dugi prijevodi („Performance and memory“) moraju stati
+        _tabs = new SegmentBar(tabNames) { Location = new Point(0, 2), Size = new Size(Math.Max(560, tabW * tabNames.Length), 36) };
         _tabs.SelectedIndexChanged += (_, _) =>
         {
             for (int i = 0; i < _panels.Length; i++) _panels[i].Visible = i == _tabs.SelectedIndex;

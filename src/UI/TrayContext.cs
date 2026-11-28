@@ -42,7 +42,7 @@ internal sealed class TrayContext : ApplicationContext
         _c = new AppController();
 
         _menu = new ContextMenuStrip { Renderer = new DarkRenderer(), BackColor = Theme.Surface, ForeColor = Theme.TextSoft, Font = Theme.UiFont(10f) };
-        _status = new ToolStripMenuItem("…") { Enabled = false };
+        _status = new ToolStripMenuItem("…") { Enabled = false };   // naslov popisa uređaja
         _profilesMenu = new ToolStripMenuItem();
         _lightsOff = new ToolStripMenuItem { CheckOnClick = true };
         _lightsOff.CheckedChanged += (_, _) => _c.SetLightsOff(_lightsOff.Checked);
@@ -102,7 +102,8 @@ internal sealed class TrayContext : ApplicationContext
         _lightsOff.Text = L.T("Ugasi osvjetljenje");
         _reconnect.Text = L.T("Ponovno spoji uređaje");
         _exit.Text = L.T("Izlaz");
-        _status.Text = _c.Keyboard.IsConnected ? "● " + _c.Keyboard.DeviceName : "○ " + L.T("Tipkovnica nije spojena");
+        _status.Text = L.T("Uređaji u efektima");
+        RebuildDevices();
         _profilesMenu.DropDownItems.Clear();
         foreach (var p in _c.Settings.Profiles)
         {
@@ -118,10 +119,61 @@ internal sealed class TrayContext : ApplicationContext
         }
     }
 
+    private readonly List<ToolStripItem> _deviceItems = new();
+
+    /// <summary>Svi uređaji ispod naslova: kvačica = uređaj prati efekte, klik ga isključuje ili uključuje.</summary>
+    private void RebuildDevices()
+    {
+        foreach (var it in _deviceItems) { _menu.Items.Remove(it); it.Dispose(); }
+        _deviceItems.Clear();
+        var s = _c.Settings;
+        var m = _c.Mouse;
+        var list = new (string Id, string Name, bool Enabled, bool Connected, string Detail)[]
+        {
+            ("kb", _c.Keyboard.IsConnected ? _c.Keyboard.DeviceName : "G815", true, _c.Keyboard.IsConnected,
+                _c.Keyboard.IsConnected ? L.T("spojena") : L.T("nije spojena")),
+            ("mouse", m.IsConnected ? m.Name : L.T("Miš"), s.MouseEnabled, m.IsConnected,
+                !s.MouseEnabled ? L.T("isključeno") : !m.IsConnected ? L.T("nije pronađen") : m.Battery >= 0 ? $"{m.Battery} %" : L.T("spojen")),
+            ("pc", "ASRock RGB", s.PcEnabled, _c.Pc.IsConnected,
+                !s.PcEnabled ? L.T("isključeno") : _c.Pc.IsConnected ? L.T("spojen") : L.T("nije pronađen")),
+            ("ram", "Kingston Fury", s.RamEnabled, _c.Ram.IsConnected,
+                !s.RamEnabled ? L.T("isključeno") : _c.Ram.IsConnected ? L.F("{0} modula", _c.Ram.StickCount) : L.T("nije spojena"))
+        };
+        int at = _menu.Items.IndexOf(_status) + 1;
+        foreach (var d in list)
+        {
+            string id = d.Id;
+            bool excluded = _c.IsExcluded(id);
+            var item = new ToolStripMenuItem((d.Connected ? "● " : "○ ") + d.Name + "  –  " + d.Detail)
+            {
+                Checked = d.Enabled && !excluded,
+                Enabled = d.Enabled,
+                ToolTipText = excluded ? L.T("Isključen iz efekata – klik ga uključuje.") : L.T("Prati efekte – klik ga isključuje iz efekata.")
+            };
+            item.Click += (_, _) => _c.SetExcluded(id, !excluded);
+            _menu.Items.Insert(at++, item);
+            _deviceItems.Add(item);
+        }
+    }
+
     private void UpdateTooltip()
     {
-        string t = $"SVITAC – {_c.EffectiveProfile?.Name} (M{_c.Bank})" + (_c.Keyboard.IsConnected ? "" : " – " + L.T("nije spojeno"));
-        _icon.Text = t.Length > 63 ? t[..63] : t;
+        var lines = new List<string>
+        {
+            $"SVITAC · {_c.EffectiveProfile?.Name} (M{_c.Bank})" + (_c.Keyboard.IsConnected ? "" : " · " + L.T("tipkovnica nije spojena"))
+        };
+        var m = _c.Mouse;
+        if (_c.Settings.MouseEnabled && m.IsConnected)
+        {
+            var parts = new List<string>();
+            if (m.Battery >= 0) parts.Add(L.T("baterija") + $" {m.Battery} %" + (m.Charging ? " ⚡" : ""));
+            if (m.CurrentDpi > 0) parts.Add($"{m.CurrentDpi} DPI");
+            if (m.ReportRate > 0) parts.Add($"{m.ReportRate} Hz");
+            if (m.ActiveSlot > 0) parts.Add(L.F("profil miša {0}", m.ActiveSlot));
+            lines.Add(m.Name + (parts.Count > 0 ? ": " + string.Join(" · ", parts) : ""));
+        }
+        string t = string.Join("\n", lines);
+        _icon.Text = t.Length > 127 ? t[..127] : t;   // Windows dopušta najviše 127 znakova
     }
 
     private void ShowForm()

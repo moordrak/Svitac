@@ -575,5 +575,13 @@
  "Odaberi tipku na slici": "Choisis un bouton sur l'image",
  "Miš nema ugrađene profile (0x8100).": "La souris n'a pas de profils intégrés (0x8100).",
  "Nepoznat format memorije miša (model {0}, format {1}, sektor {2}).": "Format de mémoire de souris inconnu (modèle {0}, format {1}, secteur {2}).",
- "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, fréquence et boutons, stockés dans la mémoire de la souris."
+ "DPI, odziv i tipke, upisani u memoriju miša.": "DPI, fréquence et boutons, stockés dans la mémoire de la souris.",
+ "Uređaji u efektima": "Appareils dans les effets",
+ "spojena": "connecté",
+ "spojen": "connecté",
+ "Isključen iz efekata – klik ga uključuje.": "Exclu des effets – clique pour l'inclure.",
+ "Prati efekte – klik ga isključuje iz efekata.": "Suit les effets – clique pour l'exclure.",
+ "tipkovnica nije spojena": "clavier non connecté",
+ "baterija": "batterie",
+ "profil miša {0}": "profil souris {0}"
 }

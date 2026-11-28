@@ -247,6 +247,8 @@ public sealed class AppSettings
     public List<CustomPalette> CustomPalettes = new();
     /// <summary>Napredne postavke miša (DPI, odziv, tipke) – zadnje upisane u ugrađenu memoriju miša.</summary>
     public MouseConfig MouseSetup = new();
+    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram".</summary>
+    public List<string> ExcludedDevices = new();
 }
 
 /// <summary>Vrsta radnje tipke miša u ugrađenom profilu.</summary>
@@ -369,6 +371,7 @@ public static class SettingsStore
         s.Placements ??= new();
         s.CustomPalettes ??= new();
         s.MouseSetup ??= new();
+        s.ExcludedDevices ??= new();
         s.MouseSetup.Dpi ??= new();
         s.MouseSetup.Buttons ??= new();
         foreach (var k in s.MouseSetup.Buttons.Where(kv => kv.Value == null).Select(kv => kv.Key).ToList()) s.MouseSetup.Buttons.Remove(k);
