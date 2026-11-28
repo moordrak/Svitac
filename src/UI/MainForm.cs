@@ -889,6 +889,112 @@ public sealed class MainForm : Form
         return page;
     }
 
+    // ---- tipkovnica nakon izlaza
+    private ComboBox _exitMode, _exitPalette, _exitEffect;
+    private Button _exitColorBtn;
+    private NumericUpDown _exitSpeed;
+    private Label _exitSpeedLbl, _exitNote;
+    private static readonly string[] ExitModes = { "dark", "onboard", "color", "palette", "effect" };
+    private List<(string Id, string Name)> _exitPalettes = new();
+
+    private Control BuildExitKeyboardRow()
+    {
+        var box = Ui.Flow(FlowDirection.TopDown);
+        var row = Ui.Flow(FlowDirection.LeftToRight);
+        row.Controls.Add(new Label { AutoSize = true, Margin = new Padding(3, 7, 6, 3), Text = L.T("Tipkovnica nakon izlaza:") });
+        _exitMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
+        _exitMode.Items.AddRange(new object[]
+        {
+            L.T("ugašena"), L.T("ugrađeni profil tipkovnice"), L.T("jedna boja"), L.T("paleta boja"), L.T("ugrađeni efekt tipkovnice")
+        });
+        _exitMode.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _exitMode.SelectedIndex < 0) return;
+            _c.Settings.ExitKeyboard = ExitModes[_exitMode.SelectedIndex];
+            _c.SaveSoon();
+            UpdateExitRow();
+        };
+        row.Controls.Add(_exitMode);
+
+        _exitColorBtn = Ui.Btn(L.T("Boja"), (_, _) =>
+        {
+            var c = Ui.PickColor(this, ColorUtil.Parse(_c.Settings.ExitColor));
+            if (!c.HasValue) return;
+            _c.Settings.ExitColor = ColorUtil.ToHex(c.Value);
+            Ui.PaintSwatch(_exitColorBtn, c.Value);
+            _c.SaveSoon();
+        }, 90);
+        row.Controls.Add(_exitColorBtn);
+
+        _exitPalette = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
+        _exitPalette.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _exitPalette.SelectedIndex < 0) return;
+            _c.Settings.ExitPalette = _exitPalettes[_exitPalette.SelectedIndex].Id;
+            _c.SaveSoon();
+        };
+        row.Controls.Add(_exitPalette);
+
+        _exitEffect = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+        _exitEffect.Items.AddRange(new object[] { L.T("izmjena boja (duga)"), L.T("disanje odabranom bojom") });
+        _exitEffect.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _exitEffect.SelectedIndex < 0) return;
+            _c.Settings.ExitEffect = _exitEffect.SelectedIndex == 1 ? "breathe" : "cycle";
+            _c.SaveSoon();
+            UpdateExitRow();
+        };
+        row.Controls.Add(_exitEffect);
+        _exitSpeedLbl = new Label { AutoSize = true, Margin = new Padding(8, 7, 3, 3), Text = L.T("Trajanje kruga (s):") };
+        row.Controls.Add(_exitSpeedLbl);
+        _exitSpeed = new NumericUpDown { Minimum = 1, Maximum = 20, Width = 56 };
+        _exitSpeed.ValueChanged += (_, _) =>
+        {
+            if (_loading) return;
+            _c.Settings.ExitEffectSeconds = (int)_exitSpeed.Value;
+            _c.SaveSoon();
+        };
+        row.Controls.Add(_exitSpeed);
+        box.Controls.Add(row);
+
+        _exitNote = new Label { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 0, 3, 6) };
+        box.Controls.Add(_exitNote);
+        return box;
+    }
+
+    private void LoadExitKeyboard()
+    {
+        var s = _c.Settings;
+        _exitPalettes = Palettes.All.Select(p => (p.Id, L.T(p.Name)))
+            .Concat(s.CustomPalettes.Where(p => p != null).Select(p => (p.Id, p.Name)))
+            .ToList();
+        _exitPalette.Items.Clear();
+        foreach (var p in _exitPalettes) _exitPalette.Items.Add(p.Name);
+        _exitPalette.SelectedIndex = Math.Max(0, _exitPalettes.FindIndex(p => p.Id == s.ExitPalette));
+        _exitMode.SelectedIndex = Math.Max(0, Array.IndexOf(ExitModes, s.ExitKeyboard));
+        _exitEffect.SelectedIndex = s.ExitEffect == "breathe" ? 1 : 0;
+        _exitSpeed.Value = Math.Clamp(s.ExitEffectSeconds, 1, 20);
+        Ui.PaintSwatch(_exitColorBtn, ColorUtil.Parse(s.ExitColor));
+        UpdateExitRow();
+    }
+
+    private void UpdateExitRow()
+    {
+        string m = _c.Settings.ExitKeyboard;
+        bool breathe = _c.Settings.ExitEffect == "breathe";
+        _exitColorBtn.Visible = m == "color" || (m == "effect" && breathe);
+        _exitPalette.Visible = m == "palette";
+        _exitEffect.Visible = _exitSpeed.Visible = _exitSpeedLbl.Visible = m == "effect";
+        _exitNote.Text = m switch
+        {
+            "onboard" => L.T("Tipkovnica se vraća na efekt spremljen u njoj (npr. iz G HUB-a)."),
+            "color" => L.T("Sve tipke ostaju svijetliti odabranom bojom dok se računalo ne ugasi."),
+            "palette" => L.T("Tipke ostaju u prijelazu boja palete, slijeva nadesno."),
+            "effect" => L.T("Efekt izvodi sama tipkovnica, pa radi i kad SVITAC nije pokrenut. Ako ga tipkovnica ne prihvati, ostaje odabrana boja (detalji u log.txt)."),
+            _ => L.T("Sve tipke se ugase. SVITAC čeka da tipkovnica potvrdi crnu sliku prije zatvaranja."),
+        };
+    }
+
     private Control BuildSettingsTab()
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
@@ -903,7 +1009,7 @@ public sealed class MainForm : Form
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Autostart", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
         };
         general.Controls.Add(_autostart);
-        _lightsOffOnExit = new CheckBox { Text = L.T("Pri izlazu ugasi sve LED-ice (tipkovnica, miš, računalo)"), AutoSize = true };
+        _lightsOffOnExit = new CheckBox { Text = L.T("Pri izlazu ugasi LED-ice miša, računala i memorije"), AutoSize = true };
         _lightsOffOnExit.CheckedChanged += (_, _) =>
         {
             if (_loading) return;
@@ -911,6 +1017,7 @@ public sealed class MainForm : Form
             _c.SaveSoon();
         };
         general.Controls.Add(_lightsOffOnExit);
+        general.Controls.Add(BuildExitKeyboardRow());
         _lightsOffWithDisplays = new CheckBox { Text = L.T("Ugasi rasvjetu kad se monitori ugase (štednja energije) i upali je kad se upale"), AutoSize = true };
         _lightsOffWithDisplays.CheckedChanged += (_, _) =>
         {
@@ -1231,6 +1338,7 @@ public sealed class MainForm : Form
 
             _autostart.Checked = Autostart.IsEnabled;
             _lightsOffOnExit.Checked = _c.Settings.LightsOffOnExit;
+            LoadExitKeyboard();
             _lightsOffWithDisplays.Checked = _c.Settings.LightsOffWithDisplays;
             _mouseEnable.Checked = _c.Settings.MouseEnabled;
             _mouseHost.Checked = _c.Settings.MouseHostMode;

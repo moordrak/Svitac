@@ -636,5 +636,21 @@
  "Stalna snaga. Najmanje {0} %.": "Potenza costante. Almeno {0}%.",
  "Povuci točke krivulje. Okomita crta je trenutna temperatura, a točka na njoj snaga koju ventilator sada dobiva.": "Trascina i punti della curva. La linea verticale è la temperatura attuale e il punto su di essa la potenza che la ventola riceve ora.",
  "pumpa": "pompa",
- "Ventilatori: ": "Ventole: "
+ "Ventilatori: ": "Ventole: ",
+ "Tipkovnica nakon izlaza:": "Tastiera dopo l'uscita:",
+ "ugašena": "spenta",
+ "ugrađeni profil tipkovnice": "profilo integrato della tastiera",
+ "jedna boja": "un colore",
+ "paleta boja": "tavolozza di colori",
+ "ugrađeni efekt tipkovnice": "effetto integrato della tastiera",
+ "Boja": "Colore",
+ "izmjena boja (duga)": "ciclo di colori (arcobaleno)",
+ "disanje odabranom bojom": "respirazione nel colore scelto",
+ "Trajanje kruga (s):": "Durata del ciclo (s):",
+ "Tipkovnica se vraća na efekt spremljen u njoj (npr. iz G HUB-a).": "La tastiera torna all'effetto memorizzato (ad es. da G HUB).",
+ "Sve tipke ostaju svijetliti odabranom bojom dok se računalo ne ugasi.": "Tutti i tasti restano accesi nel colore scelto finché il computer non si spegne.",
+ "Tipke ostaju u prijelazu boja palete, slijeva nadesno.": "I tasti mantengono la sfumatura della tavolozza, da sinistra a destra.",
+ "Efekt izvodi sama tipkovnica, pa radi i kad SVITAC nije pokrenut. Ako ga tipkovnica ne prihvati, ostaje odabrana boja (detalji u log.txt).": "L'effetto è eseguito dalla tastiera stessa, quindi funziona anche senza SVITAC. Se la tastiera non lo accetta, resta il colore scelto (dettagli in log.txt).",
+ "Sve tipke se ugase. SVITAC čeka da tipkovnica potvrdi crnu sliku prije zatvaranja.": "Tutti i tasti si spengono. SVITAC attende che la tastiera confermi l'immagine nera prima di chiudere.",
+ "Pri izlazu ugasi LED-ice miša, računala i memorije": "All'uscita spegni i LED di mouse, PC e memoria"
 }

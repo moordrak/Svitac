@@ -234,7 +234,13 @@ public sealed class AppSettings
     public bool MouseFollow = true;       // true = prati efekt tipkovnice, false = jedna boja
     public string MouseColor = "#00C8FF";
     public bool MouseHostMode;            // miš u host načinu dok program radi
-    public bool LightsOffOnExit = true;   // pri izlazu ugasi tipkovnicu, miša i računalo (ništa ne svijetli)
+    public bool LightsOffOnExit = true;   // pri izlazu ugasi miša, računalo i memoriju (tipkovnica ima svoju postavku ispod)
+    /// <summary>Što ostaje na tipkovnici nakon izlaza: "dark", "onboard", "color", "palette", "effect" (prazno = prema LightsOffOnExit).</summary>
+    public string ExitKeyboard = "";
+    public string ExitColor = "#FF7A00";
+    public string ExitPalette = "aurora";
+    public string ExitEffect = "cycle";   // "cycle" (izmjena boja) ili "breathe" (disanje bojom ExitColor)
+    public int ExitEffectSeconds = 6;
     public bool LightsOffWithDisplays = true; // kad se monitori ugase (štednja energije), ugasi svu rasvjetu; kad se upale, vrati je
     public bool PcEnabled = true;
     public bool RamEnabled;               // Kingston Fury memorija (treba PawnIO i administratorska prava)
@@ -442,6 +448,11 @@ public static class SettingsStore
         s.CustomPalettes ??= new();
         s.MouseSetup ??= new();
         s.ExcludedDevices ??= new();
+        if (!new[] { "dark", "onboard", "color", "palette", "effect" }.Contains(s.ExitKeyboard))
+            s.ExitKeyboard = s.LightsOffOnExit ? "dark" : "onboard";
+        if (s.ExitEffect != "breathe") s.ExitEffect = "cycle";
+        s.ExitEffectSeconds = Math.Clamp(s.ExitEffectSeconds, 1, 20);
+        s.ExitPalette ??= "aurora";
         s.FanProfiles ??= new();
         s.FanChannels ??= new();
         s.FanProfiles.RemoveAll(fp => fp == null || !FanProfile.Ids.Contains(fp.Id));

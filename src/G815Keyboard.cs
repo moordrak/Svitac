@@ -659,6 +659,102 @@ public sealed class G815Keyboard : IDisposable
         return a;
     }
 
+    /// <summary>
+    /// Pri izlazu: commit sa čekanjem potvrde. Tipkovnica potvrđuje tek kad obradi sve pakete ispred njega,
+    /// pa nakon ovoga sigurno svijetli zadnja poslana slika (inače zatvaranje veze može „pojesti“ zadnje pakete).
+    /// </summary>
+    public bool CommitAndWait()
+    {
+        var dev = _dev;
+        if (dev == null || _perKey == 0) return false;
+        lock (_sendLock)
+        {
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                try
+                {
+                    dev.Request(_perKey, 7, Array.Empty<byte>(), 1500);
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"Izlaz: commit {attempt + 1}/3: {ex.Message}");
+                    Thread.Sleep(80);
+                }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Efekti ugrađeni u tipkovnicu (HID++ 0x8071), koji rade i kad program ne radi.</summary>
+    public enum FirmwareEffect { Static = 0x01, Cycle = 0x03, Breathe = 0x0A }
+
+    /// <summary>
+    /// Postavi ugrađeni efekt na sve zone tipkovnice (tipke i logo) preko 0x8071, kao OpenRGB i Solaar:
+    /// za svaku zonu nađe indeks efekta zadane vrste (getEffectInfo), pa ga postavi s parametrima.
+    /// Vraća false ako tipkovnica to ne podržava.
+    /// </summary>
+    public bool SetFirmwareEffect(FirmwareEffect effect, Color color, int periodMs)
+    {
+        var dev = _dev;
+        if (dev == null) return false;
+        lock (_sendLock)
+        {
+            try
+            {
+                byte f = dev.GetFeatureIndex(0x8071);
+                if (f == 0) { Log.Write("Izlaz: tipkovnica nema ugrađene efekte (0x8071)."); return false; }
+                var info = dev.Request(f, 0, new byte[] { 0xFF, 0xFF, 0x00 }, 1000);
+                int zones = info.Length > 2 ? info[2] : 0;
+                Log.Write($"Izlaz: 0x8071 na indeksu 0x{f:X2}, zona: {zones}.");
+                bool any = false;
+                ushort period = (ushort)Math.Clamp(periodMs, 1000, 20000);
+                for (int z = 0; z < zones && z < 8; z++)
+                {
+                    var zi = dev.Request(f, 0, new byte[] { (byte)z, 0xFF, 0x00 }, 1000);
+                    int count = zi.Length > 3 ? zi[3] : 0;
+                    int found = -1;
+                    for (int e = 0; e < count && e < 32; e++)
+                    {
+                        var ei = dev.Request(f, 0, new byte[] { (byte)z, (byte)e, 0x00 }, 1000);
+                        int id = ei.Length > 3 ? (ei[2] << 8) | ei[3] : -1;
+                        if (id == (int)effect) { found = e; break; }
+                    }
+                    if (found < 0) { Log.Write($"Izlaz: zona {z} nema efekt 0x{(int)effect:X2}."); continue; }
+
+                    var prm = new byte[10];
+                    switch (effect)
+                    {
+                        case FirmwareEffect.Static:
+                            prm[0] = color.R; prm[1] = color.G; prm[2] = color.B;
+                            break;
+                        case FirmwareEffect.Cycle:
+                            prm[5] = (byte)(period >> 8); prm[6] = (byte)period; prm[7] = 100;
+                            break;
+                        case FirmwareEffect.Breathe:
+                            prm[0] = color.R; prm[1] = color.G; prm[2] = color.B;
+                            prm[3] = (byte)(period >> 8); prm[4] = (byte)period; prm[6] = 100;
+                            break;
+                    }
+                    var args = new byte[13];
+                    args[0] = (byte)z;
+                    args[1] = (byte)found;
+                    Array.Copy(prm, 0, args, 2, 10);
+                    args[12] = 0x00;   // ne upisuj trajno u tipkovnicu (vrijedi do isključenja)
+                    dev.Request(f, 1, args, 1000);
+                    Log.Write($"Izlaz: zona {z}, efekt 0x{(int)effect:X2} (indeks {found}) postavljen.");
+                    any = true;
+                }
+                return any;
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Izlaz: ugrađeni efekt nije postavljen: " + ex.Message);
+                return false;
+            }
+        }
+    }
+
     /// <summary>Vraća tipkovnicu u normalan (ugrađeni) način rada.</summary>
     /// <param name="stayDark">true = tipkovnica ostaje u host načinu s ugašenim tipkama (ne vraća ugrađene efekte)</param>
     public void Release(bool stayDark = false)

@@ -636,5 +636,21 @@
  "Stalna snaga. Najmanje {0} %.": "Constant power. At least {0}%.",
  "Povuci točke krivulje. Okomita crta je trenutna temperatura, a točka na njoj snaga koju ventilator sada dobiva.": "Drag the curve points. The vertical line is the current temperature, and the dot on it is the power the fan gets now.",
  "pumpa": "pump",
- "Ventilatori: ": "Fans: "
+ "Ventilatori: ": "Fans: ",
+ "Tipkovnica nakon izlaza:": "Keyboard after exit:",
+ "ugašena": "off",
+ "ugrađeni profil tipkovnice": "keyboard's onboard profile",
+ "jedna boja": "single color",
+ "paleta boja": "color palette",
+ "ugrađeni efekt tipkovnice": "keyboard's built-in effect",
+ "Boja": "Color",
+ "izmjena boja (duga)": "color cycle (rainbow)",
+ "disanje odabranom bojom": "breathing in the chosen color",
+ "Trajanje kruga (s):": "Cycle length (s):",
+ "Tipkovnica se vraća na efekt spremljen u njoj (npr. iz G HUB-a).": "The keyboard returns to the effect stored in it (e.g. from G HUB).",
+ "Sve tipke ostaju svijetliti odabranom bojom dok se računalo ne ugasi.": "All keys stay lit in the chosen color until the computer shuts down.",
+ "Tipke ostaju u prijelazu boja palete, slijeva nadesno.": "The keys keep the palette gradient, left to right.",
+ "Efekt izvodi sama tipkovnica, pa radi i kad SVITAC nije pokrenut. Ako ga tipkovnica ne prihvati, ostaje odabrana boja (detalji u log.txt).": "The keyboard runs the effect itself, so it works even when SVITAC isn't running. If the keyboard doesn't accept it, the chosen color stays (details in log.txt).",
+ "Sve tipke se ugase. SVITAC čeka da tipkovnica potvrdi crnu sliku prije zatvaranja.": "All keys turn off. SVITAC waits for the keyboard to confirm the black frame before closing.",
+ "Pri izlazu ugasi LED-ice miša, računala i memorije": "On exit, turn off the mouse, PC and memory LEDs"
 }

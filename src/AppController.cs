@@ -737,6 +737,68 @@ public sealed class AppController : IDisposable
         FansUpdated?.Invoke();
     }
 
+    /// <summary>Boje palete (ugrađene ili vlastite) po Id-u; null ako je nema.</summary>
+    public Color[] PaletteColors(string id)
+    {
+        var def = Palettes.All.FirstOrDefault(p => p.Id == id);
+        string[] hex = def?.Colors ?? Settings.CustomPalettes.FirstOrDefault(p => p.Id == id)?.Colors;
+        return hex == null || hex.Length == 0 ? null : hex.Select(h => ColorUtil.Parse(h)).ToArray();
+    }
+
+    /// <summary>Boja palete na položaju 0..1 (lijevo → desno preko tipkovnice).</summary>
+    public static Color PaletteAt(Color[] pal, float x)
+    {
+        if (pal.Length == 1) return pal[0];
+        float f = Math.Clamp(x, 0, 1) * (pal.Length - 1);
+        int i = Math.Min((int)f, pal.Length - 2);
+        return ColorUtil.Lerp(pal[i], pal[i + 1], f - i);
+    }
+
+    /// <summary>
+    /// Završno stanje tipkovnice pri izlazu (petlja efekata je već zaustavljena). Vraća true ako tipkovnica treba ostati
+    /// u host načinu (ugašena, boja, paleta ili ugrađeni efekt), a false za povratak na ugrađeni profil tipkovnice.
+    /// </summary>
+    private bool ApplyKeyboardExit()
+    {
+        string mode = Settings.ExitKeyboard;
+        if (!Keyboard.IsConnected) return mode != "onboard";
+        Log.Write("Izlaz: tipkovnica → " + mode);
+        try
+        {
+            var color = ColorUtil.Parse(Settings.ExitColor, Color.FromArgb(255, 122, 0));
+            switch (mode)
+            {
+                case "onboard":
+                    return false;
+                case "color":
+                    Engine.PushFinal(_ => color);
+                    return true;
+                case "palette":
+                {
+                    var pal = PaletteColors(Settings.ExitPalette) ?? new[] { color };
+                    Engine.PushFinal(k => PaletteAt(pal, k.NX));
+                    return true;
+                }
+                case "effect":
+                {
+                    var fx = Settings.ExitEffect == "breathe" ? G815Keyboard.FirmwareEffect.Breathe : G815Keyboard.FirmwareEffect.Cycle;
+                    if (Keyboard.SetFirmwareEffect(fx, color, Settings.ExitEffectSeconds * 1000)) return true;
+                    // tipkovnica ne prihvaća ugrađeni efekt: barem ostavi boju
+                    Engine.PushFinal(_ => color);
+                    return true;
+                }
+                default:
+                    Engine.PushFinal(_ => Color.Black);
+                    return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Izlaz: tipkovnica: " + ex.Message);
+            return mode != "onboard";
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
@@ -750,8 +812,8 @@ public sealed class AppController : IDisposable
         Hook.Dispose();
         Engine.Dispose();
         bool dark = Settings.LightsOffOnExit;
-        if (dark) Engine.BlackOut();
-        Keyboard.Release(dark);
+        bool kbHost = ApplyKeyboardExit();
+        Keyboard.Release(stayDark: kbHost);
         Mouse.Release(dark);
         Pc.Release(dark);
         Ram.Release(dark);
