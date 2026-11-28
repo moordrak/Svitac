@@ -191,7 +191,7 @@ internal sealed class ProcessPickerDialog : DarkDialog
         var cancel = new Button { Text = L.T("Odustani"), DialogResult = DialogResult.Cancel, Width = 90 };
         bottom.Controls.Add(cancel);
         bottom.Controls.Add(ok);
-        Controls.Add(_list);
+        Controls.Add(HudScrollHost.Wrap(_list));
         Controls.Add(bottom);
         AcceptButton = ok;
         CancelButton = cancel;

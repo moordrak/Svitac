@@ -167,6 +167,7 @@ internal static class Theme
                 t.BackColor = Input;
                 t.ForeColor = Text;
                 t.BorderStyle = BorderStyle.FixedSingle;
+                if (t.Multiline) DarkScroll.Attach(t);
                 return;
             case ListBox l:
                 l.BackColor = Input;
@@ -178,6 +179,7 @@ internal static class Theme
                 cb.ForeColor = Text;
                 cb.FlatStyle = FlatStyle.Flat;
                 HudComboSkin.Attach(cb);
+                DarkScroll.AttachCombo(cb);
                 return;
             case NumericUpDown n:
                 n.BackColor = Input;

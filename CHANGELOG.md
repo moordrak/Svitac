@@ -1,5 +1,12 @@
 # Popis promjena
 
+## v2.1.0
+- **Palete boja:** nova kartica *Osvjetljenje → Palete boja* s 65 gotovih paleta od po osam boja, u kategorijama Neon, Priroda, Vatra i led, Igre, Pastel, Jednobojno i Zastave. Klik na paletu odmah je primjenjuje na odabrani efekt ili, uz *Primijeni na: Sve efekte*, na sve efekte odjednom. Efekti s dvije boje iz palete uzmu najživlju boju i boju koja se od nje najviše razlikuje.
+- **Vlastite palete:** *Spremi kao paletu* sprema trenutne boje efekta u kategoriju *Vlastite* (desni klik na paletu: preimenuj ili obriši). Tu su i *Obrni redoslijed* i *Nasumična paleta*.
+- **Do osam boja po efektu:** efekti s prijelazom boja (val, izmjena boja, spirala, radijalna duga, gradijent, mozaik, VU metar, spektar) sada prelijevaju 2, 4, 6 ili 8 boja. Broj se bira u *Boje efekta → Koristi boja*, a Boje 1–8 su u dva stupca. Boje koje trenutno nisu u upotrebi ostaju zapamćene.
+- **Futurističke trake za pomicanje:** popis kontrola osvjetljenja, Postavke, popisi G tipki, koraka makroa, profila i aplikacija te popis paleta imaju tanku HUD traku s cijan klizačem (povlačenje, klik na stazu i kotačić miša). Višeredna polja za tekst i padajući popisi dobivaju tamne Windows trake.
+- Postavke iz starijih verzija rade i dalje: efekt s Bojom 3 i 4 otvara se s četiri boje.
+
 ## v2.0.1
 - **Tipkovnica brža i bez grešaka „zauzeto“ (kao SignalRGB):** paketi boja idu bez čekanja potvrde, ali iza svakog paketa je stanka od oko 1 ms, koliko tipkovnici treba da ga obradi. Red tipkovnice se tako ne prepuni. Ako ipak javi „zauzeto“, stanka se sama produlji, a kad je mirno, vrati se na 1 ms. Commit također ide bez čekanja.
 - **Manje paketa po okviru:** nepuni paketi završavaju oznakom kraja (0xFF) kao u OpenRGB-u, pa više ne treba punilo drugim tipkama ni slanje samo punih velikih paketa. Boja s više od 4 tipke ide jednim velikim paketom. Ako tipkovnica to ne prihvati, program se sam vrati na stari način.
