@@ -60,7 +60,6 @@ internal sealed class ScreenshotRunner : ApplicationContext
             form.ShowPalettesForScreenshots("vatra", "Sve");
             await Task.Delay(1500);
             Save(form, dir, "palete-sve.png");
-            File.WriteAllText(Path.Combine(dir, "scroll-diag.txt"), HudScrollHost.Diagnostics());
 
             string[] pages = { "makroi.png", "profili.png", "postavke.png" };
             for (int i = 0; i < pages.Length; i++)

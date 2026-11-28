@@ -191,9 +191,6 @@ internal sealed class HudScrollHost : Panel
 
     public Control Inner => _inner;
 
-    /// <summary>Za provjeru na snimkama: stanje svih okvira.</summary>
-    internal static string Diagnostics() => string.Join("\n", Hosts.Select(h =>
-        $"{h._inner.GetType().Name} host={h.Bounds} vis={h.Visible} v={h._vVisible} inner={h._inner.Bounds} client={h._inner.ClientSize} bar={h._bar.Visible}/{h._bar.Bounds} val={h._bar.Value}"));
 
     protected override void Dispose(bool disposing)
     {
