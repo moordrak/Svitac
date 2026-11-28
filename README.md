@@ -39,6 +39,14 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 
 ![Miš](docs/screenshots/mis.png)
 
+### Ventilatori i temperature
+- **Okretaji i snaga** svakog ventilatora na matičnoj ploči (Super I/O, npr. Nuvoton na ASRock B760M Pro RS).
+- **Temperature** procesora, ploče i grafičke kartice, s kratkom krivuljom zadnjih očitanja. CPU i GPU temperatura vide se i u oblačiću ikone u traci.
+- Zasad **samo čitanje**: ventilatorima upravlja BIOS. Krivulje i profili dolaze u sljedećoj verziji.
+- Treba administratorska prava (drajver PawnIO, isti kao za RAM).
+
+![Ventilatori](docs/screenshots/ventilatori.png)
+
 ### Makroi
 - **G1–G5 u tri banke (M1/M2/M3):** 15 makroa po profilu.
 - **Koraci:** tipka ili kombinacija, spusti/otpusti, kašnjenje, upiši tekst (i č/ć/š/đ/ž), pokreni program, **HTTP poziv** (npr. Home Assistant webhook) i **unos vrijednosti**.
@@ -91,6 +99,7 @@ Workflow `build.yml` izradi exe na svaki push. Kad se objavi release, sam ga dod
 
 - Indeksi HID++ značajki otkrivaju se dinamički: 0x8081 per-key osvjetljenje, 0x8100 ugrađeni profili (host način), 0x8010 G tipke, 0x8020 M tipke, 0x8030 MR.
 - Miš: ugrađeni profili 0x8100 (čitanje i upis sektora s CRC-CCITT, format profila kao u libratbagu), DPI senzora 0x2201, brzine izvještavanja 0x8060 i baterija 0x1004/0x1000.
+- Ventilatori i temperature: [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 (MPL-2.0) s drajverom PawnIO. Uključeni su samo ploča, procesor i grafička, a memoriju (SMBus) i dalje drži SVITAC. Pri prvom očitanju svi kanali idu u `log.txt`, a puni izvještaj u `ventilatori-izvjestaj.txt`.
 - Boje se šalju kao u OpenRGB-u: samo promijenjene tipke, grupirane po boji (do 13 tipki po paketu), bez čekanja potvrde, s commitom na kraju.
 - Reaktivni efekti i snimanje koriste globalni hook tipkovnice. On je aktivan samo dok je potreban.
 - Makroi šalju scan kodove (SendInput) pa rade i u većini igara. Neke igre s anti-cheatom blokiraju umjetni unos.

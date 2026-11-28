@@ -23,6 +23,9 @@ public sealed class AppController : IDisposable
     private bool _mouseConnecting;
     public AsrockPolychrome Pc { get; } = new();
     public KingstonFury Ram { get; } = new();
+    public FanMonitor Fans { get; } = new();
+    /// <summary>Novo očitanje ventilatora i temperatura (na UI niti, oko svake 2 s).</summary>
+    public event Action FansUpdated;
     private bool _ramConnecting;
     private int _ramInLayout = -1;
     private bool _pcConnecting;
@@ -62,6 +65,7 @@ public sealed class AppController : IDisposable
         Pc.Changed += () => _ui.Post(_ => OnPcChanged(), null);
         Mouse.HostMode = Settings.MouseHostMode;
         Mouse.Changed += () => _ui.Post(_ => OnMouseChanged(), null);
+        Fans.Changed += () => _ui.Post(_ => { if (!_disposed) FansUpdated?.Invoke(); }, null);
         Recorder = new MacroRecorder(Hook);
 
         Keyboard.GKeyDown += g => _ui.Post(_ => OnGKeyDown(g), null);
@@ -101,6 +105,7 @@ public sealed class AppController : IDisposable
         TryConnectMouse();
         TryConnectPc();
         TryConnectRam();
+        StartFans();
         UpdateHook();
         ApplyExclusions();
     }
@@ -675,6 +680,26 @@ public sealed class AppController : IDisposable
         StateChanged?.Invoke();
     }
 
+    // ------------------------------------------------------------ ventilatori i temperature (samo čitanje)
+
+    private void StartFans()
+    {
+        if (Settings.FansEnabled && PawnIoHost.IsElevated && !_disposed) Fans.Start();
+    }
+
+    public string FansStatus =>
+        !Settings.FansEnabled ? L.T("Isključeno.") :
+        !PawnIoHost.IsElevated ? L.T("Za ventilatore program mora raditi kao administrator.") :
+        Fans.Status;
+
+    public void FansSettingsChanged()
+    {
+        if (Settings.FansEnabled) StartFans();
+        else Task.Run(() => Fans.Stop());
+        SaveSoon();
+        FansUpdated?.Invoke();
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
@@ -693,6 +718,7 @@ public sealed class AppController : IDisposable
         Mouse.Release(dark);
         Pc.Release(dark);
         Ram.Release(dark);
+        Fans.Stop();
         PawnIoHost.RemoveIfOurs();
         SettingsStore.Save(Settings);
     }

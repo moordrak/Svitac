@@ -583,5 +583,21 @@
  "Prati efekte – klik ga isključuje iz efekata.": "Folgt den Effekten – Klick schließt es aus.",
  "tipkovnica nije spojena": "Tastatur nicht verbunden",
  "baterija": "Akku",
- "profil miša {0}": "Mausprofil {0}"
+ "profil miša {0}": "Mausprofil {0}",
+ "Za ventilatore program mora raditi kao administrator.": "Für Lüfter muss das Programm als Administrator laufen.",
+ "{0}: {1} ventilatora": "{0}: {1} Lüfter",
+ "Ploča": "Mainboard",
+ "Ploča ne javlja ventilatore (vidi log.txt).": "Das Mainboard meldet keine Lüfter (siehe log.txt).",
+ "Ventilatori": "Lüfter",
+ "Uključi ventilatore": "Lüfter aktivieren",
+ "Otvori izvještaj": "Bericht öffnen",
+ "Isključi": "Deaktivieren",
+ "Ventilatori na ploči": "Lüfter am Mainboard",
+ "Temperature": "Temperaturen",
+ "SVITAC može očitati ventilatore spojene na matičnu ploču i temperature procesora, ploče i grafičke kartice. Za to koristi biblioteku LibreHardwareMonitor i drajver PawnIO (isti koji služi za RGB na memoriji), pa program mora raditi kao administrator.": "SVITAC kann die am Mainboard angeschlossenen Lüfter sowie die Temperaturen von CPU, Mainboard und Grafikkarte auslesen. Dafür nutzt es die Bibliothek LibreHardwareMonitor und den Treiber PawnIO (derselbe wie für das RAM-RGB), daher muss das Programm als Administrator laufen.",
+ "Ova verzija samo čita: ventilatorima i dalje upravlja BIOS i SVITAC ništa ne upisuje u čip. Pri prvom očitanju u log.txt se zapišu svi kanali, a „Otvori izvještaj“ pokazuje puni izvještaj. Pošalji ga, pa iz njega slijede krivulje i profili ventilatora.": "Diese Version liest nur: Die Lüfter steuert weiterhin das BIOS, SVITAC schreibt nichts in den Chip. Beim ersten Auslesen werden alle Kanäle in log.txt geschrieben, „Bericht öffnen“ zeigt den vollständigen Bericht. Schick ihn, daraus folgen Lüfterkurven und -profile.",
+ "o/min": "U/min",
+ "stoji ili nije spojen": "steht oder nicht angeschlossen",
+ "SNAGA": "LEISTUNG",
+ "Okretaji ventilatora na ploči i temperature procesora, ploče i grafičke.": "Lüfterdrehzahlen am Mainboard und Temperaturen von CPU, Mainboard und GPU."
 }

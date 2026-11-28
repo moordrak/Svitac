@@ -28,6 +28,8 @@ public sealed class MainForm : Form
     // miš
     private MousePage _mousePage;
     internal MousePage MousePageForScreenshots => _mousePage;
+    private FansPage _fansPage;
+    internal FansPage FansPageForScreenshots => _fansPage;
 
     // osvjetljenje
     private KeyboardView _kbView;
@@ -392,6 +394,8 @@ public sealed class MainForm : Form
         AddPage(nav, L.T("Osvjetljenje"), "\uE706", L.T("Klikni ili povuci preko tipki za odabir, zatim ih oboji kistom."), BuildLightingTab());
         _mousePage = new MousePage(_c, ShowPage);
         AddPage(nav, L.T("Miš"), "\uE962", L.T("DPI, odziv i tipke, upisani u memoriju miša."), _mousePage);
+        _fansPage = new FansPage(_c);
+        AddPage(nav, L.T("Ventilatori"), "\uE9CA", L.T("Okretaji ventilatora na ploči i temperature procesora, ploče i grafičke."), _fansPage);
         AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 u tri banke. Banku na tipkovnici biraš tipkama M1, M2 i M3."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());

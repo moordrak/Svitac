@@ -238,6 +238,7 @@ public sealed class AppSettings
     public bool LightsOffWithDisplays = true; // kad se monitori ugase (štednja energije), ugasi svu rasvjetu; kad se upale, vrati je
     public bool PcEnabled = true;
     public bool RamEnabled;               // Kingston Fury memorija (treba PawnIO i administratorska prava)
+    public bool FansEnabled;              // ventilatori i temperature (LibreHardwareMonitor + PawnIO, administratorska prava)
     public bool PcFollow = true;          // true = prati efekt tipkovnice, false = jedna boja
     public string PcColor = "#00C8FF";
     public bool PcSwapRG;                 // dodatna zamjena crvene i zelene za ventilatore s drugim redoslijedom

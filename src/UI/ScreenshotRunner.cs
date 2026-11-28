@@ -66,10 +66,15 @@ internal sealed class ScreenshotRunner : ApplicationContext
             await Task.Delay(1200);
             Save(form, dir, "mis.png");
 
+            form.FansPageForScreenshots.ShowDemo();
+            form.ShowPage(2);
+            await Task.Delay(1200);
+            Save(form, dir, "ventilatori.png");
+
             string[] pages = { "makroi.png", "profili.png", "postavke.png" };
             for (int i = 0; i < pages.Length; i++)
             {
-                form.ShowPage(i + 2);
+                form.ShowPage(i + 3);
                 await Task.Delay(1200);
                 Save(form, dir, pages[i]);
             }
