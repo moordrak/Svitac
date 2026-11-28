@@ -48,7 +48,7 @@ jobs:
           done
           exit 1
       - name: Samostalni release (push na main s novom verzijom)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
