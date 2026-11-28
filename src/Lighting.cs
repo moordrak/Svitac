@@ -708,6 +708,9 @@ public sealed class LightingEngine : IDisposable
                     if (dirty) Array.Copy(_kbFrame, _kbWork, _kbWork.Length);
                     keys = _kbKeys;
                 }
+                // vrijeme za okvir prema FPS-u, ali najviše ~15 okvira u sekundi kad tipkovnica ne stiže više
+                int fps = Math.Clamp(Fps, 5, 60);
+                _kb.FrameBudgetMs = Math.Max(1000 / fps, 33);
                 if (dirty && _kb.IsConnected) Send(keys, _kbWork);
                 UpdateStats();
             }

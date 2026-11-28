@@ -233,6 +233,7 @@ public sealed class G815Keyboard : IDisposable
         _terminator = true;
         _termAccepted = _termRejected = _timeoutsInRow = _okInRow = 0;
         _window = 2;
+        _msPerPacket = 4;
         Interlocked.Exchange(ref _busyTotal, 0);
     }
 
@@ -253,12 +254,135 @@ public sealed class G815Keyboard : IDisposable
 
         lock (_sendLock)
         {
-            var packets = BuildPackets(changes, current);
+            List<Packet> packets = null;
+            if (_terminator && _ackMode)
+            {
+                // tipkovnica obradi samo ograničen broj paketa u sekundi (izmjereno), pa okvir dobiva
+                // najviše onoliko paketa koliko stane u vrijeme jednog okvira
+                int budget = Math.Clamp((int)(FrameBudgetMs / Math.Max(0.5, _msPerPacket)), MinPackets, 200);
+                packets = BuildBudgetPackets(changes, budget);
+            }
+            packets ??= BuildPackets(changes, current);
+
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             if (_ackMode) SendAcked(dev, packets);
             else SendUnacked(dev, packets);
             Commit(dev);
+            double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            if (_ackMode && packets.Count > 0)
+                _msPerPacket = _msPerPacket * 0.8 + ms / (packets.Count + 1) * 0.2;
             LastPacketCount = packets.Count + 1;
         }
+    }
+
+    /// <summary>Vrijeme za jedan okvir (ms); postavlja ga osvjetljenje prema FPS-u.</summary>
+    public volatile int FrameBudgetMs = 50;
+    /// <summary>Izmjereno prosječno vrijeme obrade jednog paketa na tipkovnici (ms).</summary>
+    public double MsPerPacket => _msPerPacket;
+    private double _msPerPacket = 4;
+    private const int MinPackets = 4;
+    private int _rotate;
+
+    /// <summary>
+    /// Paketi za okvir s ograničenim brojem paketa. Ako točne boje traže više paketa nego što stane u okvir,
+    /// tipke se poredaju po nijansi i susjedne slične boje spoje u veliki paket (do 13 tipki, prosječna boja).
+    /// Dopuštena razlika boja raste samo koliko treba. Ako ni tada ne stane, ovaj okvir dobiva dio tipki
+    /// (svaki put drugi dio), a ostale idu u idućem okviru. Tako animacija ostaje glatka, a tipkovnica ne zaostaje.
+    /// </summary>
+    private List<Packet> BuildBudgetPackets(IReadOnlyList<(byte Zone, Color Color)> changes, int budget)
+    {
+        var items = changes
+            .Select(c => (c.Zone, c.Color, Key: SortKey(c.Color)))
+            .OrderBy(x => x.Key)
+            .Select(x => (x.Zone, x.Color))
+            .ToList();
+
+        // ako ni najgrublje spajanje (13 tipki po paketu) ne stane, šalje se dio tipki, svaki okvir drugi
+        int maxKeys = budget * 13;
+        if (items.Count > maxKeys)
+        {
+            var byZone = changes.ToList();
+            int start = _rotate % byZone.Count;
+            var take = new HashSet<byte>();
+            for (int i = 0; i < maxKeys; i++) take.Add(byZone[(start + i) % byZone.Count].Zone);
+            _rotate = (start + maxKeys) % byZone.Count;
+            foreach (var c in byZone) if (!take.Contains(c.Zone)) _rejected.Enqueue(c.Zone);   // idu u idućem okviru
+            items = items.Where(x => take.Contains(x.Zone)).ToList();
+        }
+
+        // najmanja dopuštena razlika boja (zbroj |dR|+|dG|+|dB|) s kojom paketi stanu u okvir
+        int lo = 0, hi = 765;
+        if (Chunk(items, 0, null) > budget)
+        {
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (Chunk(items, mid, null) <= budget) hi = mid; else lo = mid + 1;
+            }
+        }
+        var packets = new List<Packet>();
+        Chunk(items, lo, packets);
+        return packets;
+    }
+
+    /// <summary>Slaže pakete uz dopuštenu razliku boja; vraća broj paketa (i puni listu ako je zadana).</summary>
+    private static int Chunk(List<(byte Zone, Color Color)> items, int tolerance, List<Packet> output)
+    {
+        int bigs = 0;
+        var singles = new List<(byte Zone, Color Color)>();
+        int i = 0;
+        while (i < items.Count)
+        {
+            var c0 = items[i].Color;
+            int j = i + 1;
+            while (j < items.Count && j - i < 13 && Dist(c0, items[j].Color) <= tolerance) j++;
+            int n = j - i;
+            if (n >= 3)
+            {
+                bigs++;
+                if (output != null)
+                {
+                    int r = 0, g = 0, b = 0;
+                    for (int k = i; k < j; k++) { r += items[k].Color.R; g += items[k].Color.G; b += items[k].Color.B; }
+                    var a = new byte[16];
+                    a[0] = (byte)(r / n); a[1] = (byte)(g / n); a[2] = (byte)(b / n);
+                    for (int k = 0; k < n; k++) a[3 + k] = items[i + k].Zone;
+                    if (n < 13) a[3 + n] = 0xFF;
+                    output.Add(new Packet(6, a, n < 13));
+                }
+            }
+            else
+            {
+                for (int k = i; k < j; k++) singles.Add(items[k]);
+            }
+            i = j;
+        }
+        if (output != null)
+        {
+            for (int k = 0; k < singles.Count; k += 4)
+            {
+                var a = new byte[16];
+                int n = Math.Min(4, singles.Count - k);
+                for (int m = 0; m < n; m++)
+                {
+                    var (zone, col) = singles[k + m];
+                    a[m * 4] = zone; a[m * 4 + 1] = col.R; a[m * 4 + 2] = col.G; a[m * 4 + 3] = col.B;
+                }
+                if (n < 4) a[n * 4] = 0xFF;
+                output.Add(new Packet(1, a, n < 4));
+            }
+        }
+        return bigs + (singles.Count + 3) / 4;
+    }
+
+    private static int Dist(Color a, Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
+
+    /// <summary>Redoslijed za spajanje: sive/crne po svjetlini, ostale po nijansi pa svjetlini.</summary>
+    private static double SortKey(Color c)
+    {
+        float sat = c.GetSaturation(), bri = c.GetBrightness();
+        if (sat < 0.15f || bri < 0.06f) return -1000 + bri * 100;
+        return c.GetHue() * 1000 + bri * 100;
     }
 
     private List<Packet> BuildPackets(IReadOnlyList<(byte Zone, Color Color)> changes, IReadOnlyList<(byte Zone, Color Color)> current)
