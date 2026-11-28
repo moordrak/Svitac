@@ -18,7 +18,7 @@ public sealed class MainForm : Form
     private readonly List<(NavButton Nav, Control Page, string Title, string Subtitle)> _pages = new();
     private Panel _host;
     private Panel _header;
-    private FlowLayoutPanel _headerRight;
+    private FlowLayoutPanel _headerRight, _headerProf;
     private string _titleText = "", _subtitleText = "";
     private readonly HexButton[] _sideBank = new HexButton[3];
     private TeleBox _tFps, _tPackets, _tSend, _tBusy;
@@ -165,8 +165,21 @@ public sealed class MainForm : Form
     private void FitHeader()
     {
         if (_header == null || _headerRight == null) return;
+        if (_headerProf != null && _profileCombo != null)
+        {
+            // stupac s profilom uvijek visok koliko oznaka + cijeli izbornik (s donjim rubom)
+            var lbl = _headerProf.Controls[0];
+            int h = lbl.Height + lbl.Margin.Vertical + _profileCombo.Height + _profileCombo.Margin.Vertical;
+            if (_headerProf.MinimumSize.Height != h) _headerProf.MinimumSize = new Size(0, h);
+        }
         int need = _headerRight.GetPreferredSize(Size.Empty).Height + _header.Padding.Vertical + 2;
         _header.Height = Math.Max(100, need);
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        FitHeader();
     }
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
@@ -353,6 +366,9 @@ public sealed class MainForm : Form
         };
         prof.Controls.Add(_profileCombo);
         right.Controls.Add(prof);
+        _headerProf = prof;
+        // ComboBox dobije pravu visinu tek kad se stvori (crtanje stavki), pa se zaglavlje tada ponovno prilagodi
+        _profileCombo.SizeChanged += (_, _) => FitHeader();
         _header.Controls.Add(right);
         _headerRight = right;
 
