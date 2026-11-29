@@ -22,7 +22,7 @@ public sealed class MainForm : Form
     private string _titleText = "", _subtitleText = "";
     private readonly HexButton[] _sideBank = new HexButton[3];
     private TeleBox _tFps, _tPackets, _tSend, _tBusy;
-    private DeviceChip _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled;
+    private DeviceChip _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa;
     private readonly List<EffectTile> _tiles = new();
 
     // miš
@@ -32,6 +32,8 @@ public sealed class MainForm : Form
     internal FansPage FansPageForScreenshots => _fansPage;
     private WledPage _wledPage;
     internal WledPage WledPageForScreenshots => _wledPage;
+    private HaPage _haPage;
+    internal HaPage HaPageForScreenshots => _haPage;
 
     // osvjetljenje
     private KeyboardView _kbView;
@@ -332,7 +334,8 @@ public sealed class MainForm : Form
         _chipPc = new DeviceChip("ASRock RGB");
         _chipRam = new DeviceChip("Kingston Fury");
         _chipWled = new DeviceChip("WLED");
-        devices.Controls.AddRange(new Control[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled });
+        _chipHa = new DeviceChip("Home Assistant");
+        devices.Controls.AddRange(new Control[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa });
 
         var bankCard = new Panel { Dock = DockStyle.Bottom, Height = 84, BackColor = Theme.Sidebar };
         bankCard.Paint += (_, e) =>
@@ -354,7 +357,7 @@ public sealed class MainForm : Form
         side.Controls.Add(devices);
         side.Controls.Add(bankCard);
         // u niskom prozoru uređaji prelaze u jedan redak, da se ne preklapaju s izbornikom
-        var chips = new[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled };
+        var chips = new[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa };
         side.Resize += (_, _) =>
         {
             int full = 20 + chips.Length * 50 + 10;
@@ -410,6 +413,8 @@ public sealed class MainForm : Form
         AddPage(nav, L.T("Ventilatori"), "\uE9CA", L.T("Okretaji ventilatora na ploči i temperature procesora, ploče i grafičke."), _fansPage);
         _wledPage = new WledPage(_c);
         AddPage(nav, "WLED", "\uE701", L.T("LED trake s WLED kontrolerom na mreži: otkrivanje, efekti SVITCA ili vlastiti efekti."), _wledPage);
+        _haPage = new HaPage(_c);
+        AddPage(nav, L.T("Lampe"), "\uE82F", L.T("Lampe iz Home Assistanta u bojama teme SVITCA."), _haPage);
         AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 u tri banke. Banku na tipkovnici biraš tipkama M1, M2 i M3."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());
@@ -1559,6 +1564,9 @@ public sealed class MainForm : Form
         int wledAll = _c.Wled.Devices.Count, wledOn = _c.Wled.Devices.Count(d => d.Online);
         _chipWled.Set(!_c.Settings.WledEnabled || wledAll == 0 ? DeviceChip.State.Off : wledOn > 0 ? DeviceChip.State.Ok : DeviceChip.State.Missing,
             !_c.Settings.WledEnabled ? L.T("isključeno") : wledAll == 0 ? L.T("nema uređaja") : L.F("{0} / {1} na mreži", wledOn, wledAll));
+        int haLamps = _c.Settings.HaLamps.Count(l => l.Follow);
+        _chipHa.Set(!_c.Settings.HaEnabled ? DeviceChip.State.Off : _c.Ha.Connected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
+            !_c.Settings.HaEnabled ? L.T("isključeno") : !_c.Ha.Connected ? L.T("nije spojen") : L.F("{0} lampi prati temu", haLamps));
         _chipRam.Set(!_c.Settings.RamEnabled ? DeviceChip.State.Off : _c.Ram.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
             !_c.Settings.RamEnabled ? L.T("isključeno") : _c.Ram.IsConnected ? L.F("{0} modula", _c.Ram.StickCount) : L.T("nije spojena"));
 

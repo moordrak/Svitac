@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.5.0
+- **Lampe iz Home Assistanta:** nova stranica *Lampe*. SVITAC se spaja izravno na REST API Home Assistanta (adresa, npr. `http://192.168.8.170:8123`, i dugotrajni pristupni token iz *Profil → Sigurnost*), pa u HA ne treba ništa instalirati. Token se sprema šifriran za korisnika Windowsa (DPAPI).
+- **Popis lampi:** SVITAC povuče sve `light.*` entitete s imenom, stanjem i podrškom za boju, a kvačicom biraš koje lampe prate temu.
+- **Boje teme:** označene lampe dobivaju boje trenutnog efekta i profila (statično: Boja 1, efekti s prijelazom: sve boje u upotrebi) i svjetlinu profila. Svaka lampa može dobiti drugu boju iz efekta ili stalnu Boju 1–8, uz vlastitu svjetlinu u %. Samo statične boje, bez animacija.
+- **Ograničeni pozivi:** promjene se skupljaju dok se boje ne smire (~0,35 s), pa svaka lampa dobije jedan `light.turn_on` (`rgb_color` i `brightness_pct`), najviše jedan svakih 1,5 s. Tako klizači i klikanje po paletama ne zatrpaju HA ni Tuya oblak.
+- **Gašenje i vraćanje:** prije prvog poziva SVITAC zapamti stanje lampe. Pri izlazu lampe vraća u to stanje (ili ih gasi, ili ostavlja zadnje boje, po izboru), a kad se ugase monitori ili sva rasvjeta, gasi ih i poslije ponovno pali. Odznačena lampa vraća se u stanje od prije SVITCA.
+- Home Assistant je i u izborniku ikone u traci (isključivanje iz efekata) i u bočnoj traci. Sve što SVITAC pošalje zapisuje se u `log.txt` s oznakom `HA:`.
+
 ## v2.4.0
 - **Podrška za WLED uređaje:** nova stranica *WLED* za LED trake i lampe s WLED kontrolerom (ESP8266/ESP32) na kućnoj mreži.
 - **Automatsko otkrivanje:** SVITAC pri pokretanju traži uređaje preko mDNS-a (`_wled._tcp`), a dok neki poznati uređaj ne odgovara, ponovno ga traži svake minute. Tu su i *Skeniraj mrežu* (provjerava svaku adresu lokalne mreže, za mreže na kojima mDNS ne prolazi) i ručni unos IP adrese. Uređaj se pamti po MAC adresi, pa ga SVITAC nađe i kad mu ruter dodijeli novu adresu.

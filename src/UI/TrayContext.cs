@@ -154,7 +154,9 @@ internal sealed class TrayContext : ApplicationContext
                 !s.RamEnabled ? L.T("isključeno") : _c.Ram.IsConnected ? L.F("{0} modula", _c.Ram.StickCount) : L.T("nije spojena")),
             ("wled", "WLED", s.WledEnabled && _c.Wled.Devices.Count > 0, _c.Wled.Devices.Any(d => d.Online),
                 !s.WledEnabled ? L.T("isključeno") : _c.Wled.Devices.Count == 0 ? L.T("nema uređaja")
-                    : L.F("{0} / {1} na mreži", _c.Wled.Devices.Count(d => d.Online), _c.Wled.Devices.Count))
+                    : L.F("{0} / {1} na mreži", _c.Wled.Devices.Count(d => d.Online), _c.Wled.Devices.Count)),
+            ("ha", "Home Assistant", s.HaEnabled && s.HaLamps.Any(l => l.Follow), _c.Ha.Connected,
+                !s.HaEnabled ? L.T("isključeno") : !_c.Ha.Connected ? L.T("nije spojen") : L.F("{0} lampi", s.HaLamps.Count(l => l.Follow)))
         };
         int at = _menu.Items.IndexOf(_status) + 1;
         foreach (var d in list)

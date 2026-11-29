@@ -2,7 +2,7 @@
 
 # SVITAC
 
-Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury** te LED trakama s **WLED** kontrolerom na mreži. Svi uređaji prate iste efekte.
+Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**. Svi uređaji prate iste efekte.
 
 SVITAC upravlja osvjetljenjem svake tipke, efektima, makroima na G tipkama i profilima. Živi kao mala ikona u trayu, bez servisa u pozadini i bez telemetrije. Nema vanjskih ovisnosti: uređajima upravlja izravno preko USB-a (Logitechov HID++ 2.0 protokol) i SMBus-a, na isti način kao OpenRGB.
 
@@ -55,6 +55,14 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 - Pri izlazu se uređaj gasi (ili vraća na svoj efekt), a gasi se i kad se ugase monitori. Nakon rušenja programa WLED se sam vrati na svoj efekt za 2 s.
 
 ![WLED](docs/screenshots/wled.png)
+
+### Lampe iz Home Assistanta
+- **Izravno preko REST API-ja:** adresa HA i dugotrajni pristupni token, bez dodataka u HA. Token se sprema šifriran.
+- **Odabir lampi:** popis svih `light.*` entiteta, kvačicom biraš koje prate temu SVITCA.
+- **Statične boje teme:** svaka lampa dobiva boju iz trenutnog efekta (ili stalnu Boju 1–8) i svjetlinu profila. Pozivi `light.turn_on` su ograničeni (najviše jedan po lampi svakih 1,5 s), pa radi i s Tuya lampama preko oblaka.
+- Pri izlazu se lampe vraćaju u stanje od prije SVITCA (ili gase), a gase se i kad se ugase monitori.
+
+![Lampe](docs/screenshots/lampe.png)
 
 ### Makroi
 - **G1–G5 u tri banke (M1/M2/M3):** 15 makroa po profilu.
