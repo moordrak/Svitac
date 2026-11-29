@@ -809,6 +809,7 @@ public sealed class MainForm : Form
         var msCard = new Card(L.T("Miš") + " · G502 X PLUS") { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(6, 0, 0, 6) };
         _mouseChipRow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0) };
         msCard.Controls.Add(_mouseChipRow);
+        _mouseChipRow.SizeChanged += (_, _) => FitMacroTop();
         devices.Controls.Add(msCard, 1, 0);
         devices.SizeChanged += (_, _) => FitMacroTop();
         _macroRoot.Controls.Add(devices, 0, 0);
@@ -925,15 +926,21 @@ public sealed class MainForm : Form
 
         page.Controls.Add(_macroRoot);
         // na povratku na stranicu osvježi tipke miša (možda su na stranici Miš upravo upisane nove radnje)
-        page.VisibleChanged += (_, _) => { if (page.Visible) RefreshGList(keepSelection: true); };
+        page.VisibleChanged += (_, _) =>
+        {
+            if (!page.Visible) return;
+            RefreshGList(keepSelection: true);
+            BeginInvoke(new Action(FitMacroTop));   // nakon rasporeda, kad su širine stvarne
+        };
         return page;
     }
 
     /// <summary>Visina gornjeg reda prema broju redaka pločica miša (ovisi o širini prozora i DPI-ju).</summary>
     private void FitMacroTop()
     {
-        if (_macroRoot == null || _mouseChipRow.Width <= 0) return;
         var ms = MouseChipSize;
+        // dok stranica još nije raspoređena širine su lažne (premale), pa bi gornji red narastao preko cijele stranice
+        if (_macroRoot == null || !_macroRoot.Visible || _mouseChipRow.Width < ms.Width + 8 || (_gChips[0].Parent?.Width ?? 0) < LogicalToDeviceUnits(200)) return;
         int step = ms.Width + 8;
         int perRow = Math.Max(1, (_mouseChipRow.Width + 8) / step);
         int rows = Math.Max(1, (int)Math.Ceiling(Math.Max(1, _mouseChips.Count) / (double)perRow));
