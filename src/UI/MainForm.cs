@@ -396,6 +396,7 @@ public sealed class MainForm : Form
             FlowDirection = top ? FlowDirection.LeftToRight : FlowDirection.TopDown,
             WrapContents = false,
             AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
             BackColor = top ? Color.Transparent : Theme.Sidebar,
             Padding = top ? new Padding(4) : new Padding(0, 10, 0, 0)
         };
