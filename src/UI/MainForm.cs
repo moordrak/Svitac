@@ -740,8 +740,8 @@ public sealed class MainForm : Form
         split.ResumeLayout();
     }
 
-    private Size KbChipSize => new(LogicalToDeviceUnits(112), LogicalToDeviceUnits(80));
-    private Size MouseChipSize => new(LogicalToDeviceUnits(92), LogicalToDeviceUnits(80));
+    private Size KbChipSize => new(LogicalToDeviceUnits(112), LogicalToDeviceUnits(66));
+    private Size MouseChipSize => new(LogicalToDeviceUnits(92), LogicalToDeviceUnits(66));
     private const int CardChrome = 46 + 14;   // naslov i donji rub kartice (Card.Padding)
 
     private TableLayoutPanel _macroRoot;
@@ -781,11 +781,7 @@ public sealed class MainForm : Form
             RefreshGList();
         };
         _kbBankRow.Controls.Add(_bankSeg);
-        _kbBankRow.Controls.Add(new Label
-        {
-            AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(0, 8, 0, 0),
-            Text = L.T("Na tipkovnici bankom upravljaju M1/M2/M3.")
-        });
+        _chipTip.SetToolTip(_bankSeg, L.T("Na tipkovnici bankom upravljaju M1/M2/M3."));
         kbBody.Controls.Add(_kbBankRow, 0, 0);
         var gRow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0) };
         for (int i = 0; i < 5; i++)
@@ -849,9 +845,9 @@ public sealed class MainForm : Form
 
         // ---- sadržaj makroa: veliki prozor ispod banki i snimanja
         var edCard = new Card(L.T("Sadržaj makroa")) { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(0) };
-        var ed = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4, BackColor = Theme.Surface, Margin = new Padding(0) };
+        var ed = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, BackColor = Theme.Surface, Margin = new Padding(0) };
         ed.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        ed.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        ed.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         ed.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         ed.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         ed.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -886,7 +882,6 @@ public sealed class MainForm : Form
         };
         head.Controls.Add(_modeCombo, 4, 0);
         ed.Controls.Add(head, 0, 0);
-        ed.SetColumnSpan(head, 2);
 
         // napomena za tipku miša koja još ne pokreće svoj makro
         var noteRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0, 0, 0, 6), Visible = false };
@@ -895,41 +890,38 @@ public sealed class MainForm : Form
         _assignBtn = Ui.Btn(L.T("Dodijeli tipki na stranici Miš"), (_, _) => AssignMouseMacro());
         noteRow.Controls.Add(_assignBtn);
         ed.Controls.Add(noteRow, 0, 1);
-        ed.SetColumnSpan(noteRow, 2);
 
         _steps = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, Font = Theme.Mono(10.5f), SelectionMode = SelectionMode.MultiExtended, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = LogicalToDeviceUnits(36) };
         _steps.DrawItem += DrawStepItem;
         _steps.DoubleClick += (_, _) => EditStep();
-        ed.Controls.Add(HudScrollHost.Wrap(_steps), 0, 2);
+        ed.Controls.Add(HudScrollHost.Wrap(_steps), 0, 3);
 
         _recSink = new TextBox { ReadOnly = true, Dock = DockStyle.Fill, Text = L.T("(ovdje je fokus tijekom snimanja)"), TabStop = false, Margin = new Padding(3, 6, 3, 0) };
-        ed.Controls.Add(_recSink, 0, 3);
+        ed.Controls.Add(_recSink, 0, 4);
 
-        // desno: koraci
-        var right = Ui.Flow(FlowDirection.TopDown);
-        right.Controls.Add(Ui.Btn(L.T("+ Tipka / kombinacija…"), (_, _) => AddKeyStep(), 210));
-        right.Controls.Add(Ui.Btn(L.T("+ Kašnjenje…"), (_, _) => AddDelayStep(), 210));
-        right.Controls.Add(Ui.Btn(L.T("+ Upiši tekst…"), (_, _) => AddTextStep(), 210));
-        right.Controls.Add(Ui.Btn(L.T("+ Pokreni program…"), (_, _) => AddRunStep(), 210));
-        right.Controls.Add(Ui.Btn(L.T("+ HTTP poziv (URL)…"), (_, _) => AddHttpStep(), 210));
-        right.Controls.Add(Ui.Btn(L.T("+ Unos vrijednosti…"), (_, _) => AddInputStep(), 210));
-        right.Controls.Add(new Label { Height = 10 });
-        right.Controls.Add(Ui.Btn(L.T("Uredi korak"), (_, _) => EditStep(), 210));
-        right.Controls.Add(Ui.Btn(L.T("Gore"), (_, _) => MoveStep(-1), 210));
-        right.Controls.Add(Ui.Btn(L.T("Dolje"), (_, _) => MoveStep(1), 210));
-        right.Controls.Add(Ui.Btn(L.T("Ukloni odabrane korake"), (_, _) => RemoveSteps(), 210));
-        right.Controls.Add(Ui.Btn(L.T("Očisti makro"), (_, _) => ClearMacro(), 210));
-        right.Margin = new Padding(10, 0, 0, 0);
+        // alatna traka s koracima iznad popisa (popis dobije punu širinu, a svi gumbi su uvijek vidljivi)
+        var right = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0, 0, 0, 6) };
+        right.Controls.Add(Ui.Btn(L.T("+ Tipka / kombinacija…"), (_, _) => AddKeyStep()));
+        right.Controls.Add(Ui.Btn(L.T("+ Kašnjenje…"), (_, _) => AddDelayStep()));
+        right.Controls.Add(Ui.Btn(L.T("+ Upiši tekst…"), (_, _) => AddTextStep()));
+        right.Controls.Add(Ui.Btn(L.T("+ Pokreni program…"), (_, _) => AddRunStep()));
+        right.Controls.Add(Ui.Btn(L.T("+ HTTP poziv (URL)…"), (_, _) => AddHttpStep()));
+        right.Controls.Add(Ui.Btn(L.T("+ Unos vrijednosti…"), (_, _) => AddInputStep()));
+        right.Controls.Add(new Label { Width = 12, Height = 4 });
+        right.Controls.Add(Ui.Btn(L.T("Uredi korak"), (_, _) => EditStep()));
+        right.Controls.Add(Ui.Btn(L.T("Gore"), (_, _) => MoveStep(-1)));
+        right.Controls.Add(Ui.Btn(L.T("Dolje"), (_, _) => MoveStep(1)));
+        right.Controls.Add(Ui.Btn(L.T("Ukloni odabrane korake"), (_, _) => RemoveSteps()));
+        right.Controls.Add(Ui.Btn(L.T("Očisti makro"), (_, _) => ClearMacro()));
         foreach (var b in right.Controls.OfType<Button>())
         {
-            // gumb raste s tekstom (prijevodi, DPI) umjesto da se tekst odreže; svi su na kraju iste širine
+            // gumb je širok koliko mu tekst treba (prijevodi, DPI)
             b.AutoSize = true;
-            b.AutoSizeMode = AutoSizeMode.GrowOnly;
-            b.MinimumSize = new Size(LogicalToDeviceUnits(230), 0);
+            b.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            b.Padding = new Padding(8, 2, 8, 2);
+            b.Margin = new Padding(0, 0, 6, 6);
         }
-        right.Layout += (_, _) => EqualizeButtons(right);
-        ed.Controls.Add(right, 1, 2);
-        ed.SetRowSpan(right, 2);
+        ed.Controls.Add(right, 0, 2);
         edCard.Controls.Add(ed);
         _macroRoot.Controls.Add(edCard, 0, 2);
 
@@ -950,6 +942,10 @@ public sealed class MainForm : Form
         int mouseH = _mouseChipNote.GetPreferredSize(new Size(_mouseChipRow.Width, 0)).Height + _mouseChipNote.Margin.Vertical + rows * (ms.Height + 8);
         var ks = KbChipSize;
         int gRowW = Math.Max(1, _gChips[0].Parent?.Width ?? 1);
+        // pet G pločica u jednom redu kad god stanu bar 80 px široke
+        int kw = Math.Clamp((gRowW - 4 * 8 - 2) / 5, LogicalToDeviceUnits(80), ks.Width);
+        ks = new Size(kw, ks.Height);
+        foreach (var ch in _gChips) if (ch.Width != kw) ch.Width = kw;
         int kbRows = Math.Max(1, (int)Math.Ceiling(5 / (double)Math.Max(1, (gRowW + 8) / (ks.Width + 8))));
         int kbH = _kbBankRow.GetPreferredSize(Size.Empty).Height + _kbBankRow.Margin.Vertical + kbRows * (ks.Height + 8);
         int h = Math.Max(mouseH, kbH) + LogicalToDeviceUnits(CardChrome) + 6;
@@ -2243,8 +2239,8 @@ public sealed class MainForm : Form
             var a = MouseAct(role);
             bool own = MouseRunsOwnMacro(role);
             ch.Note = own ? L.T("aktivno")
-                : a is { Kind: MouseActionKind.Svitac, Code: >= 1 and <= 5 } ? L.F("→ G{0} tipkovnice", a.Code)
-                : L.T("nije dodijeljeno");
+                : a is { Kind: MouseActionKind.Svitac, Code: >= 1 and <= 5 } ? "→ G" + a.Code
+                : L.T("neaktivno");
             ch.Warn = !own && !empty;
             ch.Selected = _mouseSel && _selRole == role;
         }

@@ -749,10 +749,9 @@
  "Tipka {0} sada pokreće makro G{1} tipkovnice. Da pokreće ovaj makro, dodijeli joj radnju „SVITAC: makro ove tipke“.": "Il tasto {0} ora avvia la macro G{1} della tastiera. Per avviare questa macro, assegnagli l’azione «SVITAC: macro di questo tasto».",
  "Tipka {0} još ne pokreće ovaj makro: na stranici Miš dodijeli joj radnju „SVITAC: makro ove tipke“ i klikni Primijeni.": "Il tasto {0} non avvia ancora questa macro: nella pagina Mouse assegnagli l’azione «SVITAC: macro di questo tasto» e fai clic su Applica.",
  "aktivno": "attiva",
- "→ G{0} tipkovnice": "→ G{0} della tastiera",
- "nije dodijeljeno": "non assegnato",
  "Obrisati makro tipke miša {0}?": "Eliminare la macro del tasto del mouse {0}?",
  "SVITAC: makro ove tipke (stranica Makroi)": "SVITAC: macro di questo tasto (pagina Macro)",
  "Tipki {0} dodijeljen je makro. Klikni Primijeni da se upiše u miš.": "Il tasto {0} ora ha la sua macro. Fai clic su Applica per scriverla nel mouse.",
- "G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša.": "G1–G5 della tastiera in tre banchi (M1, M2, M3) e una macro propria per ogni tasto del mouse."
+ "G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša.": "G1–G5 della tastiera in tre banchi (M1, M2, M3) e una macro propria per ogni tasto del mouse.",
+ "neaktivno": "inattiva"
 }
