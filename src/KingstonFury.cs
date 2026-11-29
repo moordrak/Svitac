@@ -88,13 +88,14 @@ public sealed class KingstonFury : IDisposable
                         if (tries > 1)
                         {
                             _unconfirmed.Add(a);
-                            Log.Write($"RAM: 0x{a:X2} se javlja, ali potpis „FURY“ nije potvrđen ni nakon {tries} pokušaja – u nju se ništa ne upisuje.");
+                            Log.Write($"RAM: 0x{a:X2} se javlja, ali potpis „FURY“ nije potvrđen ni nakon {tries} pokušaja – uspoređujem ostale registre s potvrđenim modulom.");
                         }
                         continue;
                     }
                     _addrs.Add(a);
                     Log.Write($"RAM: Kingston Fury na 0x{a:X2}, model 0x{model:X2}" + (tries > 1 ? $" (iz {tries}. pokušaja)" : ""));
                 }
+                if (_addrs.Count > 0) AcceptDamagedSignatures(baseAddr);
                 if (_addrs.Count > 0)
                 {
                     _ledsPerStick = baseAddr == BaseDdr5 ? 12 : 10;
@@ -130,6 +131,53 @@ public sealed class KingstonFury : IDisposable
         }
         ThreadPool.QueueUserWorkItem(_ => Changed?.Invoke());
         return true;
+    }
+
+    /// <summary>
+    /// Modul kojemu je dio potpisa „FURY“ oštećen (npr. „·U·Y“), a sve ostalo je isto kao kod potvrđenog modula u istom
+    /// kompletu, prihvaća se kao Fury. Uspoređuju se registri 0x05–0x06 (inačica, model) i 0x10–0x1F (tvornički podaci
+    /// čipa), sve samo čitanjem; potpis se ne popravlja. Bez potvrđenog modula u kompletu ništa se ne prihvaća.
+    /// </summary>
+    private void AcceptDamagedSignatures(byte baseAddr)
+    {
+        var candidates = _unconfirmed.Where(x => x >= baseAddr && x < baseAddr + 8).ToList();
+        if (candidates.Count == 0) return;
+        int[] reference = Fingerprint(_addrs[0]);
+        if (reference == null) { Log.Write($"RAM: otisak potvrđenog modula 0x{_addrs[0]:X2} nije pročitan – oštećene potpise ne provjeravam."); return; }
+        foreach (byte a in candidates)
+        {
+            int[] fp = Fingerprint(a);
+            if (fp == null) continue;
+            string sig = new string(fp.Take(4).Select(v => v is >= 0x20 and < 0x7F ? (char)v : '·').ToArray());
+            int sigHits = "FURY".Where((c, i) => fp[i] == c).Count();
+            bool sameRest = fp.Skip(4).SequenceEqual(reference.Skip(4));
+            if (sigHits >= 2 && sameRest)
+            {
+                _addrs.Add(a);
+                _unconfirmed.Remove(a);
+                Log.Write($"RAM: Kingston Fury na 0x{a:X2} prihvaćen unatoč oštećenom potpisu „{sig}“ (ostali registri jednaki kao na 0x{_addrs[0]:X2}).");
+            }
+            else Log.Write($"RAM: 0x{a:X2} potpis „{sig}“, podudarnost s 0x{_addrs[0]:X2}: {(sameRest ? "da" : "ne")} – ne preuzimam ga.");
+        }
+        _addrs.Sort();
+    }
+
+    /// <summary>Registri 1–4 (potpis), 5–6 i 0x10–0x1F unutar transakcije, ili null ako se neki ne može pročitati.</summary>
+    private int[] Fingerprint(byte a)
+    {
+        var regs = Enumerable.Range(1, 6).Concat(Enumerable.Range(0x10, 16)).Select(r => (byte)r).ToArray();
+        if (!_bus.WriteByteData(a, RegApply, Begin)) return null;
+        Thread.Sleep(4 * Delay);
+        try
+        {
+            var vals = regs.Select(r => ReadReg(a, r)).ToArray();
+            return vals.Any(v => v < 0) ? null : vals;
+        }
+        finally
+        {
+            _bus.WriteByteData(a, RegApply, End);
+            Thread.Sleep(4 * Delay);
+        }
     }
 
     private static string Hex(int v) => v < 0 ? "?" : $"0x{v:X2}";
