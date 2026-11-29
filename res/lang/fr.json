@@ -737,5 +737,12 @@
  "statična boja": "couleur fixe",
  "izmjena boja teme": "alterner les couleurs du thème",
  "ugrađeni efekt lampe": "effet intégré de la lampe",
- "svaka boja (s)": "chaque couleur (s)"
+ "svaka boja (s)": "chaque couleur (s)",
+ "Sakrij ventilatore koji se ne okreću (0 o/min)": "Masquer les ventilateurs qui ne tournent pas (0 tr/min)",
+ "Prikaži skrivene": "Afficher les masqués",
+ "Prikaži skrivene ({0})": "Afficher les masqués ({0})",
+ "Ponovno sakrij": "Masquer à nouveau",
+ "Svi ventilatori su skriveni. Klikni „Prikaži skrivene“ za njihov prikaz.": "Tous les ventilateurs sont masqués. Clique sur « Afficher les masqués » pour les voir.",
+ "Sakrij na popisu": "Masquer dans la liste",
+ "skriven": "masqué"
 }

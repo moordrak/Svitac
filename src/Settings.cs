@@ -278,6 +278,8 @@ public sealed class AppSettings
     public Dictionary<string, FanChannelInfo> FanChannels = new();
     /// <summary>Kad CPU dosegne ovu temperaturu (ili GPU 5 °C više), svi ventilatori pod upravljanjem idu na 100 %.</summary>
     public int FanCriticalTemp = 90;
+    /// <summary>Na stranici Ventilatori sakrij kanale koji se od pokretanja nisu okrenuli (0 o/min ili bez očitanja).</summary>
+    public bool FansHideIdle;
 }
 
 public enum FanMode { Bios, Fixed, Curve }
@@ -303,6 +305,8 @@ public sealed class FanChannelInfo
 {
     public string Name = "";
     public bool Pump;
+    /// <summary>Ručno sakriven na stranici Ventilatori (samo prikaz; upravljanje kanalom se ne mijenja).</summary>
+    public bool Hidden;
 }
 
 /// <summary>Profil ventilatora: "bios", "quiet", "normal" ili "full". Kanali koji nisu navedeni uzimaju zadanu postavku profila.</summary>
