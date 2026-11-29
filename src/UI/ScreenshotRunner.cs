@@ -174,6 +174,21 @@ internal sealed class ScreenshotRunner : ApplicationContext
             }
         };
 
+        // makro tipke miša (G4) da se na snimci vidi i pločica miša
+        main.Macros[Profile.MouseMacroKey("G4")] = new Macro
+        {
+            Name = "Snimka zaslona",
+            Steps =
+            {
+                new MacroStep { Type = StepType.KeyDown, Vk = 0x5B },
+                new MacroStep { Type = StepType.KeyDown, Vk = 0xA0 },
+                new MacroStep { Type = StepType.KeyPress, Vk = 'S' },
+                new MacroStep { Type = StepType.KeyUp, Vk = 0xA0 },
+                new MacroStep { Type = StepType.KeyUp, Vk = 0x5B }
+            }
+        };
+        s.MouseSetup.Buttons["G4"] = new MouseButtonAction { Kind = MouseActionKind.Svitac, Code = AppController.ActMouseMacro };
+
         var cs2 = SettingsStore.CreateDefaultProfile();
         cs2.Name = "CS2";
         cs2.Apps.Add("cs2.exe");

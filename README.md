@@ -33,7 +33,7 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 
 ### Miš (G502 X PLUS)
 - **DPI razine** (do 5, 100–25 600), zadana razina i **DPI shift** (snajper).
-- **Radnje tipki:** tipke miša, DPI, profili, tipke i kombinacije s tipkovnice, medijske tipke, onemogućeno ili SVITAC radnje (makro G1–G5, sljedeći efekt, sljedeća banka).
+- **Radnje tipki:** tipke miša, DPI, profili, tipke i kombinacije s tipkovnice, medijske tipke, onemogućeno ili SVITAC radnje (makro G1–G5, vlastiti makro tipke, sljedeći efekt, sljedeća banka).
 - **Brzina izvještavanja** (125–1000 Hz), **pet ugrađenih profila** i stanje baterije.
 - Sve se upisuje u **memoriju miša**, pa radi i bez programa.
 
@@ -66,6 +66,8 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 
 ### Makroi
 - **G1–G5 u tri banke (M1/M2/M3):** 15 makroa po profilu.
+- **Makroi tipki miša:** svaka tipka miša G502 X PLUS (osim lijeve i desne) ima svoj makro, neovisno o banci. Tipka ga pokreće kad joj na stranici *Miš* dodijeliš radnju *SVITAC: makro ove tipke*.
+- **Stranica po uređajima:** pločica *Tipkovnica* (banke i G1–G5), pločica *Miš* (tipke miša), traka za snimanje i ispod nje veliki prozor sa sadržajem odabranog makroa.
 - **Koraci:** tipka ili kombinacija, spusti/otpusti, kašnjenje, upiši tekst (i č/ć/š/đ/ž), pokreni program, **HTTP poziv** (npr. Home Assistant webhook) i **unos vrijednosti**.
 - **Varijable:** `{naziv}`, `{naziv:url}`, `{datum}`, `{vrijeme}`, `{clipboard}`, `{status}`, `{odgovor}`.
 - **Načini:** jednom, ponavljaj dok je tipka držana, uključi/isključi.

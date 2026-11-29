@@ -1,5 +1,9 @@
 # Popis promjena
 
+## v2.7.0
+- **Preuređena stranica Makroi:** podijeljena je na pločice po uređaju. Gore su pločica *Tipkovnica · G815* (banka M1–M3 i G1–G5) i pločica *Miš · G502 X PLUS* (tipke miša), ispod je traka za snimanje (*Snimi*, *Snimaj kašnjenja*, *Testiraj*), a ispod nje veliki prozor *Sadržaj makroa* s nazivom, načinom i koracima odabranog makroa. Koraci su veći i numerirani, a gumbi za korake su u traci iznad popisa.
+- **Makroi tipki miša:** svaka tipka miša (osim lijeve i desne) ima svoj makro, neovisno o banci, i uređuje se istim alatima kao G tipke (snimanje, tekst, HTTP, program…). Na stranici *Miš* tipki se dodjeljuje nova radnja *SVITAC: makro ove tipke* (ili gumbom *Dodijeli tipki na stranici Miš* s pločice), pa nakon *Primijeni* miš šalje F13–F24, a SVITAC izvodi makro. Pločica pokazuje je li tipka *aktivna*, *neaktivna* ili pokreće neki G makro tipkovnice (→ G1…).
+
 ## v2.6.0
 - **Skrivanje ventilatora koji se ne koriste:** na stranici *Ventilatori* nova je opcija *Sakrij ventilatore koji se ne okreću (0 o/min)*. Skriva kanale koji se od pokretanja SVITCA nisu nijednom okrenuli (prazni priključci, kanali bez očitanja). Kanal označen kao pumpa i kanal koji se upravo testira nikad se ne skrivaju sami.
 - **Ručno skrivanje:** u uređivaču odabranog ventilatora kvačica *Sakrij na popisu* skriva taj kanal bez obzira na okretaje. Gumb *Prikaži skrivene (N)* privremeno prikaže sve skrivene kanale (s isprekidanim rubom i oznakom *skriven*), pa se mogu urediti ili vratiti, a *Ponovno sakrij* ih opet skrije.
