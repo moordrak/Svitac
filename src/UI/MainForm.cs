@@ -1118,8 +1118,10 @@ public sealed class MainForm : Form
         var row = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, BackColor = Theme.Ground };
         CardLayout.Attach(row);
 
+        // Aurora ima cijelu širinu prozora (izbornik je gore), pa popisi mogu biti širi
+        bool wide = Theme.Kind == ThemeKind.Aurora;
         var left = Ui.Flow(FlowDirection.TopDown);
-        _profList = new ListBox { Size = new Size(440, 300), IntegralHeight = false, Margin = new Padding(3, 3, 3, 8) };
+        _profList = new ListBox { Size = new Size(wide ? 500 : 440, 300), IntegralHeight = false, Margin = new Padding(3, 3, 3, 8) };
         _profList.SelectedIndexChanged += (_, _) => RefreshApps();
         var profHost = HudScrollHost.Wrap(_profList);
         left.Controls.Add(profHost);
@@ -1141,10 +1143,10 @@ public sealed class MainForm : Form
         _autoSwitch = new CheckBox { Text = L.T("Automatski mijenjaj profil prema aktivnoj aplikaciji"), AutoSize = true };
         _autoSwitch.CheckedChanged += (_, _) => { if (_loading) return; _c.Settings.AutoSwitch = _autoSwitch.Checked; _c.SaveSoon(); };
         right.Controls.Add(_autoSwitch);
-        _effLabel = new Label { AutoSize = true, MaximumSize = new Size(520, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 10) };
+        _effLabel = new Label { AutoSize = true, MaximumSize = new Size(wide ? 640 : 520, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 10) };
         right.Controls.Add(_effLabel);
         right.Controls.Add(Ui.Lbl(L.T("Aplikacije koje uključuju odabrani profil:")));
-        _appList = new ListBox { Size = new Size(520, 200), IntegralHeight = false, Margin = new Padding(3, 3, 3, 8) };
+        _appList = new ListBox { Size = new Size(wide ? 640 : 520, 200), IntegralHeight = false, Margin = new Padding(3, 3, 3, 8) };
         var appHost = HudScrollHost.Wrap(_appList);
         right.Controls.Add(appHost);
         var ab = Ui.Flow();
@@ -1172,7 +1174,7 @@ public sealed class MainForm : Form
             }
         };
 
-        page.Controls.Add(row);
+        page.Controls.Add(HudScrollHost.Wrap(row));
         return page;
     }
 

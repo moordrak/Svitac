@@ -371,6 +371,13 @@ internal static class Theme
                 l.BackColor = Input;
                 l.ForeColor = Text;
                 l.BorderStyle = BorderStyle.None;
+                if (l.DrawMode == DrawMode.Normal)
+                {
+                    // odabrana stavka u boji teme (umjesto plave sistemske)
+                    l.DrawMode = DrawMode.OwnerDrawFixed;
+                    l.ItemHeight = TextRenderer.MeasureText("Ag", l.Font).Height + 8;
+                    l.DrawItem += DrawListItem;
+                }
                 return;
             case ComboBox cb:
                 cb.BackColor = Input;
@@ -420,6 +427,19 @@ internal static class Theme
                 c.ForeColor = Text;
                 return;
         }
+    }
+
+    private static void DrawListItem(object sender, DrawItemEventArgs e)
+    {
+        if (sender is not ListBox l) return;
+        var g = e.Graphics;
+        var r = e.Bounds;
+        bool sel = e.Index >= 0 && (e.State & DrawItemState.Selected) != 0;
+        using (var bg = new SolidBrush(sel ? AccentBg : Input)) g.FillRectangle(bg, r);
+        if (sel) using (var bar = new SolidBrush(Accent)) g.FillRectangle(bar, r.X, r.Y, 3, r.Height);
+        if (e.Index < 0 || e.Index >= l.Items.Count) return;
+        TextRenderer.DrawText(g, l.GetItemText(l.Items[e.Index]), l.Font, new Rectangle(r.X + 10, r.Y, r.Width - 12, r.Height),
+            sel ? Text : TextSoft, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 
     public static void StyleFlat(Button b, Color back, Color border)
