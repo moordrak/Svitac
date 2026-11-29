@@ -57,8 +57,16 @@ public sealed class MainForm : Form
     private CheckBox _rainbowChk;
 
     // makroi
-    private readonly RadioButton[] _bankRb = new RadioButton[3];
-    private ListBox _gList, _steps;
+    private SegmentBar _bankSeg;
+    private readonly MacroChip[] _gChips = new MacroChip[5];
+    private FlowLayoutPanel _mouseChipRow;
+    private readonly List<MacroChip> _mouseChips = new();
+    private Label _mouseChipNote, _editorTitle, _editorNote;
+    private Button _assignBtn;
+    private bool _mouseSel;          // uređuje se makro tipke miša (inače G tipka tipkovnice)
+    private int _selG = 1;
+    private string _selRole = "G4";
+    private ListBox _steps;
     private TextBox _macroName, _recSink;
     private ComboBox _modeCombo;
     private Button _recBtn;
@@ -415,7 +423,7 @@ public sealed class MainForm : Form
         AddPage(nav, "WLED", "\uE701", L.T("LED trake s WLED kontrolerom na mreži: otkrivanje, efekti SVITCA ili vlastiti efekti."), _wledPage);
         _haPage = new HaPage(_c);
         AddPage(nav, L.T("Lampe"), "\uE82F", L.T("Lampe iz Home Assistanta u bojama teme SVITCA."), _haPage);
-        AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 u tri banke. Banku na tipkovnici biraš tipkama M1, M2 i M3."), BuildMacroTab());
+        AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());
 
@@ -732,60 +740,133 @@ public sealed class MainForm : Form
         split.ResumeLayout();
     }
 
+    private Size KbChipSize => new(LogicalToDeviceUnits(112), LogicalToDeviceUnits(80));
+    private Size MouseChipSize => new(LogicalToDeviceUnits(92), LogicalToDeviceUnits(80));
+    private const int CardChrome = 46 + 14;   // naslov i donji rub kartice (Card.Padding)
+
+    private TableLayoutPanel _macroRoot;
+    private FlowLayoutPanel _kbBankRow;
+    private readonly ToolTip _chipTip = new();
+
     private Control BuildMacroTab()
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
-        // lijevi stupac (G1–G5) dovoljno širok i na većem DPI-ju; desni stupac (gumbi) širok koliko gumbi traže
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, LogicalToDeviceUnits(360)));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _macroRoot = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0) };
+        _macroRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(220)));   // pločice uređaja (visina se računa u FitMacroTop)
+        _macroRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(104)));   // snimanje
+        _macroRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100));                          // sadržaj makroa
+        _macroRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        // lijevo: banka + G tipke
-        var left = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1 };
-        left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        var banks = Ui.Flow();
-        banks.Controls.Add(Ui.Lbl(L.T("Banka:"), true));
-        for (int i = 0; i < 3; i++)
+        // ---- gornji red: pločica za svaki uređaj
+        var devices = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
+        devices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 47));
+        devices.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 53));
+
+        // tipkovnica: banka M1–M3 i G1–G5
+        var kbCard = new Card(L.T("Tipkovnica") + " · G815") { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 6, 6) };
+        var kbBody = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Theme.Surface, Margin = new Padding(0) };
+        kbBody.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        kbBody.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _kbBankRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Dock = DockStyle.Fill, BackColor = Theme.Surface, Margin = new Padding(0, 0, 0, 6) };
+        _kbBankRow.Controls.Add(new Label { Text = L.T("Banka:"), AutoSize = true, ForeColor = Theme.TextSoft, Margin = new Padding(0, 8, 8, 0) });
+        _bankSeg = new SegmentBar(new[] { "M1", "M2", "M3" }, new[] { L.T("Banka M1"), L.T("Banka M2"), L.T("Banka M3") })
         {
-            int bank = i + 1;
-            _bankRb[i] = new RadioButton { Text = "M" + bank, AutoSize = true, Margin = new Padding(6, 6, 6, 3) };
-            _bankRb[i].CheckedChanged += (s, _) =>
-            {
-                if (!((RadioButton)s).Checked) return;
-                _editBank = bank;
-                RefreshGList();
-            };
-            banks.Controls.Add(_bankRb[i]);
+            Size = new Size(LogicalToDeviceUnits(180), LogicalToDeviceUnits(30)), Margin = new Padding(0, 2, 12, 0)
+        };
+        _bankSeg.SelectedIndexChanged += (_, _) =>
+        {
+            if (_bankSeg.SelectedIndex < 0) return;
+            _editBank = _bankSeg.SelectedIndex + 1;
+            if (!_loading) _mouseSel = false;
+            RefreshGList();
+        };
+        _kbBankRow.Controls.Add(_bankSeg);
+        _kbBankRow.Controls.Add(new Label
+        {
+            AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(0, 8, 0, 0),
+            Text = L.T("Na tipkovnici bankom upravljaju M1/M2/M3.")
+        });
+        kbBody.Controls.Add(_kbBankRow, 0, 0);
+        var gRow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0) };
+        for (int i = 0; i < 5; i++)
+        {
+            int g = i + 1;
+            var ch = new MacroChip("G" + g) { Size = KbChipSize };
+            ch.Click += (_, _) => SelectGMacro(g);
+            _chipTip.SetToolTip(ch, L.F("Tipka G{0} na tipkovnici", g));
+            _gChips[i] = ch;
+            gRow.Controls.Add(ch);
         }
-        left.Controls.Add(banks, 0, 0);
-        left.Controls.Add(Ui.Lbl(L.T("Tipke (banka se na tipkovnici bira s M1/M2/M3):")), 0, 1);
-        _gList = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, Font = Theme.UiFont(10.5f), DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 46 };
-        _gList.DrawItem += DrawGItem;
-        _gList.SelectedIndexChanged += (_, _) => LoadMacro();
-        left.Controls.Add(HudScrollHost.Wrap(_gList), 0, 2);
-        left.Controls.Add(new Label
+        kbBody.Controls.Add(gRow, 0, 1);
+        kbCard.Controls.Add(kbBody);
+        devices.Controls.Add(kbCard, 0, 0);
+
+        // miš: tipke koje mogu imati vlastiti makro
+        var msCard = new Card(L.T("Miš") + " · G502 X PLUS") { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(6, 0, 0, 6) };
+        var msBody = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Theme.Surface, Margin = new Padding(0) };
+        msBody.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        msBody.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _mouseChipNote = new Label
         {
-            AutoSize = false, Dock = DockStyle.Fill, Height = 90, ForeColor = SystemColors.GrayText,
-            Text = L.T("Snimanje s tipkovnice: pritisni MR, utipkaj slijed, pa pritisni G tipku na koju ga želiš spremiti. Ponovni MR odustaje.")
-        }, 0, 3);
-        table.Controls.Add(left, 0, 0);
+            AutoSize = true, Dock = DockStyle.Fill, ForeColor = Theme.Muted, Margin = new Padding(0, 4, 0, 10),
+            Text = L.T("Svaka tipka miša ima svoj makro, neovisno o banci. Radi dok je SVITAC pokrenut.")
+        };
+        msBody.Controls.Add(_mouseChipNote, 0, 0);
+        _mouseChipRow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0) };
+        msBody.Controls.Add(_mouseChipRow, 0, 1);
+        msCard.Controls.Add(msBody);
+        devices.Controls.Add(msCard, 1, 0);
+        devices.SizeChanged += (_, _) => FitMacroTop();
+        _macroRoot.Controls.Add(devices, 0, 0);
 
-        // sredina: uređivanje makroa
-        var mid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 5, Padding = new Padding(8, 0, 8, 0) };
-        mid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        mid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        mid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        mid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        mid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        mid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        mid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        // ---- snimanje i test
+        var recCard = new Card(L.T("Snimanje")) { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 6) };
+        var recRow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = Theme.Surface, Margin = new Padding(0) };
+        _recBtn = Ui.Btn(L.T("● Snimi"), (_, _) => ToggleUiRecording(), 210);
+        _recBtn.Margin = new Padding(0, 0, 10, 0);
+        recRow.Controls.Add(_recBtn);
+        _recDelays = new CheckBox { Text = L.T("Snimaj kašnjenja"), AutoSize = true, Margin = new Padding(6, 5, 16, 0) };
+        _recDelays.CheckedChanged += (_, _) => { if (_loading) return; _c.Settings.RecordDelays = _recDelays.Checked; _c.SaveSoon(); };
+        recRow.Controls.Add(_recDelays);
+        var testBtn = Primary(Ui.Btn(L.T("▶ Testiraj (za 3 s)"), async (_, _) => await TestMacro(), 210));
+        testBtn.Margin = new Padding(0, 0, 16, 0);
+        recRow.Controls.Add(testBtn);
+        foreach (var b in new[] { _recBtn, testBtn })
+        {
+            b.AutoSize = true;
+            b.AutoSizeMode = AutoSizeMode.GrowOnly;
+            b.MinimumSize = new Size(LogicalToDeviceUnits(210), 0);
+        }
+        _recInfo = new Label { AutoSize = true, ForeColor = Color.FromArgb(255, 138, 155), Margin = new Padding(0, 6, 0, 0) };
+        recRow.Controls.Add(_recInfo);
+        recRow.Controls.Add(new Label
+        {
+            Name = "recHint", AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(0, 6, 0, 0),
+            Text = L.T("Na tipkovnici: MR, utipkaj slijed, pa G tipka za spremanje. Ponovni MR odustaje.")
+        });
+        recCard.Controls.Add(recRow);
+        _macroRoot.Controls.Add(recCard, 0, 1);
 
-        mid.Controls.Add(Ui.Lbl(L.T("Naziv:")), 0, 0);
-        _macroName = new TextBox { Dock = DockStyle.Fill };
+        // ---- sadržaj makroa: veliki prozor ispod banki i snimanja
+        var edCard = new Card(L.T("Sadržaj makroa")) { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(0) };
+        var ed = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 4, BackColor = Theme.Surface, Margin = new Padding(0) };
+        ed.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        ed.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        ed.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        ed.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        ed.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        ed.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var head = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 5, RowCount = 1, BackColor = Theme.Surface, Margin = new Padding(0, 0, 0, 6) };
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        _editorTitle = new Label { AutoSize = true, Font = Theme.Heading(12f), ForeColor = Theme.Accent, Margin = new Padding(0, 4, 18, 0) };
+        head.Controls.Add(_editorTitle, 0, 0);
+        head.Controls.Add(Ui.Lbl(L.T("Naziv:")), 1, 0);
+        _macroName = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(3, 4, 12, 3) };
         _macroName.TextChanged += (_, _) =>
         {
             if (_loading || CurrentG == 0) return;
@@ -793,10 +874,9 @@ public sealed class MainForm : Form
             _c.SaveSoon();
             RefreshGListLabels();
         };
-        mid.Controls.Add(_macroName, 1, 0);
-
-        mid.Controls.Add(Ui.Lbl(L.T("Način:")), 0, 1);
-        _modeCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280 };
+        head.Controls.Add(_macroName, 2, 0);
+        head.Controls.Add(Ui.Lbl(L.T("Način:")), 3, 0);
+        _modeCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(280), Margin = new Padding(3, 4, 0, 3) };
         _modeCombo.Items.AddRange(new object[] { L.T("Jednom po pritisku"), L.T("Ponavljaj dok je tipka držana"), L.T("Uključi / isključi ponavljanje") });
         _modeCombo.SelectedIndexChanged += (_, _) =>
         {
@@ -804,30 +884,29 @@ public sealed class MainForm : Form
             Cur(true).Mode = (PlayMode)_modeCombo.SelectedIndex;
             _c.SaveSoon();
         };
-        mid.Controls.Add(_modeCombo, 1, 1);
+        head.Controls.Add(_modeCombo, 4, 0);
+        ed.Controls.Add(head, 0, 0);
+        ed.SetColumnSpan(head, 2);
 
-        _steps = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, Font = Theme.Mono(9.5f), SelectionMode = SelectionMode.MultiExtended, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 32 };
+        // napomena za tipku miša koja još ne pokreće svoj makro
+        var noteRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0, 0, 0, 6), Visible = false };
+        _editorNote = new Label { AutoSize = true, ForeColor = Theme.Warn, Margin = new Padding(0, 7, 12, 0) };
+        noteRow.Controls.Add(_editorNote);
+        _assignBtn = Ui.Btn(L.T("Dodijeli tipki na stranici Miš"), (_, _) => AssignMouseMacro());
+        noteRow.Controls.Add(_assignBtn);
+        ed.Controls.Add(noteRow, 0, 1);
+        ed.SetColumnSpan(noteRow, 2);
+
+        _steps = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, Font = Theme.Mono(10.5f), SelectionMode = SelectionMode.MultiExtended, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = LogicalToDeviceUnits(36) };
         _steps.DrawItem += DrawStepItem;
         _steps.DoubleClick += (_, _) => EditStep();
-        var stepsHost = HudScrollHost.Wrap(_steps);
-        mid.Controls.Add(stepsHost, 0, 2);
-        mid.SetColumnSpan(stepsHost, 2);
+        ed.Controls.Add(HudScrollHost.Wrap(_steps), 0, 2);
 
-        _recInfo = new Label { AutoSize = true, ForeColor = Color.Firebrick, Margin = new Padding(3, 6, 3, 3) };
-        mid.Controls.Add(_recInfo, 0, 3);
-        mid.SetColumnSpan(_recInfo, 2);
-        _recSink = new TextBox { ReadOnly = true, Dock = DockStyle.Fill, Text = L.T("(ovdje je fokus tijekom snimanja)"), TabStop = false };
-        mid.Controls.Add(_recSink, 0, 4);
-        mid.SetColumnSpan(_recSink, 2);
-        table.Controls.Add(mid, 1, 0);
+        _recSink = new TextBox { ReadOnly = true, Dock = DockStyle.Fill, Text = L.T("(ovdje je fokus tijekom snimanja)"), TabStop = false, Margin = new Padding(3, 6, 3, 0) };
+        ed.Controls.Add(_recSink, 0, 3);
 
-        // desno: akcije
+        // desno: koraci
         var right = Ui.Flow(FlowDirection.TopDown);
-        _recBtn = Ui.Btn(L.T("● Snimi"), (_, _) => ToggleUiRecording(), 210);
-        right.Controls.Add(_recBtn);
-        _recDelays = new CheckBox { Text = L.T("Snimaj kašnjenja"), AutoSize = true, Margin = new Padding(6, 2, 3, 10) };
-        _recDelays.CheckedChanged += (_, _) => { if (_loading) return; _c.Settings.RecordDelays = _recDelays.Checked; _c.SaveSoon(); };
-        right.Controls.Add(_recDelays);
         right.Controls.Add(Ui.Btn(L.T("+ Tipka / kombinacija…"), (_, _) => AddKeyStep(), 210));
         right.Controls.Add(Ui.Btn(L.T("+ Kašnjenje…"), (_, _) => AddDelayStep(), 210));
         right.Controls.Add(Ui.Btn(L.T("+ Upiši tekst…"), (_, _) => AddTextStep(), 210));
@@ -840,9 +919,7 @@ public sealed class MainForm : Form
         right.Controls.Add(Ui.Btn(L.T("Dolje"), (_, _) => MoveStep(1), 210));
         right.Controls.Add(Ui.Btn(L.T("Ukloni odabrane korake"), (_, _) => RemoveSteps(), 210));
         right.Controls.Add(Ui.Btn(L.T("Očisti makro"), (_, _) => ClearMacro(), 210));
-        right.Controls.Add(new Label { Height = 10 });
-        right.Controls.Add(Primary(Ui.Btn(L.T("▶ Testiraj (za 3 s)"), async (_, _) => await TestMacro(), 210)));
-        right.Margin = new Padding(0, 0, 4, 0);
+        right.Margin = new Padding(10, 0, 0, 0);
         foreach (var b in right.Controls.OfType<Button>())
         {
             // gumb raste s tekstom (prijevodi, DPI) umjesto da se tekst odreže; svi su na kraju iste širine
@@ -851,10 +928,32 @@ public sealed class MainForm : Form
             b.MinimumSize = new Size(LogicalToDeviceUnits(230), 0);
         }
         right.Layout += (_, _) => EqualizeButtons(right);
-        table.Controls.Add(right, 2, 0);
+        ed.Controls.Add(right, 1, 2);
+        ed.SetRowSpan(right, 2);
+        edCard.Controls.Add(ed);
+        _macroRoot.Controls.Add(edCard, 0, 2);
 
-        page.Controls.Add(table);
+        page.Controls.Add(_macroRoot);
+        // na povratku na stranicu osvježi tipke miša (možda su na stranici Miš upravo upisane nove radnje)
+        page.VisibleChanged += (_, _) => { if (page.Visible) RefreshGList(keepSelection: true); };
         return page;
+    }
+
+    /// <summary>Visina gornjeg reda prema broju redaka pločica miša (ovisi o širini prozora i DPI-ju).</summary>
+    private void FitMacroTop()
+    {
+        if (_macroRoot == null || _mouseChipRow.Width <= 0) return;
+        var ms = MouseChipSize;
+        int step = ms.Width + 8;
+        int perRow = Math.Max(1, (_mouseChipRow.Width + 8) / step);
+        int rows = Math.Max(1, (int)Math.Ceiling(Math.Max(1, _mouseChips.Count) / (double)perRow));
+        int mouseH = _mouseChipNote.GetPreferredSize(new Size(_mouseChipRow.Width, 0)).Height + _mouseChipNote.Margin.Vertical + rows * (ms.Height + 8);
+        var ks = KbChipSize;
+        int gRowW = Math.Max(1, _gChips[0].Parent?.Width ?? 1);
+        int kbRows = Math.Max(1, (int)Math.Ceiling(5 / (double)Math.Max(1, (gRowW + 8) / (ks.Width + 8))));
+        int kbH = _kbBankRow.GetPreferredSize(Size.Empty).Height + _kbBankRow.Margin.Vertical + kbRows * (ks.Height + 8);
+        int h = Math.Max(mouseH, kbH) + LogicalToDeviceUnits(CardChrome) + 6;
+        if (Math.Abs(_macroRoot.RowStyles[0].Height - h) > 1) _macroRoot.RowStyles[0].Height = h;
     }
 
     private Control BuildProfilesTab()
@@ -1349,7 +1448,7 @@ public sealed class MainForm : Form
             LoadEffectParams();
 
             _recDelays.Checked = _c.Settings.RecordDelays;
-            _bankRb[_editBank - 1].Checked = true;
+            _bankSeg.SelectedIndex = _editBank - 1;
 
             _autoSwitch.Checked = _c.Settings.AutoSwitch;
             _profList.Items.Clear();
@@ -1986,30 +2085,86 @@ public sealed class MainForm : Form
 
     // ================================================================= makroi
 
-    private int CurrentG => _gList.SelectedIndex >= 0 ? _gList.SelectedIndex + 1 : 0;
+    // 0 bi značilo da ništa nije odabrano; uvijek je odabrana G tipka ili tipka miša
+    private int CurrentG => _mouseSel ? -1 : _selG;
 
     private Macro Cur(bool create) =>
-        CurrentG == 0 ? null : create ? _c.GetOrCreateMacro(P, _editBank, CurrentG) : _c.GetMacro(P, _editBank, CurrentG);
+        _mouseSel
+            ? create ? _c.GetOrCreateMouseMacro(P, _selRole) : _c.GetMouseMacro(P, _selRole)
+            : create ? _c.GetOrCreateMacro(P, _editBank, _selG) : _c.GetMacro(P, _editBank, _selG);
+
+    private static string MacroDesc(Macro m) =>
+        m == null || m.Steps.Count == 0
+            ? L.T("(prazno)")
+            : L.F("{0}  ·  {1} kor.", string.IsNullOrWhiteSpace(m.Name) ? L.T("bez naziva") : m.Name, m.Steps.Count);
+
+    private MouseButtonAction MouseAct(string role)
+    {
+        MouseButtonAction a = null;
+        _c.Settings.MouseSetup?.Buttons?.TryGetValue(role, out a);
+        return a;
+    }
+
+    /// <summary>Tipka miša je u mišu upisana s radnjom „makro ove tipke“.</summary>
+    private bool MouseRunsOwnMacro(string role) =>
+        MouseAct(role) is { Kind: MouseActionKind.Svitac, Code: AppController.ActMouseMacro };
+
+    private void SelectGMacro(int g)
+    {
+        _mouseSel = false;
+        _selG = g;
+        RefreshGListLabels();
+        LoadMacro();
+    }
+
+    private void SelectMouseMacro(string role)
+    {
+        _mouseSel = true;
+        _selRole = role;
+        RefreshGListLabels();
+        LoadMacro();
+    }
+
+    private void AssignMouseMacro()
+    {
+        if (!_mouseSel || _mousePage == null) return;
+        _mousePage.AssignMacro(_selRole);
+        int i = _pages.FindIndex(p => ReferenceEquals(p.Page, _mousePage));
+        if (i >= 0) ShowPage(i);
+    }
 
     private void RefreshGList(bool keepSelection = false)
     {
-        int sel = keepSelection ? _gList.SelectedIndex : Math.Max(0, _gList.SelectedIndex);
-        bool wasLoading = _loading;
-        _loading = true;
-        _gList.BeginUpdate();
-        _gList.Items.Clear();
-        for (int g = 1; g <= 5; g++)
-        {
-            var m = _c.GetMacro(P, _editBank, g);
-            string desc = m == null || m.Steps.Count == 0
-                ? L.T("(prazno)")
-                : L.F("{0}  ·  {1} kor.", string.IsNullOrWhiteSpace(m.Name) ? L.T("bez naziva") : m.Name, m.Steps.Count);
-            _gList.Items.Add($"G{g}   {desc}");
-        }
-        _gList.EndUpdate();
-        _gList.SelectedIndex = Math.Clamp(sel, 0, 4);
-        _loading = wasLoading;
+        RebuildMouseChips();
+        RefreshGListLabels();
         LoadMacro();
+    }
+
+    private void RebuildMouseChips()
+    {
+        var roles = _mousePage?.MacroRoles() ?? new List<string>();
+        if (!roles.SequenceEqual(_mouseChips.Select(ch => (string)ch.Tag)))
+        {
+            _mouseChipRow.SuspendLayout();
+            foreach (var ch in _mouseChips) ch.Dispose();
+            _mouseChips.Clear();
+            foreach (var r in roles)
+            {
+                string role = r;
+                var ch = new MacroChip(MousePage.RoleLabel(r)) { Tag = r, Size = MouseChipSize };
+                ch.Click += (_, _) => SelectMouseMacro(role);
+                _chipTip.SetToolTip(ch, MousePage.RoleName(r));
+                _mouseChips.Add(ch);
+                _mouseChipRow.Controls.Add(ch);
+            }
+            _mouseChipRow.ResumeLayout();
+            FitMacroTop();
+        }
+        if (!roles.Contains(_selRole))
+        {
+            _selRole = roles.FirstOrDefault() ?? "G4";
+            if (roles.Count == 0) _mouseSel = false;
+        }
     }
 
     private void LoadMacro()
@@ -2025,11 +2180,29 @@ public sealed class MainForm : Form
             _steps.Items.Clear();
             if (m != null) foreach (var s in m.Steps) _steps.Items.Add(s);
             _steps.EndUpdate();
+            UpdateEditorHeader();
         }
         finally
         {
             _loading = wasLoading;
         }
+    }
+
+    private void UpdateEditorHeader()
+    {
+        _editorTitle.Text = _mouseSel
+            ? $"{L.T("Miš").ToUpperInvariant()} · {MousePage.RoleLabel(_selRole)}  {MousePage.RoleName(_selRole)}"
+            : $"{L.T("Tipkovnica").ToUpperInvariant()} · M{_editBank} · G{_selG}";
+        bool warn = _mouseSel && !MouseRunsOwnMacro(_selRole);
+        if (warn)
+        {
+            var a = MouseAct(_selRole);
+            string key = MousePage.RoleLabel(_selRole);
+            _editorNote.Text = a is { Kind: MouseActionKind.Svitac, Code: >= 1 and <= 5 }
+                ? L.F("Tipka {0} sada pokreće makro G{1} tipkovnice. Da pokreće ovaj makro, dodijeli joj radnju „SVITAC: makro ove tipke“.", key, a.Code)
+                : L.F("Tipka {0} još ne pokreće ovaj makro: na stranici Miš dodijeli joj radnju „SVITAC: makro ove tipke“ i klikni Primijeni.", key);
+        }
+        if (_editorNote.Parent.Visible != warn) _editorNote.Parent.Visible = warn;
     }
 
     private void StepsEdited(int selectIndex = -1)
@@ -2048,49 +2221,33 @@ public sealed class MainForm : Form
         RefreshGListLabels();
     }
 
+    /// <summary>Nazivi makroa, oznake dodjele i odabir na pločicama obaju uređaja.</summary>
     private void RefreshGListLabels()
     {
         for (int g = 1; g <= 5; g++)
         {
             var m = _c.GetMacro(P, _editBank, g);
-            string desc = m == null || m.Steps.Count == 0
-                ? L.T("(prazno)")
-                : L.F("{0}  ·  {1} kor.", string.IsNullOrWhiteSpace(m.Name) ? L.T("bez naziva") : m.Name, m.Steps.Count);
-            string text = $"G{g}   {desc}";
-            if ((string)_gList.Items[g - 1] != text) _gList.Items[g - 1] = text;
+            var ch = _gChips[g - 1];
+            ch.Desc = MacroDesc(m);
+            ch.Empty = m == null || m.Steps.Count == 0;
+            ch.Note = "M" + _editBank;
+            ch.Selected = !_mouseSel && _selG == g;
         }
-    }
-
-    /// <summary>G tipka u popisu: veliki „G1“ u boji naglaska i naziv makroa.</summary>
-    private void DrawGItem(object sender, DrawItemEventArgs e)
-    {
-        if (e.Index < 0) return;
-        var g = e.Graphics;
-        var r = e.Bounds;
-        bool sel = (e.State & DrawItemState.Selected) != 0;
-        using (var bg = new SolidBrush(Theme.Input)) g.FillRectangle(bg, r);
-        var card = new Rectangle(r.X, r.Y + 2, r.Width - 1, r.Height - 5);
-        using (var cb = new SolidBrush(Theme.ControlBg)) g.FillRectangle(cb, card);
-        if (sel)
+        foreach (var ch in _mouseChips)
         {
-            using var lb = new System.Drawing.Drawing2D.LinearGradientBrush(card, Color.FromArgb(60, Theme.Accent), Color.FromArgb(0, Theme.Accent), 0f);
-            g.FillRectangle(lb, card);
+            string role = (string)ch.Tag;
+            var m = _c.GetMouseMacro(P, role);
+            bool empty = m == null || m.Steps.Count == 0;
+            ch.Desc = MacroDesc(m);
+            ch.Empty = empty;
+            var a = MouseAct(role);
+            bool own = MouseRunsOwnMacro(role);
+            ch.Note = own ? L.T("aktivno")
+                : a is { Kind: MouseActionKind.Svitac, Code: >= 1 and <= 5 } ? L.F("→ G{0} tipkovnice", a.Code)
+                : L.T("nije dodijeljeno");
+            ch.Warn = !own && !empty;
+            ch.Selected = _mouseSel && _selRole == role;
         }
-        using (var p = new Pen(sel ? Theme.Accent : Theme.BorderSoft)) g.DrawRectangle(p, card);
-        string text = _gList.Items[e.Index] as string ?? "";
-        int cut = text.IndexOf("   ", StringComparison.Ordinal);
-        string key = cut > 0 ? text[..cut] : text, desc = cut > 0 ? text[(cut + 3)..] : "";
-        int keyW;
-        using (var kf = Theme.Heading(13f))
-        {
-            // stupac s oznakom G tipke širok koliko treba (ovisi o fontu i DPI-ju), da se oznaka ne reže
-            keyW = TextRenderer.MeasureText(g, "G55", kf, Size.Empty, TextFormatFlags.NoPadding).Width + 6;
-            TextRenderer.DrawText(g, key, kf, new Rectangle(card.X + 12, card.Y, keyW, card.Height), Theme.Accent, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.NoPadding);
-        }
-        using var df = Theme.UiFont(10.5f);
-        int dx = card.X + 12 + keyW + 8;
-        TextRenderer.DrawText(g, desc, df, new Rectangle(dx, card.Y, card.Right - dx - 6, card.Height), sel ? Theme.Text : Theme.TextSoft,
-            TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
     }
 
     /// <summary>Korak makroa kao točka na vremenskoj crti: vrsta koraka u boji naglaska, zatim vrijednost.</summary>
@@ -2112,9 +2269,10 @@ public sealed class MainForm : Form
         string text = _steps.Items[e.Index]?.ToString() ?? "";
         int cut = text.IndexOf("  ", StringComparison.Ordinal);
         string kind = cut > 0 ? text[..cut] : text, value = cut > 0 ? text[(cut + 2)..] : "";
-        using var kf = Theme.Mono(8f);
-        TextRenderer.DrawText(g, kind.ToUpperInvariant(), kf, new Rectangle(r.X + 32, r.Y, 150, r.Height), Theme.Accent, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-        TextRenderer.DrawText(g, value, _steps.Font, new Rectangle(r.X + 186, r.Y, r.Width - 192, r.Height), Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        using var kf = Theme.Mono(8.5f);
+        int kindW = LogicalToDeviceUnits(160), vx = r.X + 32 + kindW + 8;
+        TextRenderer.DrawText(g, $"{e.Index + 1,2}  " + kind.ToUpperInvariant(), kf, new Rectangle(r.X + 32, r.Y, kindW, r.Height), Theme.Accent, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+        TextRenderer.DrawText(g, value, _steps.Font, new Rectangle(vx, r.Y, r.Right - vx - 6, r.Height), Theme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         using (var sp = new Pen(Theme.BorderSoft)) g.DrawLine(sp, r.X + 32, r.Bottom - 1, r.Right, r.Bottom - 1);
     }
 
@@ -2270,9 +2428,12 @@ public sealed class MainForm : Form
     private void ClearMacro()
     {
         if (CurrentG == 0) return;
-        if (MessageBox.Show(this, L.F("Obrisati makro na M{0} / G{1}?", _editBank, CurrentG), L.T("Očisti"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+        string question = _mouseSel
+            ? L.F("Obrisati makro tipke miša {0}?", MousePage.RoleLabel(_selRole))
+            : L.F("Obrisati makro na M{0} / G{1}?", _editBank, CurrentG);
+        if (MessageBox.Show(this, question, L.T("Očisti"), MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             return;
-        P.Macros.Remove(Profile.MacroKey(_editBank, CurrentG));
+        P.Macros.Remove(_mouseSel ? Profile.MouseMacroKey(_selRole) : Profile.MacroKey(_editBank, CurrentG));
         _c.SaveSoon();
         RefreshGList(keepSelection: true);
     }

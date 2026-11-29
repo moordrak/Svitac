@@ -332,6 +332,23 @@ public sealed class AppController : IDisposable
         return m;
     }
 
+    public Macro GetMouseMacro(Profile p, string role)
+    {
+        p.Macros.TryGetValue(Profile.MouseMacroKey(role), out var m);
+        return m;
+    }
+
+    public Macro GetOrCreateMouseMacro(Profile p, string role)
+    {
+        string key = Profile.MouseMacroKey(role);
+        if (!p.Macros.TryGetValue(key, out var m))
+        {
+            m = new Macro();
+            p.Macros[key] = m;
+        }
+        return m;
+    }
+
     public void SetBank(int bank)
     {
         if (bank < 1 || bank > 3) return;
@@ -469,10 +486,18 @@ public sealed class AppController : IDisposable
 
     /// <summary>SVITAC radnje za tipke miša.</summary>
     public const int ActNextEffect = 10, ActNextBank = 11, ActPrevEffect = 12, ActNextFanProfile = 13;
+    /// <summary>Tipka miša izvodi svoj makro (uređuje se na stranici Makroi).</summary>
+    public const int ActMouseMacro = 20;
+
+    // makroi tipki miša imaju svoje utore u izvođaču, da se ne miješaju s G1–G5
+    private static int MouseMacroSlot(int vk) => 100 + vk - LogitechMouse.FirstFKeyVk;
 
     private bool OnMouseKey(KeyHookEvent e)
     {
-        var act = Settings.MouseSetup?.Buttons?.Values.FirstOrDefault(b => b?.Kind == MouseActionKind.Svitac && b.Vk == e.Vk);
+        MouseButtonAction act = null;
+        string role = null;
+        foreach (var kv in Settings.MouseSetup?.Buttons ?? new())
+            if (kv.Value?.Kind == MouseActionKind.Svitac && kv.Value.Vk == e.Vk) { act = kv.Value; role = kv.Key; break; }
         if (act == null) return false;
         if (e.Down)
         {
@@ -484,12 +509,14 @@ public sealed class AppController : IDisposable
                 case ActPrevEffect: StepEffect(-1); break;
                 case ActNextBank: SetBank(Bank % 3 + 1); break;
                 case ActNextFanProfile: NextFanProfile(); break;
+                case ActMouseMacro: Player.OnKeyDown(MouseMacroSlot(e.Vk), GetMouseMacro(EffectiveProfile, role)); break;
             }
         }
         else
         {
             _mouseKeysHeld.Remove(e.Vk);
             if (act.Code is >= 1 and <= 5) OnGKeyUp(act.Code);
+            else if (act.Code == ActMouseMacro) Player.OnKeyUp(MouseMacroSlot(e.Vk), GetMouseMacro(EffectiveProfile, role));
         }
         return true;
     }

@@ -370,7 +370,8 @@ internal sealed class MousePage : Panel
         (4, L.N("SVITAC: makro G4")), (5, L.N("SVITAC: makro G5")),
         (AppController.ActNextEffect, L.N("SVITAC: sljedeći efekt")), (AppController.ActPrevEffect, L.N("SVITAC: prethodni efekt")),
         (AppController.ActNextBank, L.N("SVITAC: sljedeća banka (M1–M3)")),
-        (AppController.ActNextFanProfile, L.N("SVITAC: sljedeći profil ventilatora"))
+        (AppController.ActNextFanProfile, L.N("SVITAC: sljedeći profil ventilatora")),
+        (AppController.ActMouseMacro, L.N("SVITAC: makro ove tipke (stranica Makroi)"))
     };
 
     internal static string Describe(MouseButtonAction a)
@@ -777,6 +778,21 @@ internal sealed class MousePage : Panel
             LoadUi();
             PollLive();
         }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    /// <summary>Tipke miša koje mogu imati vlastiti makro (bez lijeve i desne tipke).</summary>
+    internal List<string> MacroRoles() =>
+        Roles.Where(r => r is not "L" and not "R" && SlotOf(r) is not { Index: >= 12 }).ToList();
+
+    /// <summary>S pločice na stranici Makroi: tipki dodijeli radnju „makro ove tipke“ (upisuje se tek na Primijeni).</summary>
+    internal void AssignMacro(string role)
+    {
+        if (!Roles.Contains(role)) return;
+        _cfg.Buttons[role] = new MouseButtonAction { Kind = MouseActionKind.Svitac, Code = AppController.ActMouseMacro };
+        _role = role;
+        if (_tabs.SelectedIndex != 1) _tabs.SelectedIndex = 1;
+        Changed();
+        SetStatus(L.F("Tipki {0} dodijeljen je makro. Klikni Primijeni da se upiše u miš.", RoleLabel(role)), false);
     }
 
     /// <summary>Za snimke zaslona: prikaži stranicu s primjerom (bez miša).</summary>

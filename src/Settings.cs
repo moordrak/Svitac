@@ -211,9 +211,11 @@ public sealed class Profile
     public string Name = "Zadano";
     public List<string> Apps = new();   // npr. "cs2.exe"
     public LightingConfig Lighting = new();
-    public Dictionary<string, Macro> Macros = new();  // "M1G1" .. "M3G5"
+    public Dictionary<string, Macro> Macros = new();  // "M1G1" .. "M3G5", tipke miša "MIS:G4" …
 
     public static string MacroKey(int bank, int g) => $"M{bank}G{g}";
+    /// <summary>Vlastiti makro tipke miša (ne ovisi o banci M1–M3).</summary>
+    public static string MouseMacroKey(string role) => "MIS:" + role;
 }
 
 public sealed class AppSettings

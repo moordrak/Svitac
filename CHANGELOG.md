@@ -1,5 +1,9 @@
 # Popis promjena
 
+## v2.7.0
+- **Preuređena stranica Makroi:** podijeljena je na pločice po uređaju. Gore su pločica *Tipkovnica · G815* (banka M1–M3 i G1–G5) i pločica *Miš · G502 X PLUS* (tipke miša), ispod je traka za snimanje (*Snimi*, *Snimaj kašnjenja*, *Testiraj*), a ispod nje veliki prozor *Sadržaj makroa* s nazivom, načinom i koracima odabranog makroa. Koraci su veći i numerirani.
+- **Makroi tipki miša:** svaka tipka miša (osim lijeve i desne) ima svoj makro, neovisno o banci, i uređuje se istim alatima kao G tipke (snimanje, tekst, HTTP, program…). Na stranici *Miš* tipki se dodjeljuje nova radnja *SVITAC: makro ove tipke* (ili gumbom *Dodijeli tipki na stranici Miš* s pločice), pa nakon *Primijeni* miš šalje F13–F24, a SVITAC izvodi makro. Pločica pokazuje je li tipka *aktivna*, *nije dodijeljena* ili pokreće neki G makro tipkovnice.
+
 ## v2.5.2
 - **Lampe iz Home Assistanta preskaču tamne boje:** crna i jako tamne boje teme (npr. pozadina efekta) lampu ne upale, pa ih automatski odabir, izmjena boja i stalna *Boja N* preskaču i uzimaju sljedeću svijetlu boju. Ako su sve boje tamne, lampa dobije najsvjetliju nijansu na punoj jačini.
 
