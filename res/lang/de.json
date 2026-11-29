@@ -315,7 +315,7 @@
  "  Detalji su u log.txt.": "  Details stehen in log.txt.",
  "Greška: ": "Fehler: ",
  "Ponovno pokreni kao administrator": "Als Administrator neu starten",
- "Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log.": "Der Arbeitsspeicher ist kein USB-Gerät, sondern wird über den SMBus auf dem Mainboard angesprochen, wofür der Treiber PawnIO (pawnio.eu) nötig ist. Das Programm bringt ihn mit: Bei Bedarf installiert es ihn vorübergehend und entfernt ihn beim Beenden (falls du ihn nicht schon hattest). Dafür muss das Programm als Administrator laufen. Solange SVITAC den Arbeitsspeicher steuert, dürfen SignalRGB, OpenRGB und ähnliche Programme nicht laufen. \"RAM prüfen\" liest nur die Adressen und schreibt sie ins Protokoll.",
+ "Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log. „Oživi tamni modul“ ponovno traži module s više pokušaja i tamnom modulu vraća izgled ostalih; upisuje samo u RGB čip, nikad u SPD (podatke o memoriji).": "Der Arbeitsspeicher ist kein USB-Gerät, sondern wird über den SMBus auf dem Mainboard angesprochen, wofür der Treiber PawnIO (pawnio.eu) nötig ist. Das Programm bringt ihn mit: Bei Bedarf installiert es ihn vorübergehend und entfernt ihn beim Beenden (falls du ihn nicht schon hattest). Dafür muss das Programm als Administrator laufen. Solange SVITAC den Arbeitsspeicher steuert, dürfen SignalRGB, OpenRGB und ähnliche Programme nicht laufen. \"RAM prüfen\" liest nur die Adressen und schreibt sie ins Protokoll. „Dunkles Modul beleben“ sucht die Module erneut mit mehr Versuchen und gibt einem dunklen Modul das Aussehen der anderen; es schreibt nur in den RGB-Chip, nie in den SPD (die Speicherdaten).",
  "Računalo (ASRock RGB)": "PC (ASRock RGB)",
  "Memorija (Kingston Fury)": "Arbeitsspeicher (Kingston Fury)",
  "Nije spojeno": "Nicht verbunden",
@@ -774,5 +774,10 @@
  "Uska traka s ikonama i više mjesta za sadržaj.": "Schmale Symbolleiste und mehr Platz für Inhalte.",
  "Izbornik na vrhu; sjaj u zaglavlju prati boje palete.": "Menü oben; das Leuchten im Kopfbereich folgt den Palettenfarben.",
  "Svijetla tema s bijelim karticama.": "Helles Design mit weißen Karten.",
- "Aplikacije": "Anwendungen"
+ "Aplikacije": "Anwendungen",
+ "Oživi tamni modul": "Dunkles Modul beleben",
+ "Tražim module s više pokušaja…": "Suche Module mit mehr Versuchen…",
+ "Pronađeno modula: {0}.": "Gefundene Module: {0}.",
+ "Ne odgovara pouzdano: {0}. Isključi računalo iz struje na minutu pa pokušaj ponovno.": "Antwortet nicht zuverlässig: {0}. Trenne den PC eine Minute vom Strom und versuche es erneut.",
+ "ne odgovara pouzdano: {0}": "antwortet nicht zuverlässig: {0}"
 }

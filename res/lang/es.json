@@ -315,7 +315,7 @@
  "  Detalji su u log.txt.": "  Los detalles están en log.txt.",
  "Greška: ": "Error: ",
  "Ponovno pokreni kao administrator": "Reiniciar como administrador",
- "Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log.": "La memoria no es un dispositivo USB; se accede a ella a través del SMBus de la placa base, lo que requiere el controlador PawnIO (pawnio.eu). El programa lo lleva incluido: cuando hace falta lo instala temporalmente y lo elimina al salir (a menos que ya lo tuvieras). Para ello el programa debe ejecutarse como administrador. Mientras SVITAC controla la memoria, SignalRGB, OpenRGB y programas similares no deben estar en ejecución. \"Sondear la RAM\" solo lee las direcciones y las escribe en el registro.",
+ "Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log. „Oživi tamni modul“ ponovno traži module s više pokušaja i tamnom modulu vraća izgled ostalih; upisuje samo u RGB čip, nikad u SPD (podatke o memoriji).": "La memoria no es un dispositivo USB; se accede a ella a través del SMBus de la placa base, lo que requiere el controlador PawnIO (pawnio.eu). El programa lo lleva incluido: cuando hace falta lo instala temporalmente y lo elimina al salir (a menos que ya lo tuvieras). Para ello el programa debe ejecutarse como administrador. Mientras SVITAC controla la memoria, SignalRGB, OpenRGB y programas similares no deben estar en ejecución. \"Sondear la RAM\" solo lee las direcciones y las escribe en el registro. «Reanimar módulo apagado» vuelve a buscar los módulos con más intentos y da a un módulo apagado el aspecto de los demás; solo escribe en el chip RGB, nunca en el SPD (los datos de la memoria).",
  "Računalo (ASRock RGB)": "PC (ASRock RGB)",
  "Memorija (Kingston Fury)": "Memoria (Kingston Fury)",
  "Nije spojeno": "No conectado",
@@ -774,5 +774,10 @@
  "Uska traka s ikonama i više mjesta za sadržaj.": "Barra estrecha de iconos y más espacio para el contenido.",
  "Izbornik na vrhu; sjaj u zaglavlju prati boje palete.": "Menú arriba; el brillo de la cabecera sigue los colores de la paleta.",
  "Svijetla tema s bijelim karticama.": "Tema claro con tarjetas blancas.",
- "Aplikacije": "Aplicaciones"
+ "Aplikacije": "Aplicaciones",
+ "Oživi tamni modul": "Reanimar módulo apagado",
+ "Tražim module s više pokušaja…": "Buscando módulos con más intentos…",
+ "Pronađeno modula: {0}.": "Módulos encontrados: {0}.",
+ "Ne odgovara pouzdano: {0}. Isključi računalo iz struje na minutu pa pokušaj ponovno.": "No responde de forma fiable: {0}. Desconecta el PC de la corriente durante un minuto y vuelve a intentarlo.",
+ "ne odgovara pouzdano: {0}": "no responde de forma fiable: {0}"
 }

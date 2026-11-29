@@ -890,6 +890,29 @@ public sealed class AppController : IDisposable
         Task.Run(() => Ram.TryConnect()).ContinueWith(_ => _ui.Post(__ => { _ramConnecting = false; StateChanged?.Invoke(); }, null));
     }
 
+    /// <summary>Gumb „Oživi tamni modul“: ponovno traženje modula s više pokušaja (samo RGB registri, nikad SPD).</summary>
+    public Task<string> ReviveRamAsync()
+    {
+        if (!PawnIoHost.IsElevated) return Task.FromResult(L.T("Za memoriju program mora raditi kao administrator."));
+        if (_ramConnecting) return Task.FromResult(L.T("Spajam…"));
+        _ramConnecting = true;
+        StateChanged?.Invoke();
+        return Task.Run(() =>
+        {
+            bool ok;
+            try { ok = Ram.Revive(); }
+            catch (Exception ex) { Log.Write("RAM: oživljavanje nije uspjelo: " + ex.Message); return L.T("Greška: ") + ex.Message; }
+            int found = Ram.StickCount;
+            var miss = Ram.Unconfirmed;
+            if (!Settings.RamEnabled) Ram.Release();      // upravljanje je isključeno: samo popravi izgled i pusti module
+            if (!ok) return Ram.Status;
+            string msg = L.F("Pronađeno modula: {0}.", found);
+            if (miss.Count > 0)
+                msg += " " + L.F("Ne odgovara pouzdano: {0}. Isključi računalo iz struje na minutu pa pokušaj ponovno.", string.Join(", ", miss.Select(x => $"0x{x:X2}")));
+            return msg;
+        }).ContinueWith(t => { _ui.Post(_ => { _ramConnecting = false; StateChanged?.Invoke(); }, null); return t.Result; });
+    }
+
     public string RamStatus =>
         !Settings.RamEnabled ? L.T("Isključeno.") :
         !PawnIoHost.IsElevated ? L.T("Za memoriju program mora raditi kao administrator.") :
