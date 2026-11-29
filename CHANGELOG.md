@@ -1,5 +1,10 @@
 # Popis promjena
 
+## v2.5.4
+- **Stranica Lampe se pomiče:** kad lampi ima više nego što stane u prozor, stranica dobiva futurističku traku za pomicanje kao i ostatak programa (povlačenje, klik na stazu i kotačić miša), pa se na manjem zaslonu vide sve lampe.
+- **Pločice na stranici Lampe:** pločica *Boje teme* dovoljno je visoka da se ne odreže donji rub padajućeg izbornika *Pri izlazu SVITCA*. Na pločici *Home Assistant* gumbi *Spoji* i *Napravi token u HA* su u retku ispod polja, a u uskom prozoru adresa i token prelaze u novi red, pa se pločica više ne reže desno.
+- Retci u popisu lampi su viši, pa se padajući izbornici (boja, način, efekt) vide cijeli.
+
 ## v2.5.3
 - **Naziv tipkovnice u oblačiću ikone u traci:** prvi redak umjesto „SVITAC · Zadano (M1)“ sada pokazuje naziv tipkovnice (kako ga javlja sama tipkovnica) i banku, npr. „G815 … (M1)“. Profil (makro skupina) piše se samo kad je aktivan neki drugi profil, a ne zadani.
 - **Jedna obavijest za sve spojene uređaje:** kad se pri pokretanju spoje tipkovnica, miš i računalo, Windows dobije jednu obavijest s popisom svih spojenih uređaja umjesto po jedne za svaki. SVITAC pričeka da se ~2,5 s ništa novo ne spoji (najviše 10 s), pa javi sve odjednom. Ako se spoji samo jedan uređaj, obavijest je kao i prije.
