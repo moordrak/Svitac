@@ -345,12 +345,12 @@ internal sealed class HaPage : Panel
                 {
                     "on" => L.T("upaljena"), "off" => L.T("ugašena"), "unavailable" => L.T("nedostupna"), "?" => L.T("HA je ne javlja"), _ => Light.State
                 };
-                _info.Text = $"{Light.EntityId} · {state}" + (Light.SupportsColor ? "" : " · " + L.T("bez boje"));
+                _info.Text = $"{Light.EntityId} · {state}" + (Light.SupportsColor ? "" : " · " + L.T("bez boje, samo se pali"));
                 _info.ForeColor = Light.State is "unavailable" or "?" ? Theme.Warn : Theme.TextSoft;
                 bool usable = enabled && (connected || _demo != null);
                 _follow.Enabled = usable;
                 _slot.Enabled = usable && cfg?.Follow == true && Light.SupportsColor;
-                _bri.Enabled = usable && cfg?.Follow == true;
+                _bri.Enabled = usable && cfg?.Follow == true && Light.SupportsColor;
                 _swatch.BackColor = target is { On: true } t ? t.Color : Theme.Surface;
             }
             finally { _loading = false; }

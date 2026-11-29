@@ -75,7 +75,8 @@ public sealed class AppController : IDisposable
         Wled.AutoDiscover = Settings.WledAutoDiscover;
         Wled.Changed += () => _ui.Post(_ => OnWledChanged(), null);
         Ha.Configure(Settings.HaUrl, HomeAssistantManager.UnprotectToken(Settings.HaToken));
-        Ha.Changed += () => _ui.Post(_ => { if (!_disposed) { HaChanged?.Invoke(); StateChanged?.Invoke(); } }, null);
+        // nakon učitavanja popisa zna se koje lampe nemaju boju, pa se ciljevi ponovno izračunaju
+        Ha.Changed += () => _ui.Post(_ => { if (!_disposed) { UpdateHa(); HaChanged?.Invoke(); StateChanged?.Invoke(); } }, null);
         Ram.Changed += () => _ui.Post(_ => OnRamChanged(), null);
         Pc.SwapRG = Settings.PcSwapRG;
         Pc.Changed += () => _ui.Post(_ => OnPcChanged(), null);
@@ -770,8 +771,16 @@ public sealed class AppController : IDisposable
             var colors = HaThemeColors();
             int bri = Math.Clamp(EffectiveProfile?.Lighting?.Brightness ?? 100, 0, 100);
             int i = 0;
+            var lights = Ha.Lights;
             foreach (var lamp in Settings.HaLamps.Where(l => l.Follow))
             {
+                // lampa bez boje (samo pali/gasi): upali se, ne broji se u redoslijedu boja
+                var hl = lights.FirstOrDefault(x => x.EntityId == lamp.EntityId);
+                if (hl != null && !hl.SupportsColor)
+                {
+                    targets[lamp.EntityId] = new HaTarget(!dark && bri > 0, Color.White, 100, PowerOnly: true);
+                    continue;
+                }
                 int idx = lamp.Slot > 0 ? lamp.Slot - 1 : Settings.HaSpread ? i : 0;
                 i++;
                 var col = colors[idx % colors.Length];

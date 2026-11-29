@@ -29,8 +29,11 @@ public sealed class HaLight
     public string Area = "";
 }
 
-/// <summary>Što se šalje jednoj lampi: uključena (boja, svjetlina u %) ili ugašena.</summary>
-public readonly record struct HaTarget(bool On, Color Color, int BrightnessPct);
+/// <summary>
+/// Što se šalje jednoj lampi: uključena (boja, svjetlina u %) ili ugašena.
+/// PowerOnly = lampa bez boje: samo se pali i gasi (light.turn_on bez boje i svjetline).
+/// </summary>
+public readonly record struct HaTarget(bool On, Color Color, int BrightnessPct, bool PowerOnly = false);
 
 /// <summary>
 /// Home Assistant preko REST API-ja (dugotrajni pristupni token): popis svih <c>light.*</c> entiteta i
@@ -315,10 +318,11 @@ public sealed class HomeAssistantManager : IDisposable
 
     private async Task ApplyAsync(string id, HaTarget t)
     {
-        bool off = !t.On || t.BrightnessPct <= 0 || (t.Color.R == 0 && t.Color.G == 0 && t.Color.B == 0);
-        string json = off ? $"{{\"entity_id\":\"{id}\"}}" : TurnOnJson(id, t);
+        bool off = !t.On || (!t.PowerOnly && (t.BrightnessPct <= 0 || (t.Color.R == 0 && t.Color.G == 0 && t.Color.B == 0)));
+        string json = off || t.PowerOnly ? $"{{\"entity_id\":\"{id}\"}}" : TurnOnJson(id, t);
         await SendAsync(HttpMethod.Post, off ? "/api/services/light/turn_off" : "/api/services/light/turn_on", json, 8000).ConfigureAwait(false);
-        Log.Write(off ? $"HA: {id} ← ugasi" : $"HA: {id} ← #{t.Color.R:X2}{t.Color.G:X2}{t.Color.B:X2}, {Math.Clamp(t.BrightnessPct, 1, 100)} %");
+        Log.Write(off ? $"HA: {id} ← ugasi" : t.PowerOnly ? $"HA: {id} ← upali (lampa bez boje)"
+            : $"HA: {id} ← #{t.Color.R:X2}{t.Color.G:X2}{t.Color.B:X2}, {Math.Clamp(t.BrightnessPct, 1, 100)} %");
     }
 
     private async Task SnapshotAsync(Lamp l)

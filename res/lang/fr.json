@@ -718,7 +718,6 @@
  "Upiši adresu Home Assistanta i dugotrajni pristupni token.": "Saisis l’adresse de Home Assistant et un jeton d’accès longue durée.",
  "Upravljaj lampama iz Home Assistanta": "Piloter les lampes de Home Assistant",
  "Veza s Home Assistantom nije uspjela: {0}": "La connexion à Home Assistant a échoué : {0}",
- "bez boje": "sans couleur",
  "boja: Boja {0}": "couleur : Couleur {0}",
  "boja: sama": "couleur : auto",
  "dugotrajni pristupni token": "jeton d’accès longue durée",
@@ -730,5 +729,6 @@
  "upaljena": "allumée",
  "vrati lampe kakve su bile prije SVITCA": "remettre les lampes comme avant SVITAC",
  "{0} lampi": "{0} lampes",
- "{0} lampi prati temu": "{0} lampes suivent le thème"
+ "{0} lampi prati temu": "{0} lampes suivent le thème",
+ "bez boje, samo se pali": "sans couleur, s’allume seulement"
 }
