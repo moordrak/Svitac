@@ -71,10 +71,15 @@ internal sealed class ScreenshotRunner : ApplicationContext
             await Task.Delay(1200);
             Save(form, dir, "ventilatori.png");
 
+            form.WledPageForScreenshots.ShowDemo();
+            form.ShowPage(3);
+            await Task.Delay(1200);
+            Save(form, dir, "wled.png");
+
             string[] pages = { "makroi.png", "profili.png", "postavke.png" };
             for (int i = 0; i < pages.Length; i++)
             {
-                form.ShowPage(i + 3);
+                form.ShowPage(i + 4);
                 await Task.Delay(1200);
                 Save(form, dir, pages[i]);
             }
@@ -118,6 +123,7 @@ internal sealed class ScreenshotRunner : ApplicationContext
         c.PreviewMouseZones = 8;
         c.PreviewPcChannels = new() { new("pc:2", "ARGB header 1", 24), new("pc:3", "ARGB header 2", 9), new("pc:7", "ARGB header 3 / audio", 18), new("pc:6", "Ploča (PCB)", 3) };
         c.PreviewRamSticks = 4;
+        c.PreviewWledChannels = new() { new("wled:demo", "Stol", 60) };
         c.RebuildKeys();
         var main = c.ManualProfile;
         var lc = main.Lighting;

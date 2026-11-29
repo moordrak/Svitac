@@ -151,7 +151,10 @@ internal sealed class TrayContext : ApplicationContext
             ("pc", "ASRock RGB", s.PcEnabled, _c.Pc.IsConnected,
                 !s.PcEnabled ? L.T("isključeno") : _c.Pc.IsConnected ? L.T("spojen") : L.T("nije pronađen")),
             ("ram", "Kingston Fury", s.RamEnabled, _c.Ram.IsConnected,
-                !s.RamEnabled ? L.T("isključeno") : _c.Ram.IsConnected ? L.F("{0} modula", _c.Ram.StickCount) : L.T("nije spojena"))
+                !s.RamEnabled ? L.T("isključeno") : _c.Ram.IsConnected ? L.F("{0} modula", _c.Ram.StickCount) : L.T("nije spojena")),
+            ("wled", "WLED", s.WledEnabled && _c.Wled.Devices.Count > 0, _c.Wled.Devices.Any(d => d.Online),
+                !s.WledEnabled ? L.T("isključeno") : _c.Wled.Devices.Count == 0 ? L.T("nema uređaja")
+                    : L.F("{0} / {1} na mreži", _c.Wled.Devices.Count(d => d.Online), _c.Wled.Devices.Count))
         };
         int at = _menu.Items.IndexOf(_status) + 1;
         foreach (var d in list)

@@ -254,8 +254,13 @@ public sealed class AppSettings
     public List<CustomPalette> CustomPalettes = new();
     /// <summary>Napredne postavke miša (DPI, odziv, tipke) – zadnje upisane u ugrađenu memoriju miša.</summary>
     public MouseConfig MouseSetup = new();
-    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram".</summary>
+    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram", "wled".</summary>
     public List<string> ExcludedDevices = new();
+
+    // WLED uređaji na mreži (2.4.0+)
+    public bool WledEnabled = true;
+    public bool WledAutoDiscover = true;  // mDNS pri pokretanju i svake minute dok neki uređaj nedostaje
+    public List<WledDeviceConfig> WledDevices = new();
 
     // ventilatori (2.3.1+): profil "bios" ne dira ništa
     public string ActiveFanProfile = "bios";
@@ -448,6 +453,8 @@ public static class SettingsStore
         s.CustomPalettes ??= new();
         s.MouseSetup ??= new();
         s.ExcludedDevices ??= new();
+        s.WledDevices ??= new();
+        s.WledDevices.RemoveAll(w => w == null || string.IsNullOrWhiteSpace(w.Id));
         if (!new[] { "dark", "onboard", "color", "palette", "effect" }.Contains(s.ExitKeyboard))
             s.ExitKeyboard = s.LightsOffOnExit ? "dark" : "onboard";
         if (s.ExitEffect != "breathe") s.ExitEffect = "cycle";
