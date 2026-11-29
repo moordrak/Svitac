@@ -307,7 +307,8 @@ internal static class Theme
     }
 
     /// <summary>Tekst velikim slovima s razmakom između slova (HUD oznake).</summary>
-    public static void DrawSpaced(Graphics g, string text, Font font, Color color, PointF at, float spacing)
+    /// <returns>Desni rub nacrtanog teksta (x).</returns>
+    public static float DrawSpaced(Graphics g, string text, Font font, Color color, PointF at, float spacing)
     {
         using var b = new SolidBrush(color);
         using var sf = (StringFormat)StringFormat.GenericTypographic.Clone();
@@ -319,6 +320,7 @@ internal static class Theme
             g.DrawString(s, font, b, x, at.Y, sf);
             x += g.MeasureString(s, font, PointF.Empty, sf).Width + spacing;
         }
+        return x;
     }
 }
 

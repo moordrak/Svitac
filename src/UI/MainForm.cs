@@ -22,6 +22,8 @@ public sealed class MainForm : Form
     private string _titleText = "", _subtitleText = "";
     private readonly HexButton[] _sideBank = new HexButton[3];
     private TeleBox _tFps, _tPackets, _tSend, _tBusy;
+    private TeleBox _tHdrCpu, _tHdrGpu;   // temperature u zaglavlju, samo kad su ventilatori uključeni i očitani
+    private int _titleRight;              // desni rub naslova u zaglavlju (za raspored telemetrije)
     private DeviceChip _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa;
     private readonly List<EffectTile> _tiles = new();
 
@@ -373,9 +375,11 @@ public sealed class MainForm : Form
             var g = e.Graphics;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             using var tf = Theme.Heading(21f);
-            Theme.DrawSpaced(g, _titleText.ToUpperInvariant(), tf, Theme.Text, new PointF(30, 18), 3f);
+            int titleRight = (int)Math.Ceiling(Theme.DrawSpaced(g, _titleText.ToUpperInvariant(), tf, Theme.Text, new PointF(30, 18), 3f));
+            if (titleRight != _titleRight) { _titleRight = titleRight; BeginInvoke(ArrangeHeader); }
             using var sf = Theme.UiFont(10f);
-            TextRenderer.DrawText(g, _subtitleText, sf, new Rectangle(32, 60, Math.Max(100, _header.Width - 620), 22), Theme.TextSoft, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            int subW = _headerRight != null ? _headerRight.Left - 32 - 16 : _header.Width - 620;
+            TextRenderer.DrawText(g, _subtitleText, sf, new Rectangle(32, 60, Math.Max(100, subW), 22), Theme.TextSoft, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
             using var p = new Pen(Theme.BorderSoft);
             g.DrawLine(p, 24, _header.Height - 1, _header.Width - 24, _header.Height - 1);
             Theme.GlowLine(g, new PointF(24, _header.Height - 1), new PointF(110, _header.Height - 1), Theme.Accent, 1);
@@ -385,8 +389,11 @@ public sealed class MainForm : Form
         _tPackets = new TeleBox(L.T("Paketa"), 92) { Template = "00.0" };
         _tSend = new TeleBox(L.T("Slanje"), 92) { Template = "00.0 ms" };
         _tBusy = new TeleBox(L.T("Zauzeto"), 92) { Template = "0000×" };
-        foreach (var t in new[] { _tFps, _tPackets, _tSend, _tBusy }) t.Fit();
-        right.Controls.AddRange(new Control[] { _tFps, _tPackets, _tSend, _tBusy });
+        _tHdrCpu = new TeleBox("CPU", 84) { Template = "100 °C", Visible = false };
+        _tHdrGpu = new TeleBox("GPU", 84) { Template = "100 °C", Visible = false };
+        foreach (var t in new[] { _tHdrCpu, _tHdrGpu, _tFps, _tPackets, _tSend, _tBusy }) t.Fit();
+        _tHdrGpu.Margin = new Padding(0, 0, 14, 0);   // malo razmaka između temperatura i telemetrije tipkovnice
+        right.Controls.AddRange(new Control[] { _tHdrCpu, _tHdrGpu, _tFps, _tPackets, _tSend, _tBusy });
         var prof = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Theme.Ground, Margin = new Padding(12, 0, 0, 0) };
         prof.Controls.Add(new Label { Text = L.T("Profil").ToUpperInvariant(), AutoSize = true, Font = Theme.Mono(7.5f), ForeColor = Theme.Muted, Margin = new Padding(0, 4, 0, 6) });
         _profileCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(0, 0, 0, 3) };
@@ -403,6 +410,7 @@ public sealed class MainForm : Form
         _profileCombo.SizeChanged += (_, _) => FitHeader();
         _header.Controls.Add(right);
         _headerRight = right;
+        _header.Resize += (_, _) => ArrangeHeader();
 
         // ---- stranice
         _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(24, 12, 24, 12) };
@@ -1525,6 +1533,37 @@ public sealed class MainForm : Form
         _tSend.Set(live ? eng.SendMs.ToString("0.0") + " ms" : "—");
         _tBusy.Set(kb.IsConnected ? kb.BusyRetries + "×" : "—");
         _tBusy.ValueColor = kb.BusyRetries > 0 ? Theme.Warn : Theme.Text;
+
+        // temperature procesora i grafičke: samo kad su ventilatori uključeni i ima očitanja
+        var fs = _c.Settings.FansEnabled && PawnIoHost.IsElevated ? _c.Fans.Snapshot : null;
+        if (fs != null)
+        {
+            _tHdrCpu.Set(fs.CpuTemp is float ct ? $"{ct:0} °C" : "—");
+            _tHdrCpu.ValueColor = HeaderTempColor(fs.CpuTemp);
+            _tHdrGpu.Set(fs.GpuTemp is float gt ? $"{gt:0} °C" : "—");
+            _tHdrGpu.ValueColor = HeaderTempColor(fs.GpuTemp);
+        }
+        ArrangeHeader();
+    }
+
+    private static Color HeaderTempColor(float? t) =>
+        t is not float v ? Theme.Text : v >= 85 ? Theme.Danger : v >= 70 ? Theme.Warn : Theme.Text;
+
+    /// <summary>
+    /// Što stane u zaglavlje: temperature CPU i GPU (kad su ventilatori uključeni), FPS i slanje uvijek,
+    /// a „Paketa“ i „Zauzeto“ samo ako ima mjesta pored naslova stranice.
+    /// </summary>
+    private void ArrangeHeader()
+    {
+        if (_header == null || _headerRight == null || IsDisposed) return;
+        var fs = _c.Settings.FansEnabled && PawnIoHost.IsElevated ? _c.Fans.Snapshot : null;
+        bool temps = fs != null && (fs.CpuTemp != null || fs.GpuTemp != null);
+        int W(params Control[] cs) => cs.Sum(c => c.Width + c.Margin.Horizontal);
+        int need = _headerRight.Padding.Horizontal + W(_tFps, _tSend, _headerProf) + (temps ? W(_tHdrCpu, _tHdrGpu) : 0);
+        int room = _header.ClientSize.Width - _header.Padding.Right - Math.Max(_titleRight, 200) - 24;
+        bool extra = need + W(_tPackets, _tBusy) <= room;
+        if (_tHdrCpu.Visible != temps) { _tHdrCpu.Visible = temps; _tHdrGpu.Visible = temps; }
+        if (_tPackets.Visible != extra) { _tPackets.Visible = extra; _tBusy.Visible = extra; }
     }
 
     private void UpdateStatus()

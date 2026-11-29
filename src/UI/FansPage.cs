@@ -15,6 +15,8 @@ internal sealed class FansPage : Panel
     private FanSnapshot _snap;
     private int _sel = -1;          // indeks kanala na čipu
     private bool _ready;            // ima očitanja (ne ovisi o tome je li stranica trenutno vidljiva)
+    private bool _showHidden;       // privremeno prikaži i skrivene ventilatore (ne sprema se)
+    private readonly HashSet<int> _everSpun = new();   // kanali koji su se od pokretanja barem jednom okrenuli
 
     private TeleBox _tCpu, _tGpu, _tCount, _tProfile;
     private Button _enableBtn, _disableBtn, _adminBtn, _reportBtn;
@@ -29,7 +31,9 @@ internal sealed class FansPage : Panel
     private NumericUpDown _critNum;
     private Label _profileNote, _editTitle, _editNote, _fixedLbl;
     private TextBox _nameBox;
-    private CheckBox _pumpBox;
+    private CheckBox _pumpBox, _hiddenBox, _hideIdleBox;
+    private Button _showHiddenBtn;
+    private Label _allHiddenNote;
     private Button _testBtn, _resetBtn;
     private TrackBar _fixedBar;
     private ComboBox _sourceCombo;
@@ -154,6 +158,21 @@ internal sealed class FansPage : Panel
         _fanRow.MaximumSize = new Size(1500, 0);
         var fanBody = Ui.Flow(FlowDirection.TopDown);
         fanBody.Controls.Add(_chip);
+        var hideRow = Ui.Flow(FlowDirection.LeftToRight);
+        _hideIdleBox = new CheckBox { AutoSize = true, Text = L.T("Sakrij ventilatore koji se ne okreću (0 o/min)"), Margin = new Padding(3, 6, 12, 6) };
+        _hideIdleBox.CheckedChanged += (_, _) =>
+        {
+            if (_loading) return;
+            _c.Settings.FansHideIdle = _hideIdleBox.Checked;
+            _c.FanSetupChanged();
+        };
+        hideRow.Controls.Add(_hideIdleBox);
+        _showHiddenBtn = Ui.Btn(L.T("Prikaži skrivene"), (_, _) => { _showHidden = !_showHidden; Refresh(); }, 190);
+        _showHiddenBtn.Margin = new Padding(3, 2, 3, 6);
+        hideRow.Controls.Add(_showHiddenBtn);
+        fanBody.Controls.Add(hideRow);
+        _allHiddenNote = new Label { AutoSize = true, ForeColor = Theme.TextSoft, Margin = new Padding(3, 2, 3, 8), Text = L.T("Svi ventilatori su skriveni. Klikni „Prikaži skrivene“ za njihov prikaz.") };
+        fanBody.Controls.Add(_allHiddenNote);
         fanBody.Controls.Add(_fanRow);
         fanBody.Controls.Add(new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 0, 3, 3), Text = L.T("Klikni ventilator za uređivanje.") });
         _fanCard = Ui.Group(L.T("Ventilatori na ploči"), fanBody);
@@ -216,6 +235,14 @@ internal sealed class FansPage : Panel
             _c.FanSetupChanged();
         };
         row1.Controls.Add(_pumpBox);
+        _hiddenBox = new CheckBox { AutoSize = true, Text = L.T("Sakrij na popisu"), Margin = new Padding(3, 6, 12, 3) };
+        _hiddenBox.CheckedChanged += (_, _) =>
+        {
+            if (_loading || _sel < 0) return;
+            Info(_sel).Hidden = _hiddenBox.Checked;
+            _c.FanSetupChanged();
+        };
+        row1.Controls.Add(_hiddenBox);
         _testBtn = Ui.Btn(L.T("Test kanala"), (_, _) =>
         {
             if (_sel < 0) return;
@@ -389,6 +416,7 @@ internal sealed class FansPage : Panel
                         : L.T("U ovom profilu SVITAC upravlja samo kanalima kojima zadaš „Fiksno“ ili „Krivulja“; ostali ostaju na BIOS-u. Klikni ventilator, označi pumpu i odaberi način.");
             _profileNote.ForeColor = _snap.Critical ? Theme.Danger : Theme.TextSoft;
             if (!_critNum.Focused) _critNum.Value = Math.Clamp(_c.Settings.FanCriticalTemp, 60, 100);
+            _hideIdleBox.Checked = _c.Settings.FansHideIdle;
         }
         finally { _loading = false; }
 
@@ -408,16 +436,33 @@ internal sealed class FansPage : Panel
             }
             _fanRow.ResumeLayout();
         }
-        if (_sel < 0 || _snap.Fans.All(f => f.Index != _sel))
-            _sel = _snap.Fans.FirstOrDefault(f => f.Rpm > 0)?.Index ?? _snap.Fans.FirstOrDefault()?.Index ?? -1;
+        // skriveni ventilatori: ručno označeni ili (uz uključenu opciju) oni koji se od pokretanja nisu okrenuli
+        foreach (var f in _snap.Fans)
+            if (f.Rpm > 0) _everSpun.Add(f.Index);
+        var hidden = _snap.Fans.Where(IsHidden).Select(f => f.Index).ToHashSet();
+        bool Shown(FanReading f) => _showHidden || !hidden.Contains(f.Index);
+        if (hidden.Count == 0) _showHidden = false;
+        _showHiddenBtn.Visible = hidden.Count > 0;
+        _showHiddenBtn.Text = _showHidden ? L.T("Ponovno sakrij") : L.F("Prikaži skrivene ({0})", hidden.Count);
+        _allHiddenNote.Visible = !_showHidden && hidden.Count > 0 && hidden.Count == _snap.Fans.Count;
+
+        if (_sel < 0 || !_snap.Fans.Any(f => f.Index == _sel && Shown(f)))
+        {
+            var visible = _snap.Fans.Where(Shown).ToList();
+            _sel = visible.FirstOrDefault(f => f.Rpm > 0)?.Index ?? visible.FirstOrDefault()?.Index ?? -1;
+        }
+        _fanRow.SuspendLayout();
         for (int i = 0; i < _cards.Count; i++)
         {
             var f = _snap.Fans[i];
             string mode = f.Index == _snap.TestChannel ? "TEST"
                 : _snap.Applied.TryGetValue(f.Index, out float a) ? $"SVITAC {a:0} %"
                 : "BIOS";
-            _cards[i].SetReading(f, ChannelName(f.Index, f.Name), mode, f.Index == _sel, _c.Settings.FanChannels.TryGetValue(f.Index.ToString(), out var inf) && inf.Pump);
+            bool isHidden = hidden.Contains(f.Index);
+            _cards[i].Visible = Shown(f);
+            _cards[i].SetReading(f, ChannelName(f.Index, f.Name), mode, f.Index == _sel, _c.Settings.FanChannels.TryGetValue(f.Index.ToString(), out var inf) && inf.Pump, isHidden);
         }
+        _fanRow.ResumeLayout();
 
         LoadEditor(updateOnly: true);
 
@@ -447,6 +492,19 @@ internal sealed class FansPage : Panel
             }
     }
 
+    /// <summary>
+    /// Ventilator je skriven ako ga je korisnik ručno sakrio ili, uz opciju „Sakrij ventilatore koji se ne okreću“,
+    /// ako se od pokretanja nije okrenuo. Pumpa i kanal koji se upravo testira nikad se ne skrivaju sami.
+    /// Skrivanje je samo prikaz: upravljanje kanalom (profil, krivulja, zaštita) ostaje isto.
+    /// </summary>
+    private bool IsHidden(FanReading f)
+    {
+        if (f.Index == _snap.TestChannel) return false;
+        _c.Settings.FanChannels.TryGetValue(f.Index.ToString(), out var info);
+        if (info?.Hidden == true) return true;
+        return _c.Settings.FansHideIdle && info?.Pump != true && !_everSpun.Contains(f.Index);
+    }
+
     /// <summary>Uređivač odabranog kanala. Kod osvježavanja (updateOnly) ne dira polja koja korisnik upravo mijenja.</summary>
     private void LoadEditor(bool updateOnly = false)
     {
@@ -465,6 +523,7 @@ internal sealed class FansPage : Panel
             if (!updateOnly || !_nameBox.Focused) _nameBox.Text = info?.Name ?? "";
             _nameBox.PlaceholderText = fan.Name;
             _pumpBox.Checked = pump;
+            _hiddenBox.Checked = info?.Hidden == true;
             _modeSeg.Enabled = editable;
             _modeSeg.SelectedIndex = (int)setup.Mode;
             _fixedRow.Visible = editable && setup.Mode == FanMode.Fixed;
@@ -514,7 +573,7 @@ internal sealed class FanCard : Control
     private FanReading _r = new();
     private float _angle;
     private string _name = "", _mode = "BIOS";
-    private bool _selected, _pump;
+    private bool _selected, _pump, _hidden;
 
     public int Channel => _r.Index;
 
@@ -526,8 +585,9 @@ internal sealed class FanCard : Control
         Cursor = Cursors.Hand;
     }
 
-    public void SetReading(FanReading r, string name, string mode, bool selected, bool pump)
+    public void SetReading(FanReading r, string name, string mode, bool selected, bool pump, bool hidden = false)
     {
+        _hidden = hidden;
         _r = r ?? new FanReading();
         _name = name ?? _r.Name;
         _mode = mode;
@@ -553,7 +613,11 @@ internal sealed class FanCard : Control
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         bool on = (_r.Rpm ?? 0) > 0;
         using (var b = new SolidBrush(_selected ? Theme.AccentBg : Theme.ControlBg)) g.FillRectangle(b, r);
-        using (var p = new Pen(_selected ? Theme.Accent : on ? Theme.Border : Theme.BorderSoft, _selected ? 1.6f : 1f)) g.DrawRectangle(p, r);
+        using (var p = new Pen(_selected ? Theme.Accent : on ? Theme.Border : Theme.BorderSoft, _selected ? 1.6f : 1f))
+        {
+            if (_hidden) p.DashStyle = DashStyle.Dash;   // skriven, prikazan samo dok je uključeno „Prikaži skrivene“
+            g.DrawRectangle(p, r);
+        }
 
         // rotor
         var c = new PointF(48, Height / 2f);
@@ -591,7 +655,8 @@ internal sealed class FanCard : Control
         TextRenderer.DrawText(g, _mode, smallFont, new Rectangle(Width - 10 - ms.Width, 12, ms.Width, 14), modeColor, FR);
         string pumpTag = L.T("pumpa");
         bool tag = _pump && !_name.Contains(pumpTag, StringComparison.OrdinalIgnoreCase);
-        TextRenderer.DrawText(g, _name + (tag ? " · " + pumpTag : ""), nameFont, new Rectangle(x, 10, w - ms.Width - 6, 18), Theme.TextSoft, F);
+        string title = _name + (tag ? " · " + pumpTag : "") + (_hidden ? " · " + L.T("skriven") : "");
+        TextRenderer.DrawText(g, title, nameFont, new Rectangle(x, 10, w - ms.Width - 6, 18), Theme.TextSoft, F);
         string rpm = _r.Rpm is float v ? $"{v:0}" : "—";
         var vs = TextRenderer.MeasureText(g, rpm, valueFont, Size.Empty, TextFormatFlags.NoPadding);
         TextRenderer.DrawText(g, rpm, valueFont, new Rectangle(x, 30, w, vs.Height), on ? Theme.Text : Theme.Muted, F);

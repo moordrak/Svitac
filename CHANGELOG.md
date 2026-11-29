@@ -1,5 +1,11 @@
 # Popis promjena
 
+## v2.6.0
+- **Skrivanje ventilatora koji se ne koriste:** na stranici *Ventilatori* nova je opcija *Sakrij ventilatore koji se ne okreću (0 o/min)*. Skriva kanale koji se od pokretanja SVITCA nisu nijednom okrenuli (prazni priključci, kanali bez očitanja). Kanal označen kao pumpa i kanal koji se upravo testira nikad se ne skrivaju sami.
+- **Ručno skrivanje:** u uređivaču odabranog ventilatora kvačica *Sakrij na popisu* skriva taj kanal bez obzira na okretaje. Gumb *Prikaži skrivene (N)* privremeno prikaže sve skrivene kanale (s isprekidanim rubom i oznakom *skriven*), pa se mogu urediti ili vratiti, a *Ponovno sakrij* ih opet skrije.
+- Skrivanje mijenja samo prikaz: skriveni kanal i dalje radi po profilu, krivulji i zaštiti od pregrijavanja kao i prije.
+- **Temperature u zaglavlju:** kad su ventilatori uključeni i SVITAC ih očitava, u zaglavlju programa (na svakoj stranici) vide se temperature procesora i grafičke kartice, žuto od 70 °C i crveno od 85 °C. Ako je prozor uzak, polja *Paketa* i *Zauzeto* se sakriju da temperature ne prekriju naslov.
+
 ## v2.5.2
 - **Lampe iz Home Assistanta preskaču tamne boje:** crna i jako tamne boje teme (npr. pozadina efekta) lampu ne upale, pa ih automatski odabir, izmjena boja i stalna *Boja N* preskaču i uzimaju sljedeću svijetlu boju. Ako su sve boje tamne, lampa dobije najsvjetliju nijansu na punoj jačini.
 

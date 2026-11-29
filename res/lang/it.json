@@ -734,5 +734,12 @@
  "statična boja": "colore fisso",
  "izmjena boja teme": "alterna i colori del tema",
  "ugrađeni efekt lampe": "effetto integrato della lampada",
- "svaka boja (s)": "ogni colore (s)"
+ "svaka boja (s)": "ogni colore (s)",
+ "Sakrij ventilatore koji se ne okreću (0 o/min)": "Nascondi le ventole ferme (0 giri/min)",
+ "Prikaži skrivene": "Mostra nascoste",
+ "Prikaži skrivene ({0})": "Mostra nascoste ({0})",
+ "Ponovno sakrij": "Nascondi di nuovo",
+ "Svi ventilatori su skriveni. Klikni „Prikaži skrivene“ za njihov prikaz.": "Tutte le ventole sono nascoste. Fai clic su «Mostra nascoste» per vederle.",
+ "Sakrij na popisu": "Nascondi nell'elenco",
+ "skriven": "nascosta"
 }

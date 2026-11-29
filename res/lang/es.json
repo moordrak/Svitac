@@ -734,5 +734,12 @@
  "statična boja": "color fijo",
  "izmjena boja teme": "alternar colores del tema",
  "ugrađeni efekt lampe": "efecto integrado de la lámpara",
- "svaka boja (s)": "cada color (s)"
+ "svaka boja (s)": "cada color (s)",
+ "Sakrij ventilatore koji se ne okreću (0 o/min)": "Ocultar ventiladores que no giran (0 RPM)",
+ "Prikaži skrivene": "Mostrar ocultos",
+ "Prikaži skrivene ({0})": "Mostrar ocultos ({0})",
+ "Ponovno sakrij": "Ocultar de nuevo",
+ "Svi ventilatori su skriveni. Klikni „Prikaži skrivene“ za njihov prikaz.": "Todos los ventiladores están ocultos. Pulsa «Mostrar ocultos» para verlos.",
+ "Sakrij na popisu": "Ocultar en la lista",
+ "skriven": "oculto"
 }
