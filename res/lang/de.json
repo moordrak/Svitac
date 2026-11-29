@@ -730,5 +730,9 @@
  "vrati lampe kakve su bile prije SVITCA": "Lampen wie vor SVITAC wiederherstellen",
  "{0} lampi": "{0} Lampen",
  "{0} lampi prati temu": "{0} Lampen folgen dem Thema",
- "bez boje, samo se pali": "ohne Farbe, wird nur eingeschaltet"
+ "bez boje, samo se pali": "ohne Farbe, wird nur eingeschaltet",
+ "statična boja": "statische Farbe",
+ "izmjena boja teme": "Themenfarben wechseln",
+ "ugrađeni efekt lampe": "eingebauter Effekt der Lampe",
+ "svaka boja (s)": "jede Farbe (s)"
 }

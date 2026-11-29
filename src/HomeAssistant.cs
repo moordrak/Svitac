@@ -14,6 +14,10 @@ public sealed class HaLampConfig
     public bool Follow;             // lampa prati boje teme SVITCA
     public int Slot;                // 0 = sama (redom iz palete), 1..8 = uvijek Boja N
     public int Brightness = 100;    // % svjetline lampe (množi se sa svjetlinom profila)
+    /// <summary>"static" = jedna boja teme, "cycle" = polako izmjenjuje boje teme, "effect" = ugrađeni efekt lampe iz HA.</summary>
+    public string Mode = "static";
+    public int CycleSeconds = 4;    // koliko dugo svaka boja traje kod izmjene boja (3..120 s)
+    public string Effect = "";      // naziv efekta iz effect_list
 }
 
 /// <summary>Lampa kako je javlja Home Assistant (/api/states).</summary>
@@ -27,13 +31,14 @@ public sealed class HaLight
     public Color? Rgb;
     public int Bri = -1;            // 0..255, -1 = nepoznato
     public string Area = "";
+    public string[] Effects = Array.Empty<string>();   // effect_list (ugrađeni efekti lampe, npr. trake)
 }
 
 /// <summary>
 /// Što se šalje jednoj lampi: uključena (boja, svjetlina u %) ili ugašena.
 /// PowerOnly = lampa bez boje: samo se pali i gasi (light.turn_on bez boje i svjetline).
 /// </summary>
-public readonly record struct HaTarget(bool On, Color Color, int BrightnessPct, bool PowerOnly = false);
+public readonly record struct HaTarget(bool On, Color Color, int BrightnessPct, bool PowerOnly = false, string Effect = null);
 
 /// <summary>
 /// Home Assistant preko REST API-ja (dugotrajni pristupni token): popis svih <c>light.*</c> entiteta i
@@ -184,7 +189,7 @@ public sealed class HomeAssistantManager : IDisposable
             Connected = true;
             Status = L.F("Spojeno na Home Assistant {0}: {1} lampi.", Version, list.Count);
             Log.Write($"HA: spojeno na {url} (HA {Version}), lampi: {list.Count}" +
-                (list.Count > 0 ? " – " + string.Join(", ", list.Select(l => $"{l.EntityId} [{l.State}{(l.SupportsColor ? ", boja" : "")}]")) : ""));
+                (list.Count > 0 ? " – " + string.Join(", ", list.Select(l => $"{l.EntityId} [{l.State}{(l.SupportsColor ? ", boja" : "")}{(l.Effects.Length > 0 ? ", efekti: " + string.Join("/", l.Effects) : "")}]")) : ""));
             return Status;
         }
         catch (Exception ex)
@@ -214,6 +219,7 @@ public sealed class HomeAssistantManager : IDisposable
             Dimmable = modes.Any(m => m != "onoff"),
         };
         l.Name = a?["friendly_name"]?.GetValue<string>() ?? l.EntityId;
+        try { l.Effects = (a?["effect_list"] as JsonArray)?.Select(e => e?.ToString() ?? "").Where(e => e.Length > 0).ToArray() ?? Array.Empty<string>(); } catch { }
         try { l.Bri = a?["brightness"] is JsonValue b ? (int)b.GetValue<double>() : -1; } catch { }
         try
         {
@@ -319,9 +325,12 @@ public sealed class HomeAssistantManager : IDisposable
     private async Task ApplyAsync(string id, HaTarget t)
     {
         bool off = !t.On || (!t.PowerOnly && (t.BrightnessPct <= 0 || (t.Color.R == 0 && t.Color.G == 0 && t.Color.B == 0)));
-        string json = off || t.PowerOnly ? $"{{\"entity_id\":\"{id}\"}}" : TurnOnJson(id, t);
+        string json = off || t.PowerOnly ? $"{{\"entity_id\":\"{id}\"}}"
+            : t.Effect != null ? new System.Text.Json.Nodes.JsonObject { ["entity_id"] = id, ["effect"] = t.Effect, ["brightness_pct"] = Math.Clamp(t.BrightnessPct, 1, 100) }.ToJsonString()
+            : TurnOnJson(id, t);
         await SendAsync(HttpMethod.Post, off ? "/api/services/light/turn_off" : "/api/services/light/turn_on", json, 8000).ConfigureAwait(false);
         Log.Write(off ? $"HA: {id} ← ugasi" : t.PowerOnly ? $"HA: {id} ← upali (lampa bez boje)"
+            : t.Effect != null ? $"HA: {id} ← efekt \"{t.Effect}\", {Math.Clamp(t.BrightnessPct, 1, 100)} %"
             : $"HA: {id} ← #{t.Color.R:X2}{t.Color.G:X2}{t.Color.B:X2}, {Math.Clamp(t.BrightnessPct, 1, 100)} %");
     }
 
@@ -352,6 +361,13 @@ public sealed class HomeAssistantManager : IDisposable
         var body = new JsonObject { ["entity_id"] = id };
         if (a?["brightness"] is JsonValue b) body["brightness"] = (int)Math.Round(b.GetValue<double>());
         string mode = a?["color_mode"]?.GetValue<string>() ?? "";
+        // lampa je prije SVITCA vrtjela svoj efekt: vrati efekt (boja tada nije važna)
+        string fx = a?["effect"] is JsonValue fv && fv.TryGetValue<string>(out var fs) ? fs : null;
+        if (!string.IsNullOrEmpty(fx) && fx is not ("none" or "None" or "off") && a?["effect_list"] is JsonArray)
+        {
+            body["effect"] = fx;
+            return ("turn_on", body.ToJsonString());
+        }
         if (mode == "color_temp" && a?["color_temp_kelvin"] is JsonValue k) body["color_temp_kelvin"] = (int)Math.Round(k.GetValue<double>());
         else if (a?["hs_color"] is JsonArray hs && hs.Count == 2) body["hs_color"] = new JsonArray(hs[0].GetValue<double>(), hs[1].GetValue<double>());
         else if (a?["rgb_color"] is JsonArray rgb && rgb.Count == 3) body["rgb_color"] = new JsonArray((int)rgb[0].GetValue<double>(), (int)rgb[1].GetValue<double>(), (int)rgb[2].GetValue<double>());

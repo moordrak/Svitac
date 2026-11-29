@@ -468,7 +468,15 @@ public static class SettingsStore
         s.HaToken ??= "";
         s.HaLamps ??= new();
         s.HaLamps.RemoveAll(l => l == null || string.IsNullOrWhiteSpace(l.EntityId));
-        foreach (var l in s.HaLamps) { l.Slot = Math.Clamp(l.Slot, 0, 8); l.Brightness = Math.Clamp(l.Brightness, 1, 100); l.Name ??= ""; }
+        foreach (var l in s.HaLamps)
+        {
+            l.Slot = Math.Clamp(l.Slot, 0, 8);
+            l.Brightness = Math.Clamp(l.Brightness, 1, 100);
+            l.Name ??= "";
+            l.Effect ??= "";
+            if (l.Mode is not ("static" or "cycle" or "effect")) l.Mode = "static";
+            l.CycleSeconds = Math.Clamp(l.CycleSeconds, 3, 120);
+        }
         if (s.HaExit is not ("restore" or "off" or "keep")) s.HaExit = "restore";
         if (!new[] { "dark", "onboard", "color", "palette", "effect" }.Contains(s.ExitKeyboard))
             s.ExitKeyboard = s.LightsOffOnExit ? "dark" : "onboard";

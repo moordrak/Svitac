@@ -2,6 +2,8 @@
 
 ## v2.5.1
 - **Lampe bez boje iz Home Assistanta:** lampe koje podržavaju samo paljenje i gašenje (ili samo bijelo svjetlo) sada prate temu: kad je rasvjeta upaljena, SVITAC ih samo upali (`light.turn_on` bez boje i svjetline), a gasi ih s ostalom rasvjetom. Ne zauzimaju boju iz palete, pa ostale lampe dobivaju iste boje kao prije. U `log.txt` piše `upali (lampa bez boje)`.
+- **Izmjena boja na lampama i trakama:** svaka lampa u boji ima način *statična boja*, *izmjena boja teme* ili *ugrađeni efekt lampe*. Kod izmjene boja lampa polako prelazi kroz boje trenutnog efekta. Svaka boja traje koliko zadaš (3–120 s, zadano 4 s), a svaka lampa kreće od svoje boje. Brže ne ide jer lampe preko oblaka odgovaraju za oko 1 s.
+- **Ugrađeni efekti:** ako Home Assistant za lampu javlja popis efekata (`effect_list`, npr. duga na LED traci), efekt se bira iz SVITCA i vrti ga sama lampa, glatko i u više boja. Pri izlazu se vraća i efekt koji je lampa imala prije SVITCA. Popis efekata svake lampe zapisuje se u `log.txt` pri spajanju.
 
 ## v2.5.0
 - **Lampe iz Home Assistanta:** nova stranica *Lampe*. SVITAC se spaja izravno na REST API Home Assistanta (adresa, npr. `http://192.168.8.170:8123`, i dugotrajni pristupni token iz *Profil → Sigurnost*), pa u HA ne treba ništa instalirati. Token se sprema šifriran za korisnika Windowsa (DPAPI).

@@ -235,7 +235,7 @@ internal sealed class HaPage : Panel
         _tFollow.Set(s.HaLamps.Count(l => l.Follow).ToString());
         _emptyNote.Visible = lights.Count == 0;
 
-        string key = string.Join("|", lights.Select(l => l.EntityId + ":" + l.Name));
+        string key = string.Join("|", lights.Select(l => l.EntityId + ":" + l.Name + ":" + l.SupportsColor + ":" + string.Join("/", l.Effects)));
         if (key != _listKey) RebuildRows(lights, null);
         _listKey = key;
         foreach (var row in _rows)
@@ -285,8 +285,12 @@ internal sealed class HaPage : Panel
         private readonly Label _info;
         private readonly Panel _swatch;
         private readonly ComboBox _slot;
-        private readonly NumericUpDown _bri;
+        private readonly NumericUpDown _bri, _secs;
+        private readonly ComboBox _mode, _fx;
+        private readonly Label _secsLbl;
+        private readonly FlowLayoutPanel _line2;
         private bool _loading;
+        private static readonly string[] Modes = { "static", "cycle", "effect" };
 
         private AppController C => _page._c;
 
@@ -325,7 +329,45 @@ internal sealed class HaPage : Panel
                 C.HaSettingsChanged();
             };
             row.Controls.AddRange(new Control[] { _swatch, _follow, _info, _slot, briLbl, _bri });
-            Root = row;
+
+            // drugi redak: način (statična boja, izmjena boja, ugrađeni efekt lampe)
+            _line2 = Ui.Flow();
+            _line2.Margin = new Padding(36, 0, 0, 6);
+            _mode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(3, 3, 10, 3) };
+            _mode.Items.AddRange(new object[] { L.T("statična boja"), L.T("izmjena boja teme") });
+            if (light.Effects.Length > 0) _mode.Items.Add(L.T("ugrađeni efekt lampe"));
+            _mode.SelectedIndexChanged += (_, _) =>
+            {
+                if (_loading || _demo != null || _mode.SelectedIndex < 0) return;
+                var c = Cfg(true);
+                c.Mode = Modes[_mode.SelectedIndex];
+                if (c.Mode == "effect" && string.IsNullOrEmpty(c.Effect) && Light.Effects.Length > 0) c.Effect = Light.Effects[0];
+                Log.Write($"HA: {EntityId} način {c.Mode}" + (c.Mode == "effect" ? $" ({c.Effect})" : c.Mode == "cycle" ? $" ({c.CycleSeconds} s)" : ""));
+                C.HaSettingsChanged();
+            };
+            _secsLbl = new Label { AutoSize = true, ForeColor = Theme.TextSoft, Margin = new Padding(3, 7, 4, 3), Text = L.T("svaka boja (s)") };
+            _secs = new NumericUpDown { Minimum = 3, Maximum = 120, Width = 62, Margin = new Padding(3, 4, 10, 3) };
+            _secs.ValueChanged += (_, _) =>
+            {
+                if (_loading || _demo != null) return;
+                Cfg(true).CycleSeconds = (int)_secs.Value;
+                C.HaSettingsChanged();
+            };
+            _fx = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new Padding(3, 3, 10, 3), MaxDropDownItems = 20 };
+            _fx.Items.AddRange(light.Effects.Select(e => (object)e).ToArray());
+            _fx.SelectedIndexChanged += (_, _) =>
+            {
+                if (_loading || _demo != null || _fx.SelectedIndex < 0) return;
+                Cfg(true).Effect = (string)_fx.SelectedItem;
+                Log.Write($"HA: {EntityId} efekt {_fx.SelectedItem}");
+                C.HaSettingsChanged();
+            };
+            _line2.Controls.AddRange(new Control[] { _mode, _secsLbl, _secs, _fx });
+
+            var root = Ui.Flow(FlowDirection.TopDown);
+            root.Controls.Add(row);
+            root.Controls.Add(_line2);
+            Root = root;
         }
 
         private HaLampConfig Cfg(bool create) =>
@@ -352,6 +394,19 @@ internal sealed class HaPage : Panel
                 _slot.Enabled = usable && cfg?.Follow == true && Light.SupportsColor;
                 _bri.Enabled = usable && cfg?.Follow == true && Light.SupportsColor;
                 _swatch.BackColor = target is { On: true } t ? t.Color : Theme.Surface;
+
+                string mode = cfg?.Mode ?? "static";
+                int mi = Array.IndexOf(Modes, mode);
+                if (mi >= _mode.Items.Count || mi < 0) mi = 0;
+                if (!_mode.DroppedDown) _mode.SelectedIndex = mi;
+                if (!_secs.Focused) _secs.Value = Math.Clamp(cfg?.CycleSeconds ?? 4, 3, 120);
+                int fi = Array.IndexOf(Light.Effects, cfg?.Effect ?? "");
+                if (!_fx.DroppedDown && fi >= 0) _fx.SelectedIndex = fi;
+                _line2.Visible = Light.SupportsColor && cfg?.Follow == true;
+                _line2.Enabled = usable;
+                _secsLbl.Visible = _secs.Visible = mi == 1;
+                _fx.Visible = mi == 2;
+                _slot.Enabled &= mi != 2;
             }
             finally { _loading = false; }
         }
