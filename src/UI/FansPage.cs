@@ -117,6 +117,7 @@ internal sealed class FansPage : Panel
 
         var flow = Ui.Flow(FlowDirection.TopDown);
         flow.BackColor = Theme.Ground;
+        CardLayout.Attach(flow);
 
         // ---- profil i zaštita
         var prof = Ui.Flow(FlowDirection.TopDown);
@@ -608,15 +609,17 @@ internal sealed class FanCard : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? Theme.Surface);
+        Theme.ClearBehind(this, g, Theme.Surface);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         bool on = (_r.Rpm ?? 0) > 0;
-        using (var b = new SolidBrush(_selected ? Theme.AccentBg : Theme.ControlBg)) g.FillRectangle(b, r);
-        using (var p = new Pen(_selected ? Theme.Accent : on ? Theme.Border : Theme.BorderSoft, _selected ? 1.6f : 1f))
+        using (var shape = Theme.Hud ? new GraphicsPath() : Theme.SmallShape(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 0))
         {
+            if (Theme.Hud) shape.AddRectangle(r);
+            using (var b = new SolidBrush(_selected ? Theme.AccentBg : Theme.ControlBg)) g.FillPath(b, shape);
+            using var p = new Pen(_selected ? Theme.Accent : on && Theme.Hud ? Theme.Border : Theme.BorderSoft, _selected ? 1.6f : 1f);
             if (_hidden) p.DashStyle = DashStyle.Dash;   // skriven, prikazan samo dok je uključeno „Prikaži skrivene“
-            g.DrawRectangle(p, r);
+            g.DrawPath(p, shape);
         }
 
         // rotor
@@ -763,7 +766,7 @@ internal sealed class CurveEditor : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? Theme.Surface);
+        Theme.ClearBehind(this, g, Theme.Surface);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var r = Plot;
         using (var bg = new SolidBrush(Theme.Input)) g.FillRectangle(bg, r);

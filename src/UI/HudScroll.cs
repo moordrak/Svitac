@@ -104,8 +104,20 @@ internal sealed class HudScrollBar : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? Theme.Ground);
+        Theme.ClearBehind(this, g, Theme.Ground);
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        if (!Theme.Hud)
+        {
+            // ostale teme: tanak zaobljen klizač bez staze
+            var tt = Thumb();
+            int a2 = _drag ? 220 : _hover ? 170 : 110;
+            float tw = Math.Min(tt.Width, LogicalToDeviceUnits(_hover || _drag ? 6 : 4));
+            var rr = new RectangleF(Width / 2f - tw / 2f, tt.Y + 1, tw, Math.Max(6, tt.Height - 2));
+            using var tp = Theme.Rounded(rr, tw / 2f);
+            using var tb = new SolidBrush(Color.FromArgb(a2, Theme.Kind == ThemeKind.Grafit ? Theme.Muted : Theme.Light ? Theme.Muted : Theme.TextSoft));
+            g.FillPath(tb, tp);
+            return;
+        }
         // staza: tanka linija s kvačicama na krajevima
         float cx = Width / 2f;
         using (var p = new Pen(Theme.BorderSoft, 1f)) g.DrawLine(p, cx, 3, cx, Height - 4);
@@ -323,7 +335,7 @@ internal static class DarkScroll
 
     public static void Apply(IntPtr hwnd)
     {
-        try { SetWindowTheme(hwnd, "DarkMode_Explorer", null); } catch { }
+        try { SetWindowTheme(hwnd, Theme.Light ? "Explorer" : "DarkMode_Explorer", null); } catch { }
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -84,7 +84,17 @@ public sealed class MainForm : Form
     // postavke
     private CheckBox _autostart, _zoneTest, _lightsOffOnExit, _lightsOffWithDisplays;
     private List<KeyDef> _shownKeys;
-    private ComboBox _layoutCombo, _zoneKey, _langCombo;
+    private ComboBox _layoutCombo, _zoneKey, _langCombo, _themeCombo;
+    private Label _themeHelp;
+
+    private static readonly (ThemeKind Kind, string Name, string Help)[] Themes =
+    {
+        (ThemeKind.Hud, L.N("HUD (izvorni)"), L.N("Tamna zapovjedna ploča s odrezanim kutovima.")),
+        (ThemeKind.Staklo, L.N("Staklo"), L.N("Izgled Windowsa 11: zaobljene kartice i mirne boje.")),
+        (ThemeKind.Grafit, L.N("Grafit"), L.N("Uska traka s ikonama i više mjesta za sadržaj.")),
+        (ThemeKind.Aurora, L.N("Aurora"), L.N("Izbornik na vrhu; sjaj u zaglavlju prati boje palete.")),
+        (ThemeKind.Studio, L.N("Studio"), L.N("Svijetla tema s bijelim karticama.")),
+    };
     private NumericUpDown _fps, _zoneNum;
     private Label _devInfo;
     private CheckBox _zoneAuto;
@@ -163,6 +173,8 @@ public sealed class MainForm : Form
     public MainForm(AppController controller)
     {
         _c = controller;
+        Theme.Use(Theme.Parse(_c.Settings.UiTheme));
+        UpdateGlow();
         Text = "SVITAC";
         Icon = IconFactory.AppIcon;
         StartPosition = FormStartPosition.CenterScreen;
@@ -197,13 +209,51 @@ public sealed class MainForm : Form
         if (_header == null || _headerRight == null) return;
         if (_headerProf != null && _profileCombo != null)
         {
-            // stupac s profilom uvijek visok koliko oznaka + cijeli izbornik (s donjim rubom)
+            // donji rub izbornika profila poravnat s donjim rubom pokazivača telemetrije
             var lbl = _headerProf.Controls[0];
-            int h = lbl.Height + lbl.Margin.Vertical + _profileCombo.Height + _profileCombo.Margin.Vertical;
+            int teleH = _tFps.Height + _tFps.Margin.Top;
+            int top = Math.Max(0, teleH - _profileCombo.Height - lbl.Height - 6);
+            if (lbl.Margin.Top != top) lbl.Margin = new Padding(0, top, 0, 6);
+            if (_profileCombo.Margin != Padding.Empty) _profileCombo.Margin = Padding.Empty;
+            int h = Math.Max(teleH, lbl.Height + top + 6 + _profileCombo.Height);
             if (_headerProf.MinimumSize.Height != h) _headerProf.MinimumSize = new Size(0, h);
         }
         int need = _headerRight.GetPreferredSize(Size.Empty).Height + _header.Padding.Vertical + 2;
-        _header.Height = Math.Max(100, need);
+        _header.Height = Math.Max(Theme.TopNav ? 96 : 100, need);
+        if (_glow != null)
+        {
+            int devH = _devStrip == null ? 0 : _devStrip.GetPreferredSize(new Size(_glow.Width, 0)).Height;
+            if (_devStrip != null && _devStrip.Height != devH) _devStrip.Height = devH;
+            _glow.Height = _navBand.Height + _header.Height + devH;
+        }
+    }
+
+    // Aurora: gornji dio sa sjajem (izbornik, zaglavlje, uređaji)
+    private GlowPanel _glow;
+    private FlowLayoutPanel _navFlow;
+    private Panel _navBand;
+    private FlowLayoutPanel _devStrip;
+    private readonly ToolTip _railTip = new();
+
+    /// <summary>Aurora: sjaj zaglavlja prati dvije boje trenutnog efekta (iz odabrane palete). Ne animira se.</summary>
+    private void UpdateGlow()
+    {
+        if (Theme.Kind != ThemeKind.Aurora) return;
+        try
+        {
+            var cur = _c.ManualProfile?.Lighting?.Current;
+            if (cur == null) return;
+            var cols = cur.ActiveColors();
+            if (Theme.SetGlow(ColorTranslator.FromHtml(cols[0]), ColorTranslator.FromHtml(cols[^1])) && _glow != null)
+            {
+                _glow.Invalidate(true);
+                foreach (var hb in _sideBank) hb?.Invalidate();
+                _host?.Invalidate(true);
+            }
+        }
+        catch
+        {
+        }
     }
 
     protected override void OnShown(EventArgs e)
@@ -231,25 +281,6 @@ public sealed class MainForm : Form
             int max = btns.Max(b => Math.Max(b.Width, b.GetPreferredSize(Size.Empty).Width));
             foreach (var b in btns)
                 if (b.MinimumSize.Width != max) b.MinimumSize = new Size(max, b.MinimumSize.Height);
-        }
-        finally
-        {
-            _equalizing = false;
-        }
-    }
-
-    /// <summary>Pločice (Card) u stupcu dobiju istu širinu: širinu najšire.</summary>
-    private void EqualizeCards(Control parent)
-    {
-        if (_equalizing) return;
-        _equalizing = true;
-        try
-        {
-            var cards = parent.Controls.OfType<Card>().Where(c => c.Controls.Count > 0).ToList();
-            if (cards.Count < 2) return;
-            int max = cards.Max(c => c.Controls.Cast<Control>().Max(x => x.Right) + c.Padding.Right);
-            foreach (var c in cards)
-                if (c.MinimumSize.Width != max) c.MinimumSize = new Size(max, 0);
         }
         finally
         {
@@ -313,86 +344,191 @@ public sealed class MainForm : Form
 
     private void BuildLayout()
     {
-        // ---- bočni izbornik
-        var side = new Panel { Dock = DockStyle.Left, Width = 244, BackColor = Theme.Sidebar, Padding = new Padding(16, 18, 16, 16) };
+        // ---- bočni izbornik (HUD, Staklo, Studio), uska traka s ikonama (Grafit) ili izbornik na vrhu (Aurora)
+        bool rail = Theme.IconRail, top = Theme.TopNav;
+        var side = new Panel { Dock = DockStyle.Left, Width = rail ? 72 : 244, BackColor = Theme.Sidebar, Padding = rail ? new Padding(14, 16, 14, 12) : new Padding(16, 18, 16, 16) };
         side.Paint += (_, e) =>
         {
             using var p = new Pen(Theme.BorderSoft);
             e.Graphics.DrawLine(p, side.Width - 1, 0, side.Width - 1, side.Height);
         };
-        var brand = new Panel { Dock = DockStyle.Top, Height = 66, BackColor = Theme.Sidebar };
+        string version = "v" + typeof(MainForm).Assembly.GetName().Version?.ToString(3);
+        var brand = new Panel { Dock = top ? DockStyle.Left : DockStyle.Top, Height = rail ? 52 : 66, Width = 190, BackColor = top ? Color.Transparent : Theme.Sidebar };
         brand.Paint += (_, e) =>
         {
             var g = e.Graphics;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-            g.DrawIcon(IconFactory.LogoIcon(44), new Rectangle(0, 4, 44, 44));
-            using var f1 = Theme.Heading(15f);
-            using var f2 = Theme.Mono(7.5f);
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            Theme.DrawSpaced(g, "SVITAC", f1, Theme.Text, new PointF(54, 6), 2.5f);
-            TextRenderer.DrawText(g, "v" + typeof(MainForm).Assembly.GetName().Version?.ToString(3) + " · RGB", f2, new Point(56, 32), Theme.Muted);
+            if (rail)
+            {
+                g.DrawIcon(IconFactory.LogoIcon(32), new Rectangle((brand.Width - 36) / 2, 2, 36, 36));
+                return;
+            }
+            int iy = top ? (brand.Height - 40) / 2 : 4, isz = top ? 40 : 44;
+            g.DrawIcon(IconFactory.LogoIcon(isz), new Rectangle(0, iy, isz, isz));
+            using var f1 = Theme.Heading(top ? 14f : 15f);
+            using var f2 = Theme.Mono(7.5f);
+            float tx = isz + 10, ty = top ? iy + 1 : 6;
+            if (Theme.Hud) Theme.DrawSpaced(g, "SVITAC", f1, Theme.Text, new PointF(tx, ty), 2.5f);
+            else TextRenderer.DrawText(g, "SVITAC", f1, new Point((int)tx, (int)ty), Theme.Text, TextFormatFlags.NoPrefix);
+            TextRenderer.DrawText(g, version + " · RGB", f2, new Point((int)tx + 2, (int)ty + 26), Theme.Muted);
         };
 
-        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, BackColor = Theme.Sidebar, Padding = new Padding(0, 10, 0, 0) };
+        var nav = new FlowLayoutPanel
+        {
+            Dock = top ? DockStyle.None : DockStyle.Top,
+            FlowDirection = top ? FlowDirection.LeftToRight : FlowDirection.TopDown,
+            WrapContents = false,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            BackColor = top ? Color.Transparent : Theme.Sidebar,
+            Padding = top ? new Padding(4) : new Padding(0, 10, 0, 0)
+        };
+        if (top)
+            nav.Paint += (_, e) =>
+            {
+                // podloga izbornika u obliku pilule
+                var g = e.Graphics;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                var r = new RectangleF(0.5f, 0.5f, nav.Width - 1.5f, nav.Height - 1.5f);
+                using var path = Theme.Rounded(r, r.Height / 2f);
+                using (var b = new SolidBrush(Color.FromArgb(22, 255, 255, 255))) g.FillPath(b, path);
+                using (var p = new Pen(Color.FromArgb(34, 255, 255, 255))) g.DrawPath(p, path);
+            };
+        _navFlow = nav;
 
         // stanje uređaja
-        var devices = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, BackColor = Theme.Sidebar, Padding = new Padding(0, 0, 0, 10) };
-        devices.Controls.Add(new Label { Text = L.T("Uređaji").ToUpperInvariant(), AutoSize = true, Font = Theme.Mono(7.5f), ForeColor = Theme.Muted, Margin = new Padding(0, 0, 0, 6) });
+        var devices = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            FlowDirection = rail ? FlowDirection.LeftToRight : FlowDirection.TopDown,
+            WrapContents = rail,
+            AutoSize = true,
+            BackColor = Theme.Sidebar,
+            Padding = new Padding(0, 0, 0, 10)
+        };
+        if (rail) devices.MaximumSize = new Size(44, 0);
+        string devCaption = Theme.Caps ? L.T("Uređaji").ToUpperInvariant() : L.T("Uređaji");
+        if (!rail) devices.Controls.Add(new Label { Text = devCaption, AutoSize = true, Font = Theme.Hud ? Theme.Mono(7.5f) : Theme.UiFont(8.5f), ForeColor = Theme.Muted, Margin = new Padding(0, 0, 0, 6) });
         _chipKb = new DeviceChip("G815");
         _chipMouse = new DeviceChip(L.T("Miš"));
         _chipPc = new DeviceChip("ASRock RGB");
         _chipRam = new DeviceChip("Kingston Fury");
         _chipWled = new DeviceChip("WLED");
         _chipHa = new DeviceChip("Home Assistant");
-        devices.Controls.AddRange(new Control[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa });
-
-        var bankCard = new Panel { Dock = DockStyle.Bottom, Height = 84, BackColor = Theme.Sidebar };
-        bankCard.Paint += (_, e) =>
+        var chips = new[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa };
+        foreach (var ch in chips)
         {
-            using var f = Theme.Mono(7.5f);
-            TextRenderer.DrawText(e.Graphics, L.T("Aktivna banka").ToUpperInvariant(), f, new Point(0, 4), Theme.Muted);
-        };
+            if (rail)
+            {
+                ch.DotOnly = true;
+                var chip = ch;
+                ch.MouseEnter += (_, _) => _railTip.SetToolTip(chip, chip.Text + ": " + chip.Detail);
+            }
+            else if (top)
+            {
+                ch.Pill = true;
+                ch.Margin = new Padding(0, 0, 8, 0);
+                ch.FitPill();
+            }
+        }
+        if (!top) devices.Controls.AddRange(chips);
+
+        int bankStep = rail ? 34 : Theme.Hud ? 64 : 62;
+        var bankCard = new Panel { Dock = top ? DockStyle.Right : DockStyle.Bottom, Height = rail ? 3 * bankStep + 22 : 84, Width = 3 * bankStep + 8, BackColor = top ? Color.Transparent : Theme.Sidebar };
+        if (!rail && !top)
+            bankCard.Paint += (_, e) =>
+            {
+                using var f = Theme.Hud ? Theme.Mono(7.5f) : Theme.UiFont(8.5f);
+                string cap = Theme.Caps ? L.T("Aktivna banka").ToUpperInvariant() : L.T("Aktivna banka");
+                TextRenderer.DrawText(e.Graphics, cap, f, new Point(0, 4), Theme.Muted);
+            };
         for (int i = 0; i < 3; i++)
         {
             int bank = i + 1;
-            var btn = new HexButton("M" + bank) { Location = new Point(i * 64, 26) };
+            var btn = new HexButton("M" + bank);
+            btn.Location = rail ? new Point(2, 14 + i * bankStep) : top ? new Point(i * bankStep, 9) : new Point(i * bankStep, Theme.Hud ? 26 : 30);
             btn.Click += (_, _) => _c.SetBank(bank);
+            if (rail || top) _railTip.SetToolTip(btn, L.T("Aktivna banka") + ": M" + bank);
             _sideBank[i] = btn;
             bankCard.Controls.Add(btn);
         }
 
-        side.Controls.Add(nav);
-        side.Controls.Add(brand);
-        side.Controls.Add(devices);
-        side.Controls.Add(bankCard);
-        // u niskom prozoru uređaji prelaze u jedan redak, da se ne preklapaju s izbornikom
-        var chips = new[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa };
-        side.Resize += (_, _) =>
+        if (top)
         {
-            int full = 20 + chips.Length * 50 + 10;
-            int free = side.ClientSize.Height - side.Padding.Vertical - brand.Height - nav.Height - bankCard.Height;
-            bool compact = free < full;
-            foreach (var ch in chips) ch.Compact = compact;
-        };
+            // Aurora: traka na vrhu (logo, izbornik u sredini, banke desno)
+            _navBand = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Color.Transparent, Padding = new Padding(28, 12, 28, 0) };
+            _navBand.Controls.Add(nav);
+            _navBand.Controls.Add(brand);
+            _navBand.Controls.Add(bankCard);
+            void PlaceNav()
+            {
+                int avail = _navBand.ClientSize.Width;
+                int x = Math.Max(brand.Right + 12, (avail - nav.Width) / 2);
+                if (x + nav.Width > bankCard.Left - 12) x = Math.Max(brand.Right + 12, bankCard.Left - 12 - nav.Width);
+                nav.Location = new Point(x, 12 + (_navBand.ClientSize.Height - 12 - nav.Height) / 2);
+            }
+            _navBand.Resize += (_, _) => PlaceNav();
+            nav.SizeChanged += (_, _) => PlaceNav();
+            _devStrip = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = false, WrapContents = true, BackColor = Color.Transparent, Padding = new Padding(30, 0, 24, 14) };
+            _devStrip.Controls.AddRange(chips);
+        }
+        else
+        {
+            side.Controls.Add(nav);
+            side.Controls.Add(brand);
+            side.Controls.Add(devices);
+            side.Controls.Add(bankCard);
+            // u niskom prozoru uređaji prelaze u jedan redak, da se ne preklapaju s izbornikom
+            if (!rail)
+                side.Resize += (_, _) =>
+                {
+                    int full = 20 + chips.Length * 50 + 10;
+                    int free = side.ClientSize.Height - side.Padding.Vertical - brand.Height - nav.Height - bankCard.Height;
+                    bool compact = free < full;
+                    foreach (var ch in chips) ch.Compact = compact;
+                };
+        }
 
-        // ---- zaglavlje: naslov (HUD), telemetrija, profil
-        _header = new Panel { Dock = DockStyle.Top, Height = 100, BackColor = Theme.Ground, Padding = new Padding(32, 20, 24, 10) };
+        // ---- zaglavlje: naslov, telemetrija, profil
+        var headerBack = top ? Color.Transparent : Theme.Ground;
+        _header = new Panel { Dock = DockStyle.Top, Height = 100, BackColor = headerBack, Padding = new Padding(32, top ? 8 : 20, 24, 10) };
         _header.Paint += (_, e) =>
         {
             var g = e.Graphics;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            using var tf = Theme.Heading(21f);
-            int titleRight = (int)Math.Ceiling(Theme.DrawSpaced(g, _titleText.ToUpperInvariant(), tf, Theme.Text, new PointF(30, 18), 3f));
+            int titleRight;
+            int subY;
+            if (Theme.Hud)
+            {
+                using var tf = Theme.Heading(21f);
+                titleRight = (int)Math.Ceiling(Theme.DrawSpaced(g, _titleText.ToUpperInvariant(), tf, Theme.Text, new PointF(30, 18), 3f));
+                subY = 60;
+            }
+            else
+            {
+                float size = Theme.Kind switch { ThemeKind.Grafit => 15f, ThemeKind.Aurora => 25f, _ => 20f };
+                using var tf = Theme.Heading(size);
+                var at = new Point(30, Theme.Kind switch { ThemeKind.Grafit => 24, ThemeKind.Aurora => 6, _ => 16 });
+                TextRenderer.DrawText(g, _titleText, tf, at, Theme.Text, TextFormatFlags.NoPrefix);
+                var sz = TextRenderer.MeasureText(_titleText, tf, Size.Empty, TextFormatFlags.NoPrefix);
+                titleRight = at.X + sz.Width;
+                subY = at.Y + sz.Height + (Theme.Kind == ThemeKind.Grafit ? 0 : 2);
+            }
             if (titleRight != _titleRight) { _titleRight = titleRight; BeginInvoke(ArrangeHeader); }
             using var sf = Theme.UiFont(10f);
             int subW = _headerRight != null ? _headerRight.Left - 32 - 16 : _header.Width - 620;
-            TextRenderer.DrawText(g, _subtitleText, sf, new Rectangle(32, 60, Math.Max(100, subW), 22), Theme.TextSoft, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-            using var p = new Pen(Theme.BorderSoft);
-            g.DrawLine(p, 24, _header.Height - 1, _header.Width - 24, _header.Height - 1);
-            Theme.GlowLine(g, new PointF(24, _header.Height - 1), new PointF(110, _header.Height - 1), Theme.Accent, 1);
+            TextRenderer.DrawText(g, _subtitleText, sf, new Rectangle(32, subY, Math.Max(100, subW), 22), Theme.TextSoft, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            if (Theme.Hud || Theme.IconRail)
+            {
+                using var p = new Pen(Theme.BorderSoft);
+                int x0 = Theme.Hud ? 24 : 0, x1 = Theme.Hud ? _header.Width - 24 : _header.Width;
+                g.DrawLine(p, x0, _header.Height - 1, x1, _header.Height - 1);
+            }
+            if (Theme.Hud) Theme.GlowLine(g, new PointF(24, _header.Height - 1), new PointF(110, _header.Height - 1), Theme.Accent, 1);
         };
-        var right = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = Theme.Ground, Padding = new Padding(0, 4, 0, 0) };
+        var right = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = headerBack, Padding = new Padding(0, 4, 0, 0) };
         _tFps = new TeleBox("FPS", 104) { Spark = true, Template = "00" };
         _tPackets = new TeleBox(L.T("Paketa"), 92) { Template = "00.0" };
         _tSend = new TeleBox(L.T("Slanje"), 92) { Template = "00.0 ms" };
@@ -402,8 +538,8 @@ public sealed class MainForm : Form
         foreach (var t in new[] { _tHdrCpu, _tHdrGpu, _tFps, _tPackets, _tSend, _tBusy }) t.Fit();
         _tHdrGpu.Margin = new Padding(0, 0, 14, 0);   // malo razmaka između temperatura i telemetrije tipkovnice
         right.Controls.AddRange(new Control[] { _tHdrCpu, _tHdrGpu, _tFps, _tPackets, _tSend, _tBusy });
-        var prof = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Theme.Ground, Margin = new Padding(12, 0, 0, 0) };
-        prof.Controls.Add(new Label { Text = L.T("Profil").ToUpperInvariant(), AutoSize = true, Font = Theme.Mono(7.5f), ForeColor = Theme.Muted, Margin = new Padding(0, 4, 0, 6) });
+        var prof = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = headerBack, Margin = new Padding(12, 0, 0, 0) };
+        prof.Controls.Add(new Label { Text = Theme.Caps ? L.T("Profil").ToUpperInvariant() : L.T("Profil"), AutoSize = true, Font = Theme.Hud ? Theme.Mono(7.5f) : Theme.UiFont(8.5f), ForeColor = Theme.Muted, Margin = new Padding(0, 4, 0, 6) });
         _profileCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(0, 0, 0, 3) };
         _profileCombo.SelectedIndexChanged += (_, _) =>
         {
@@ -419,9 +555,19 @@ public sealed class MainForm : Form
         _header.Controls.Add(right);
         _headerRight = right;
         _header.Resize += (_, _) => ArrangeHeader();
+        if (top)
+        {
+            _glow = new GlowPanel { Dock = DockStyle.Top, Height = 220 };
+            _glow.Controls.Add(_devStrip);
+            _glow.Controls.Add(_header);
+            _glow.Controls.Add(_navBand);
+            _glow.Resize += (_, _) => FitHeader();
+        }
 
         // ---- stranice
-        _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(24, 12, 24, 12) };
+        // Aurora: stranice centrirane, s nešto više slobodnog prostora lijevo i desno
+        int hostX = Theme.Kind == ThemeKind.Aurora ? 30 : 24;
+        _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(hostX, 12, hostX, 12) };
         AddPage(nav, L.T("Osvjetljenje"), "\uE706", L.T("Klikni ili povuci preko tipki za odabir, zatim ih oboji kistom."), BuildLightingTab());
         _mousePage = new MousePage(_c, ShowPage);
         AddPage(nav, L.T("Miš"), "\uE962", L.T("DPI, odziv i tipke, upisani u memoriju miša."), _mousePage);
@@ -444,15 +590,22 @@ public sealed class MainForm : Form
         status.Items.AddRange(new ToolStripItem[] { _stDevice, _stProfile, _stBank, _stInfo });
 
         Controls.Add(_host);
-        Controls.Add(_header);
-        Controls.Add(side);
+        if (top)
+            Controls.Add(_glow);
+        else
+        {
+            Controls.Add(_header);
+            Controls.Add(side);
+        }
         Controls.Add(status);
         ShowPage(0);
     }
 
     private void AddPage(FlowLayoutPanel nav, string title, string glyph, string subtitle, Control page)
     {
-        var btn = new NavButton(title, glyph) { Width = 206 };
+        var btn = new NavButton(title, glyph) { Width = Theme.IconRail ? 44 : 206 };
+        if (Theme.TopNav) btn.Width = btn.PillWidth();
+        if (Theme.IconRail) _railTip.SetToolTip(btn, title);
         int index = _pages.Count;
         btn.Click += (_, _) => ShowPage(index);
         nav.Controls.Add(btn);
@@ -498,6 +651,7 @@ public sealed class MainForm : Form
         split.Controls.Add(_kbView, 0, 0);
 
         var controls = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true };
+        CardLayout.Attach(controls);
 
         // --- efekt
         var fx = Ui.Flow(FlowDirection.TopDown);
@@ -832,7 +986,7 @@ public sealed class MainForm : Form
             b.AutoSizeMode = AutoSizeMode.GrowOnly;
             b.MinimumSize = new Size(LogicalToDeviceUnits(210), 0);
         }
-        _recInfo = new Label { AutoSize = true, ForeColor = Color.FromArgb(255, 138, 155), Margin = new Padding(0, 6, 0, 0) };
+        _recInfo = new Label { AutoSize = true, ForeColor = Theme.DangerText, Margin = new Padding(0, 6, 0, 0) };
         recRow.Controls.Add(_recInfo);
         recRow.Controls.Add(new Label
         {
@@ -960,19 +1114,19 @@ public sealed class MainForm : Form
     private Control BuildProfilesTab()
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+        // dvije pločice jedna do druge, visoke koliko treba (popisi imaju stalnu visinu, ne idu do dna)
+        var row = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, BackColor = Theme.Ground };
+        CardLayout.Attach(row);
 
-        var left = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1 };
-        left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        left.Controls.Add(Ui.Lbl(L.T("Profili:"), true), 0, 0);
-        _profList = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
+        // Aurora ima cijelu širinu prozora (izbornik je gore), pa popisi mogu biti širi
+        bool wide = Theme.Kind == ThemeKind.Aurora;
+        var left = Ui.Flow(FlowDirection.TopDown);
+        _profList = new ListBox { Size = new Size(wide ? 500 : 440, 300), IntegralHeight = false, Margin = new Padding(3, 3, 3, 8) };
         _profList.SelectedIndexChanged += (_, _) => RefreshApps();
-        left.Controls.Add(HudScrollHost.Wrap(_profList), 0, 1);
+        var profHost = HudScrollHost.Wrap(_profList);
+        left.Controls.Add(profHost);
         var pb = Ui.Flow();
+        pb.MaximumSize = new Size(452, 0);
         pb.Controls.Add(Ui.Btn(L.T("Novi"), (_, _) => NewProfile(false)));
         pb.Controls.Add(Ui.Btn(L.T("Dupliciraj"), (_, _) => NewProfile(true)));
         pb.Controls.Add(Ui.Btn(L.T("Preimenuj"), (_, _) => RenameProfile()));
@@ -981,31 +1135,46 @@ public sealed class MainForm : Form
         {
             if (SelectedProfile is { } sp) { _c.SetActiveProfile(sp.Name); ReloadAll(); }
         }));
-        left.Controls.Add(pb, 0, 2);
-        table.Controls.Add(left, 0, 0);
+        left.Controls.Add(pb);
+        var leftCard = Ui.Group(L.T("Profili"), left);
+        row.Controls.Add(leftCard);
 
-        var right = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 5, ColumnCount = 1, Padding = new Padding(10, 0, 0, 0) };
-        right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var right = Ui.Flow(FlowDirection.TopDown);
         _autoSwitch = new CheckBox { Text = L.T("Automatski mijenjaj profil prema aktivnoj aplikaciji"), AutoSize = true };
         _autoSwitch.CheckedChanged += (_, _) => { if (_loading) return; _c.Settings.AutoSwitch = _autoSwitch.Checked; _c.SaveSoon(); };
-        right.Controls.Add(_autoSwitch, 0, 0);
-        _effLabel = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 10) };
-        right.Controls.Add(_effLabel, 0, 1);
-        right.Controls.Add(Ui.Lbl(L.T("Aplikacije koje uključuju odabrani profil:"), true), 0, 2);
-        _appList = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
-        right.Controls.Add(HudScrollHost.Wrap(_appList), 0, 3);
+        right.Controls.Add(_autoSwitch);
+        _effLabel = new Label { AutoSize = true, MaximumSize = new Size(wide ? 640 : 520, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 10) };
+        right.Controls.Add(_effLabel);
+        right.Controls.Add(Ui.Lbl(L.T("Aplikacije koje uključuju odabrani profil:")));
+        _appList = new ListBox { Size = new Size(wide ? 640 : 520, 200), IntegralHeight = false, Margin = new Padding(3, 3, 3, 8) };
+        var appHost = HudScrollHost.Wrap(_appList);
+        right.Controls.Add(appHost);
         var ab = Ui.Flow();
         ab.Controls.Add(Ui.Btn(L.T("Dodaj iz pokrenutih…"), (_, _) => AddAppFromRunning()));
         ab.Controls.Add(Ui.Btn(L.T("Dodaj .exe…"), (_, _) => AddAppFromFile()));
         ab.Controls.Add(Ui.Btn(L.T("Ukloni"), (_, _) => RemoveApp()));
-        right.Controls.Add(ab, 0, 4);
-        table.Controls.Add(right, 1, 0);
+        right.Controls.Add(ab);
+        var rightCard = Ui.Group(L.T("Aplikacije"), right);
+        row.Controls.Add(rightCard);
 
-        page.Controls.Add(table);
+        // obje pločice iste visine: popis aplikacija nadoknadi razliku
+        bool fitting = false;
+        row.Layout += (_, _) =>
+        {
+            if (fitting) return;
+            fitting = true;
+            try
+            {
+                int d = leftCard.Height - rightCard.Height;
+                if (d != 0 && appHost.Height + d >= 120) appHost.Height += d;
+            }
+            finally
+            {
+                fitting = false;
+            }
+        };
+
+        page.Controls.Add(HudScrollHost.Wrap(row));
         return page;
     }
 
@@ -1013,7 +1182,8 @@ public sealed class MainForm : Form
     private ComboBox _exitMode, _exitPalette, _exitEffect;
     private Button _exitColorBtn;
     private NumericUpDown _exitSpeed;
-    private Label _exitSpeedLbl, _exitNote;
+    private Label _exitSpeedLbl, _exitNote, _exitLbl;
+    private static readonly Padding SettingsComboMargin = new(3, 3, 3, 5);
     private static readonly string[] ExitModes = { "dark", "onboard", "color", "palette", "effect" };
     private List<(string Id, string Name)> _exitPalettes = new();
 
@@ -1021,8 +1191,10 @@ public sealed class MainForm : Form
     {
         var box = Ui.Flow(FlowDirection.TopDown);
         var row = Ui.Flow(FlowDirection.LeftToRight);
-        row.Controls.Add(new Label { AutoSize = true, Margin = new Padding(3, 7, 6, 3), Text = L.T("Tipkovnica nakon izlaza:") });
-        _exitMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
+        row.Margin = new Padding(0, 4, 0, 2);
+        _exitLbl = Ui.Lbl(L.T("Tipkovnica nakon izlaza:"));
+        row.Controls.Add(_exitLbl);
+        _exitMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250, Margin = SettingsComboMargin };
         _exitMode.Items.AddRange(new object[]
         {
             L.T("ugašena"), L.T("ugrađeni profil tipkovnice"), L.T("jedna boja"), L.T("paleta boja"), L.T("ugrađeni efekt tipkovnice")
@@ -1148,8 +1320,10 @@ public sealed class MainForm : Form
         general.Controls.Add(_lightsOffWithDisplays);
 
         var langRow = Ui.Flow();
-        langRow.Controls.Add(Ui.Lbl(L.T("Jezik / Language:")));
-        _langCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
+        langRow.Margin = new Padding(0, 4, 0, 4);
+        var langLbl = Ui.Lbl(L.T("Jezik / Language:"));
+        langRow.Controls.Add(langLbl);
+        _langCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = SettingsComboMargin };
         _langCombo.Items.Add(L.T("Prema Windowsima") + $" ({L.Languages.First(x => x.Code == L.SystemLanguage).Name})");
         foreach (var (_, name) in L.Languages) _langCombo.Items.Add(name);
         _langCombo.SelectedIndexChanged += (_, _) =>
@@ -1166,9 +1340,36 @@ public sealed class MainForm : Form
         langRow.Controls.Add(_langCombo);
         general.Controls.Add(langRow);
 
+        var themeRow = Ui.Flow();
+        themeRow.Margin = new Padding(0, 4, 0, 4);
+        var themeLbl = Ui.Lbl(L.T("Izgled:"));
+        themeRow.Controls.Add(themeLbl);
+        _themeCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = SettingsComboMargin };
+        foreach (var (_, name, _) in Themes) _themeCombo.Items.Add(L.T(name));
+        _themeHelp = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(8, 8, 0, 0) };
+        _themeCombo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_themeCombo.SelectedIndex < 0) return;
+            _themeHelp.Text = L.T(Themes[_themeCombo.SelectedIndex].Help);
+            if (_loading) return;
+            var kind = Themes[_themeCombo.SelectedIndex].Kind;
+            string id = Theme.Id(kind);
+            if (id == (string.IsNullOrEmpty(_c.Settings.UiTheme) ? "hud" : _c.Settings.UiTheme)) return;
+            _c.Settings.UiTheme = id;
+            _c.SaveSoon();
+            Theme.Use(kind);
+            // prozor se ponovno složi u novom izgledu
+            BeginInvoke(() => TrayContext.Current?.ReopenForm());
+        };
+        themeRow.Controls.Add(_themeCombo);
+        themeRow.Controls.Add(_themeHelp);
+        general.Controls.Add(themeRow);
+
         var row = Ui.Flow();
-        row.Controls.Add(Ui.Lbl(L.T("Raspored tipkovnice:")));
-        _layoutCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+        row.Margin = new Padding(0, 4, 0, 6);
+        var layoutLbl = Ui.Lbl(L.T("Raspored tipkovnice:"));
+        row.Controls.Add(layoutLbl);
+        _layoutCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = SettingsComboMargin };
         _layoutCombo.Items.AddRange(new object[] { L.T("ISO (hrvatski / EU)"), L.T("ANSI (US)") });
         _layoutCombo.SelectedIndexChanged += (_, _) =>
         {
@@ -1180,7 +1381,7 @@ public sealed class MainForm : Form
         };
         row.Controls.Add(_layoutCombo);
         row.Controls.Add(Ui.Lbl(L.T("   Osvježavanje (FPS):")));
-        _fps = new NumericUpDown { Minimum = 5, Maximum = 60, Width = 60 };
+        _fps = new NumericUpDown { Minimum = 5, Maximum = 60, Width = 60, Margin = new Padding(3, 5, 3, 3) };
         _fps.ValueChanged += (_, _) =>
         {
             if (_loading) return;
@@ -1190,6 +1391,15 @@ public sealed class MainForm : Form
         };
         row.Controls.Add(_fps);
         general.Controls.Add(row);
+        // padajući izbornici poravnati po lijevom rubu: sve oznake u stupcu iste širine
+        var rowLabels = new[] { _exitLbl, langLbl, themeLbl, layoutLbl };
+        void AlignLabels()
+        {
+            int w = rowLabels.Max(l => l.PreferredWidth) + 6;
+            foreach (var l in rowLabels) if (l.MinimumSize.Width != w) l.MinimumSize = new Size(w, 0);
+        }
+        AlignLabels();
+        general.HandleCreated += (_, _) => AlignLabels();
         flow.Controls.Add(Ui.Group(L.T("Općenito"), general));
 
         var dev = Ui.Flow(FlowDirection.TopDown);
@@ -1435,7 +1645,7 @@ public sealed class MainForm : Form
         flow.Controls.Add(Ui.Group(L.T("Memorija (Kingston Fury)"), ram));
 
         // sve pločice iste širine (najšira određuje širinu ostalih)
-        flow.Layout += (_, _) => EqualizeCards(flow);
+        CardLayout.Attach(flow);
         page.Controls.Add(HudScrollHost.Wrap(flow));
         return page;
     }
@@ -1484,6 +1694,7 @@ public sealed class MainForm : Form
             _layoutCombo.SelectedIndex = _c.IsIso ? 0 : 1;
             int li = Array.FindIndex(L.Languages, x => x.Code == _c.Settings.Language);
             _langCombo.SelectedIndex = string.IsNullOrEmpty(_c.Settings.Language) || li < 0 ? 0 : li + 1;
+            _themeCombo.SelectedIndex = Math.Max(0, Array.FindIndex(Themes, t => t.Kind == Theme.Kind));
             _fps.Value = Math.Clamp(_c.Settings.Fps, 5, 60);
         }
         finally
@@ -1613,6 +1824,7 @@ public sealed class MainForm : Form
         _c.Engine.CopySnapshot(_snapshot);
         _kbView.Invalidate();
         _tick++;
+        if (_tick % 15 == 0) UpdateGlow();
         // pregledi na pločicama efekata polako teku (samo kad je kartica Osvjetljenje vidljiva)
         if (_tick % 2 == 0 && _pages.Count > 0 && _pages[0].Page.Visible)
             foreach (var t in _tiles)
@@ -1692,7 +1904,7 @@ public sealed class MainForm : Form
         }
         _kbView.Bank = _c.Bank;
         _kbView.Recording = _c.HardwareRecording;
-        _stDevice.ForeColor = kb.IsConnected ? Theme.Good : Color.FromArgb(255, 138, 155);
+        _stDevice.ForeColor = kb.IsConnected ? Theme.Good : Theme.DangerText;
 
         // stanje uređaja u lijevoj traci
         _chipKb.Set(kb.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
@@ -1710,6 +1922,7 @@ public sealed class MainForm : Form
             !_c.Settings.HaEnabled ? L.T("isključeno") : !_c.Ha.Connected ? L.T("nije spojen") : L.F("{0} lampi prati temu", haLamps));
         _chipRam.Set(!_c.Settings.RamEnabled ? DeviceChip.State.Off : _c.Ram.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
             !_c.Settings.RamEnabled ? L.T("isključeno") : _c.Ram.IsConnected ? L.F("{0} modula", _c.Ram.StickCount) : L.T("nije spojena"));
+        if (_devStrip != null) FitHeader();
 
         _mouseStatus.Text = !_c.Settings.MouseEnabled ? L.T("Isključeno.") : L.T(_c.Mouse.Status);
         _pcStatus.Text = !_c.Settings.PcEnabled ? L.T("Isključeno.") : L.T(_c.Pc.Status);
@@ -2298,7 +2511,7 @@ public sealed class MainForm : Form
         var g = e.Graphics;
         var r = e.Bounds;
         bool sel = e.Index >= 0 && (e.State & DrawItemState.Selected) != 0;
-        using (var bg = new SolidBrush(sel ? Color.FromArgb(18, 34, 52) : Theme.Input)) g.FillRectangle(bg, r);
+        using (var bg = new SolidBrush(sel ? Theme.AccentBg : Theme.Input)) g.FillRectangle(bg, r);
         if (e.Index < 0) return;
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         int n = Math.Max(1, _steps.Items.Count - 1);
@@ -2504,8 +2717,8 @@ public sealed class MainForm : Form
         if (IsDisposed) return;
         bool rec = _c.Recorder.IsRecording;
         _recBtn.Text = rec ? L.T("■ Zaustavi snimanje") : L.T("● Snimi");
-        Theme.StyleFlat(_recBtn, rec ? Color.FromArgb(70, 22, 30) : Theme.Danger, Theme.Danger);
-        _recBtn.ForeColor = rec ? Color.FromArgb(255, 170, 178) : Color.FromArgb(26, 5, 8);
+        Theme.StyleFlat(_recBtn, rec ? (Theme.Light ? Color.FromArgb(253, 226, 228) : Color.FromArgb(70, 22, 30)) : Theme.Danger, Theme.Danger);
+        _recBtn.ForeColor = rec ? Theme.DangerText : Theme.Light ? Color.White : Color.FromArgb(26, 5, 8);
         _recInfo.Text = !rec ? "" :
             _c.HardwareRecording
                 ? L.F("Snimam s tipkovnice (MR)… koraka: {0}. Pritisni G tipku za spremanje.", _c.Recorder.Count)
