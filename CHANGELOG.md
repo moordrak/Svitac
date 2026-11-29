@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.5.4
+- **Stranica Lampe se pomiče:** kad lampi ima više nego što stane u prozor, stranica dobiva futurističku traku za pomicanje kao i ostatak programa (povlačenje, klik na stazu i kotačić miša), pa se na manjem zaslonu vide sve lampe.
+
 ## v2.5.2
 - **Lampe iz Home Assistanta preskaču tamne boje:** crna i jako tamne boje teme (npr. pozadina efekta) lampu ne upale, pa ih automatski odabir, izmjena boja i stalna *Boja N* preskaču i uzimaju sljedeću svijetlu boju. Ako su sve boje tamne, lampa dobije najsvjetliju nijansu na punoj jačini.
 

@@ -91,8 +91,13 @@ internal sealed class HaPage : Panel
         _status = new Label { AutoSize = true, MaximumSize = new Size(620, 0), Margin = new Padding(14, 12, 3, 3), ForeColor = SystemColors.GrayText };
         top.Controls.AddRange(new Control[] { _reloadBtn, _status });
 
-        var flow = Ui.Flow(FlowDirection.TopDown);
-        flow.BackColor = Theme.Ground;
+        // stranica se pomiče (HUD traka desno), pa se na manjem prozoru vide sve lampe;
+        // HudScrollHost treba panel s AutoScroll, a ne AutoSize (koji bi samo rastao)
+        var flow = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true,
+            BackColor = Theme.Ground, Margin = Padding.Empty, Padding = new Padding(0, 0, 0, 12)
+        };
 
         // veza
         var conn = Ui.Flow(FlowDirection.TopDown);
