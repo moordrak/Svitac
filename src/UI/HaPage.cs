@@ -98,6 +98,7 @@ internal sealed class HaPage : Panel
             FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true,
             BackColor = Theme.Ground, Margin = Padding.Empty, Padding = new Padding(0, 0, 0, 12)
         };
+        CardLayout.Attach(flow);
 
         // veza
         var conn = Ui.Flow(FlowDirection.TopDown);

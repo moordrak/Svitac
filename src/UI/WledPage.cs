@@ -90,6 +90,7 @@ internal sealed class WledPage : Panel
 
         var flow = Ui.Flow(FlowDirection.TopDown);
         flow.BackColor = Theme.Ground;
+        CardLayout.Attach(flow);
 
         var opts = Ui.Flow(FlowDirection.TopDown);
         _enableChk = new CheckBox { AutoSize = true, Text = L.T("Upravljaj WLED uređajima na mreži") };

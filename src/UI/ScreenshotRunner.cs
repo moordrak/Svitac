@@ -88,6 +88,38 @@ internal sealed class ScreenshotRunner : ApplicationContext
                 await Task.Delay(1200);
                 Save(form, dir, pages[i]);
             }
+
+            // ostali izgledi: Osvjetljenje, Ventilatori i Miš u svakoj temi
+            foreach (var id in new[] { "staklo", "grafit", "aurora", "studio" })
+            {
+                form.Close();
+                c.Settings.UiTheme = id;
+                SetEffect(c, EffectType.Wave);
+                form = new MainForm(c) { StartPosition = FormStartPosition.Manual, Location = new Point(0, 0), AllowOversize = true };
+                form.Show();
+                SetWindowPos(form.Handle, IntPtr.Zero, 0, 0, 1440, 940, 0x0004 | 0x0010);
+                form.PerformLayout();
+                form.Activate();
+                await Task.Delay(1500);
+                form.ShowPage(0);
+                await Task.Delay(1500);
+                Save(form, dir, $"tema-{id}.png");
+                form.FansPageForScreenshots.ShowDemo();
+                form.ShowPage(2);
+                await Task.Delay(1200);
+                Save(form, dir, $"tema-{id}-ventilatori.png");
+                form.MousePageForScreenshots.ShowDemo();
+                form.ShowPage(1);
+                await Task.Delay(1200);
+                Save(form, dir, $"tema-{id}-mis.png");
+                form.ShowPage(6);
+                await Task.Delay(1000);
+                Save(form, dir, $"tema-{id}-profili.png");
+                form.ShowPage(7);
+                await Task.Delay(1000);
+                Save(form, dir, $"tema-{id}-postavke.png");
+            }
+            c.Settings.UiTheme = "";
         }
         catch (Exception ex)
         {

@@ -40,6 +40,7 @@ internal sealed class TrayContext : ApplicationContext
         Current = this;
         _ui = SynchronizationContext.Current;
         _c = new AppController();
+        Theme.Use(Theme.Parse(_c.Settings.UiTheme));
 
         _menu = new ContextMenuStrip { Renderer = new DarkRenderer(), BackColor = Theme.Surface, ForeColor = Theme.TextSoft, Font = Theme.UiFont(10f) };
         _status = new ToolStripMenuItem("…") { Enabled = false };   // naslov popisa uređaja
@@ -100,6 +101,8 @@ internal sealed class TrayContext : ApplicationContext
 
     private void RebuildMenu()
     {
+        _menu.BackColor = Theme.Surface;
+        _menu.ForeColor = Theme.TextSoft;
         _open.Text = L.T("Otvori SVITAC");
         _profilesMenu.Text = L.T("Profil");
         _lightsOff.Text = L.T("Ugasi osvjetljenje");

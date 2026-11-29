@@ -48,18 +48,18 @@ internal sealed class MacroChip : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? Theme.Surface);
+        Theme.ClearBehind(this, g, Theme.Surface);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        using var path = Theme.Cut(r, 8);
-        using (var b = new SolidBrush(_hover && !_selected ? Color.FromArgb(24, 33, 50) : Theme.ControlBg)) g.FillPath(b, path);
+        using var path = Theme.SmallShape(r, 8);
+        using (var b = new SolidBrush(_hover && !_selected ? Theme.Hover : Theme.ControlBg)) g.FillPath(b, path);
         if (_selected)
         {
             using var lb = new LinearGradientBrush(r, Color.FromArgb(70, Theme.Accent), Color.FromArgb(8, Theme.Accent), 90f);
             g.FillPath(lb, path);
         }
         using (var p = new Pen(_selected || Focused ? Theme.Accent : Theme.BorderSoft, _selected ? 1.6f : 1f)) g.DrawPath(p, path);
-        if (_selected)
+        if (_selected && Theme.Hud)
             using (var gp = new Pen(Theme.Accent, 3)) g.DrawLine(gp, r.Left + 10, r.Bottom - 1.5f, r.Right - 10, r.Bottom - 1.5f);
 
         int pad = Math.Max(6, Width / 14);

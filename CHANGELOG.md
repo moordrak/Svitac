@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.8.0
+- **Četiri nova izgleda sučelja**, uz dosadašnji HUD. Biraju se u *Postavke → Općenito → Izgled*, a prozor se odmah ponovno složi u novom izgledu (postavke se pamte):
+  - **Staklo:** izgled Windowsa 11, zaobljene kartice, mirne boje i bočni izbornik s tankom oznakom odabrane stranice.
+  - **Grafit:** uska traka samo s ikonama (naziv stranice u oblačiću), uređaji kao točkice statusa i jantarni naglasak, pa ostaje više mjesta za tipkovnicu, krivulje i makroe.
+  - **Aurora:** izbornik u obliku pilule na vrhu, uređaji kao čipovi ispod naslova i velike zaobljene pločice. Zaglavlje ima miran sjaj u dvije boje palete trenutnog efekta: ne mijenja se dok efekt radi, nego tek kad odabereš drugu paletu ili boje.
+  - **Studio:** svijetla tema s bijelim karticama i svijetlim naslovnim okvirom prozora; tipkovnica i uređaji ostaju na tamnoj pozornici da se LED-ice vide.
+- Izgled prate i padajući izbornici, klizači, pločice efekata, paleta, makroa i ventilatora, kotačići, tray izbornik i dijalozi.
+
 ## v2.7.1
 - **Oživljavanje tamnog RAM modula:** u postavkama memorije novi je gumb *Oživi tamni modul*. SVITAC otpusti memoriju i ponovno potraži module s više pokušaja i duljim čekanjem, pa preuzme i modul koji se pri prvom spajanju nije javio na vrijeme. Tom modulu prepiše pohranjeni izgled (način, svjetlinu i boju) s modula koji svijetli, da ne ostane crn ni kad SVITAC pusti memoriju. Upisuje se samo u RGB čip (0x58–0x67), nikad u SPD (0x50–0x57).
 - **Pouzdanije spajanje memorije:** svaki modul koji se javlja na SMBus-u ispituje se do 4 puta umjesto jednom. Adrese koje se javljaju, ali ne potvrde potpis „FURY“, zapisuju se u log i pišu se u stanju memorije, i u njih se ništa ne upisuje.
