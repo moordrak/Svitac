@@ -230,6 +230,8 @@ public sealed class AppSettings
     public int ConfigVersion;
     /// <summary>Jezik sučelja ("hr", "en", …); prazno = prema jeziku Windowsa.</summary>
     public string Language = "";
+    /// <summary>Izgled sučelja: "hud", "staklo", "grafit", "aurora" ili "studio" (prazno = HUD).</summary>
+    public string UiTheme = "";
 
     // miš (npr. G502 X PLUS)
     public bool MouseEnabled;

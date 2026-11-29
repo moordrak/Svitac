@@ -649,7 +649,7 @@ internal sealed class MousePage : Panel
         _applyBtn.Enabled = on && !_busy && _state != null;
         _applyBtn.Text = _dirty ? L.T("Primijeni") + " ●" : L.T("Primijeni");
         // isključeni gumb ne smije izgledati kao istaknuti
-        if (_applyBtn.Enabled) { Theme.StyleFlat(_applyBtn, Theme.Accent, Theme.Accent); _applyBtn.ForeColor = Color.FromArgb(4, 16, 24); }
+        if (_applyBtn.Enabled) { Theme.StyleFlat(_applyBtn, Theme.Accent, Theme.Accent); _applyBtn.ForeColor = Theme.AccentInk; }
         else Theme.StyleFlat(_applyBtn, Theme.ControlBg, Theme.Border);
 
         string text = _statusText;
@@ -657,7 +657,7 @@ internal sealed class MousePage : Panel
         if (!_c.Settings.MouseEnabled) { text = L.T("Miš je isključen. Uključi ga ovdje ili u Postavkama."); err = false; }
         else if (!m.IsConnected) { text = L.T("Miš nije spojen (ili spava). Prikazane su zadnje upisane postavke."); err = false; }
         _status.Text = text;
-        _status.ForeColor = err ? Color.FromArgb(255, 138, 155) : _dirty ? Theme.Warn : Theme.Muted;
+        _status.ForeColor = err ? Theme.DangerText : _dirty ? Theme.Warn : Theme.Muted;
 
         if (_state != null)
         {
@@ -832,16 +832,20 @@ internal sealed class StageTile : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? Theme.Surface);
+        Theme.ClearBehind(this, g, Theme.Surface);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
-        using (var b = new SolidBrush(_hover && !Selected ? Color.FromArgb(22, 30, 46) : Theme.ControlBg)) g.FillRectangle(b, r);
-        if (Selected)
+        using (var shape = Theme.Hud ? new GraphicsPath() : Theme.SmallShape(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 0))
         {
-            using var lb = new LinearGradientBrush(r, Color.FromArgb(60, Theme.Accent), Color.FromArgb(8, Theme.Accent), 90f);
-            g.FillRectangle(lb, r);
+            if (Theme.Hud) shape.AddRectangle(r);
+            using (var b = new SolidBrush(_hover && !Selected ? Theme.Hover : Theme.ControlBg)) g.FillPath(b, shape);
+            if (Selected)
+            {
+                using var lb = new LinearGradientBrush(r, Color.FromArgb(Theme.Light ? 40 : 60, Theme.Accent), Color.FromArgb(8, Theme.Accent), 90f);
+                g.FillPath(lb, shape);
+            }
+            using (var p = new Pen(Selected ? Theme.Accent : Theme.BorderSoft)) g.DrawPath(p, shape);
         }
-        using (var p = new Pen(Selected ? Theme.Accent : Theme.BorderSoft)) g.DrawRectangle(p, r);
         using var small = Theme.Mono(7.5f);
         using var big = Theme.Mono(13f);
         TextRenderer.DrawText(g, "R" + Number, small, new Point(8, 6), Theme.Muted);
@@ -921,17 +925,18 @@ internal sealed class MouseDiagram : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? Theme.Ground);
+        Theme.ClearBehind(this, g, Theme.Ground);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
 
-        // okvir s mrežom
+        // okvir s mrežom (mreža samo u HUD-u)
         var frame = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        using (var path = Theme.Cut(frame, 14))
+        using (var path = Theme.Shape(frame, 14))
         {
             using (var b = new SolidBrush(Theme.Surface)) g.FillPath(b, path);
             var clip = g.Clip;
             g.SetClip(path);
+            if (Theme.Hud)
             using (var gp = new Pen(Theme.Grid))
             {
                 for (int x = 0; x < Width; x += 24) g.DrawLine(gp, x, 0, x, Height);
@@ -941,7 +946,7 @@ internal sealed class MouseDiagram : Control
             using (var p = new Pen(Theme.BorderSoft)) g.DrawPath(p, path);
         }
         using (var lf = Theme.Mono(7.5f))
-            TextRenderer.DrawText(g, L.T("Odaberi tipku na slici").ToUpperInvariant(), lf, new Point(16, 12), Theme.Muted);
+            TextRenderer.DrawText(g, Theme.Caps ? L.T("Odaberi tipku na slici").ToUpperInvariant() : L.T("Odaberi tipku na slici"), lf, new Point(16, 12), Theme.Muted);
 
         var (s, o) = Fit();
         var state = g.Save();
@@ -957,7 +962,7 @@ internal sealed class MouseDiagram : Control
             if (!Roles.Contains(role)) continue;
             var r = SpotRect(role, s, o);
             bool sel = role == Selected, hot = role == _hover;
-            if (sel)
+            if (sel && Theme.Hud)
                 for (int i = 3; i >= 1; i--)
                 {
                     using var glow = new Pen(Color.FromArgb(40, Theme.Accent), i * 3);
@@ -965,7 +970,7 @@ internal sealed class MouseDiagram : Control
                 }
             using (var b = new SolidBrush(sel ? Theme.Accent : hot ? Theme.ControlBg : Theme.Input)) g.FillRectangle(b, r);
             using (var p = new Pen(sel || hot ? Theme.Accent : Theme.Border)) g.DrawRectangle(p, r.X, r.Y, r.Width, r.Height);
-            TextRenderer.DrawText(g, MousePage.RoleLabel(role), hf, Rectangle.Round(r), sel ? Color.FromArgb(4, 16, 24) : Theme.TextSoft,
+            TextRenderer.DrawText(g, MousePage.RoleLabel(role), hf, Rectangle.Round(r), sel ? Theme.AccentInk : Theme.TextSoft,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
 
@@ -999,7 +1004,7 @@ internal sealed class MouseDiagram : Control
         };
         body.AddBeziers(pts);
         body.CloseFigure();
-        using (var fill = new PathGradientBrush(body) { CenterColor = Color.FromArgb(26, 34, 51), SurroundColors = new[] { Color.FromArgb(11, 15, 23) }, CenterPoint = new PointF(176, 170) })
+        using (var fill = new PathGradientBrush(body) { CenterColor = Theme.Hud ? Color.FromArgb(26, 34, 51) : Theme.Light ? Theme.Surface : Theme.Hover, SurroundColors = new[] { Theme.Hud ? Color.FromArgb(11, 15, 23) : Theme.Light ? Theme.ControlBg : Theme.Surface }, CenterPoint = new PointF(176, 170) })
             g.FillPath(fill, body);
         using (var edge = new Pen(Theme.Border, 2)) g.DrawPath(edge, body);
 

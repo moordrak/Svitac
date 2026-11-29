@@ -82,6 +82,15 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 - Pokretanje s Windowsima (u trayu).
 - ISO (europski) i ANSI raspored.
 - Šest jezika sučelja (hr, en, de, fr, es, it).
+- **Pet izgleda sučelja** (*Postavke → Općenito → Izgled*): HUD (izvorni), Staklo (Windows 11), Grafit (uska traka s ikonama), Aurora (izbornik na vrhu, sjaj u bojama palete) i Studio (svijetla tema).
+
+| Staklo | Grafit |
+|---|---|
+| ![Staklo](docs/screenshots/tema-staklo.png) | ![Grafit](docs/screenshots/tema-grafit.png) |
+
+| Aurora | Studio |
+|---|---|
+| ![Aurora](docs/screenshots/tema-aurora.png) | ![Studio](docs/screenshots/tema-studio.png) |
 
 | Profili | Postavke |
 |---|---|

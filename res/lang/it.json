@@ -762,5 +762,16 @@
  "SVITAC: makro ove tipke (stranica Makroi)": "SVITAC: macro di questo tasto (pagina Macro)",
  "Tipki {0} dodijeljen je makro. Klikni Primijeni da se upiše u miš.": "Il tasto {0} ora ha la sua macro. Fai clic su Applica per scriverla nel mouse.",
  "G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša.": "G1–G5 della tastiera in tre banchi (M1, M2, M3) e una macro propria per ogni tasto del mouse.",
- "neaktivno": "inattiva"
+ "neaktivno": "inattiva",
+ "Izgled:": "Aspetto:",
+ "HUD (izvorni)": "HUD (originale)",
+ "Staklo": "Vetro",
+ "Grafit": "Grafite",
+ "Aurora": "Aurora",
+ "Studio": "Studio",
+ "Tamna zapovjedna ploča s odrezanim kutovima.": "Plancia di comando scura con angoli smussati.",
+ "Izgled Windowsa 11: zaobljene kartice i mirne boje.": "Stile Windows 11: schede arrotondate e colori tenui.",
+ "Uska traka s ikonama i više mjesta za sadržaj.": "Barra stretta di icone e più spazio per i contenuti.",
+ "Izbornik na vrhu; sjaj u zaglavlju prati boje palete.": "Menu in alto; il bagliore dell'intestazione segue i colori della tavolozza.",
+ "Svijetla tema s bijelim karticama.": "Tema chiaro con schede bianche."
 }

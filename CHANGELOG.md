@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.8.0
+- **Četiri nova izgleda sučelja**, uz dosadašnji HUD. Biraju se u *Postavke → Općenito → Izgled*, a prozor se odmah ponovno složi u novom izgledu (postavke se pamte):
+  - **Staklo:** izgled Windowsa 11, zaobljene kartice, mirne boje i bočni izbornik s tankom oznakom odabrane stranice.
+  - **Grafit:** uska traka samo s ikonama (naziv stranice u oblačiću), uređaji kao točkice statusa i jantarni naglasak, pa ostaje više mjesta za tipkovnicu, krivulje i makroe.
+  - **Aurora:** izbornik u obliku pilule na vrhu, uređaji kao čipovi ispod naslova i velike zaobljene pločice. Zaglavlje ima miran sjaj u dvije boje palete trenutnog efekta: ne mijenja se dok efekt radi, nego tek kad odabereš drugu paletu ili boje.
+  - **Studio:** svijetla tema s bijelim karticama i svijetlim naslovnim okvirom prozora; tipkovnica i uređaji ostaju na tamnoj pozornici da se LED-ice vide.
+- Izgled prate i padajući izbornici, klizači, pločice efekata, paleta, makroa i ventilatora, kotačići, tray izbornik i dijalozi.
+
 ## v2.7.0
 - **Preuređena stranica Makroi:** podijeljena je na pločice po uređaju. Gore su pločica *Tipkovnica · G815* (banka M1–M3 i G1–G5) i pločica *Miš · G502 X PLUS* (tipke miša), ispod je traka za snimanje (*Snimi*, *Snimaj kašnjenja*, *Testiraj*), a ispod nje veliki prozor *Sadržaj makroa* s nazivom, načinom i koracima odabranog makroa. Koraci su veći i numerirani, a gumbi za korake su u traci iznad popisa.
 - **Makroi tipki miša:** svaka tipka miša (osim lijeve i desne) ima svoj makro, neovisno o banci, i uređuje se istim alatima kao G tipke (snimanje, tekst, HTTP, program…). Na stranici *Miš* tipki se dodjeljuje nova radnja *SVITAC: makro ove tipke* (ili gumbom *Dodijeli tipki na stranici Miš* s pločice), pa nakon *Primijeni* miš šalje F13–F24, a SVITAC izvodi makro. Pločica pokazuje je li tipka *aktivna*, *neaktivna* ili pokreće neki G makro tipkovnice (→ G1…).

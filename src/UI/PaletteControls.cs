@@ -38,15 +38,21 @@ internal sealed class PaletteTile : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? Theme.Surface);
+        Theme.ClearBehind(this, g, Theme.Surface);
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
-        using (var bg = new SolidBrush(_hover && !Selected ? Color.FromArgb(22, 30, 46) : Theme.ControlBg)) g.FillRectangle(bg, r);
-        if (Selected)
+        g.SmoothingMode = Theme.Hud ? SmoothingMode.None : SmoothingMode.AntiAlias;
+        using (var shape = Theme.Hud ? new GraphicsPath() : Theme.SmallShape(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 0))
         {
-            using var lb = new LinearGradientBrush(r, Color.FromArgb(60, Theme.Accent), Color.FromArgb(8, Theme.Accent), 90f);
-            g.FillRectangle(lb, r);
+            if (Theme.Hud) shape.AddRectangle(r);
+            using (var bg = new SolidBrush(_hover && !Selected ? Theme.Hover : Theme.ControlBg)) g.FillPath(bg, shape);
+            if (Selected)
+            {
+                using var lb = new LinearGradientBrush(r, Color.FromArgb(Theme.Light ? 40 : 60, Theme.Accent), Color.FromArgb(8, Theme.Accent), 90f);
+                g.FillPath(lb, shape);
+            }
+            using (var p = new Pen(Selected || Focused ? Theme.Accent : _hover ? Theme.Border : Theme.BorderSoft)) g.DrawPath(p, shape);
         }
-        using (var p = new Pen(Selected || Focused ? Theme.Accent : _hover ? Theme.Border : Theme.BorderSoft)) g.DrawRectangle(p, r);
+        g.SmoothingMode = SmoothingMode.None;
 
         int pad = LogicalToDeviceUnits(8);
         int w = Width - 2 * pad;
@@ -125,14 +131,14 @@ internal sealed class PaletteChip : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
-        g.Clear(Parent?.BackColor ?? Theme.Surface);
+        Theme.ClearBehind(this, g, Theme.Surface);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
-        using var path = Theme.Cut(r, LogicalToDeviceUnits(6));
-        using (var b = new SolidBrush(Selected ? Theme.Accent : _hover ? Color.FromArgb(22, 30, 46) : Theme.ControlBg)) g.FillPath(b, path);
+        using var path = Theme.TopNav ? Theme.Rounded(r, r.Height / 2f) : Theme.SmallShape(r, LogicalToDeviceUnits(6));
+        using (var b = new SolidBrush(Selected ? Theme.Accent : _hover ? Theme.Hover : Theme.ControlBg)) g.FillPath(b, path);
         using (var p = new Pen(Selected || Focused ? Theme.Accent : _hover ? Theme.Border : Theme.BorderSoft)) g.DrawPath(p, path);
         g.SmoothingMode = SmoothingMode.None;
-        TextRenderer.DrawText(g, Text, Font, Rectangle.Round(r), Selected ? Color.FromArgb(4, 16, 26) : Theme.TextSoft,
+        TextRenderer.DrawText(g, Text, Font, Rectangle.Round(r), Selected ? Theme.AccentInk : Theme.TextSoft,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
     }
 }

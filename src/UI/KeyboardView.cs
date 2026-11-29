@@ -78,7 +78,7 @@ public sealed class KeyboardView : Control
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.FromArgb(5, 7, 11);
+        BackColor = Theme.Stage;
         MinimumSize = new Size(480, 180);
     }
 
@@ -282,10 +282,19 @@ public sealed class KeyboardView : Control
         using var gr = Graphics.FromImage(_static);
         gr.SmoothingMode = SmoothingMode.AntiAlias;
         gr.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        gr.Clear(BackColor);
         float f = g.F;
+        if (Theme.Hud) gr.Clear(BackColor);
+        else
+        {
+            // ostale teme: tamna pozornica sa zaobljenim kutovima na podlozi stranice
+            gr.Clear(Parent?.BackColor is { A: 255 } pb ? pb : Theme.Ground);
+            using var stage = Theme.Rounded(new RectangleF(0, 0, Width - 1, Height - 1), Math.Max(6, Theme.Radius));
+            using var sb = new SolidBrush(BackColor);
+            gr.FillPath(sb, stage);
+        }
 
         // HUD pozadina: mreža (jedna ćelija = jedna tipka) i kutne oznake
+        if (Theme.Hud)
         using (var grid = new Pen(Color.FromArgb(16, 76, 194, 255), 1))
         {
             var origin = g.Pt(0, 0);
@@ -293,7 +302,7 @@ public sealed class KeyboardView : Control
             for (float x = origin.X % step; x < Width; x += step) gr.DrawLine(grid, x, 0, x, Height);
             for (float y = origin.Y % step; y < Height; y += step) gr.DrawLine(grid, 0, y, Width, y);
         }
-        Theme.Brackets(gr, new RectangleF(6, 6, Width - 13, Height - 13), 14, Color.FromArgb(170, Theme.Accent));
+        if (Theme.Hud) Theme.Brackets(gr, new RectangleF(6, 6, Width - 13, Height - 13), 14, Color.FromArgb(170, Theme.Accent));
 
         // kućište: oštri kutovi, okomiti prijelaz, brušeni aluminij
         var body = new RectangleF(g.Bx, g.By, g.Bw, g.Bh);
