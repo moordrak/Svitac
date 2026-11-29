@@ -718,7 +718,6 @@
  "Upiši adresu Home Assistanta i dugotrajni pristupni token.": "Gib die Adresse von Home Assistant und ein langlebiges Zugriffstoken ein.",
  "Upravljaj lampama iz Home Assistanta": "Lampen aus Home Assistant steuern",
  "Veza s Home Assistantom nije uspjela: {0}": "Verbindung mit Home Assistant fehlgeschlagen: {0}",
- "bez boje": "ohne Farbe",
  "boja: Boja {0}": "Farbe: Farbe {0}",
  "boja: sama": "Farbe: automatisch",
  "dugotrajni pristupni token": "langlebiges Zugriffstoken",
@@ -730,5 +729,10 @@
  "upaljena": "an",
  "vrati lampe kakve su bile prije SVITCA": "Lampen wie vor SVITAC wiederherstellen",
  "{0} lampi": "{0} Lampen",
- "{0} lampi prati temu": "{0} Lampen folgen dem Thema"
+ "{0} lampi prati temu": "{0} Lampen folgen dem Thema",
+ "bez boje, samo se pali": "ohne Farbe, wird nur eingeschaltet",
+ "statična boja": "statische Farbe",
+ "izmjena boja teme": "Themenfarben wechseln",
+ "ugrađeni efekt lampe": "eingebauter Effekt der Lampe",
+ "svaka boja (s)": "jede Farbe (s)"
 }

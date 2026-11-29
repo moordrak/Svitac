@@ -75,7 +75,8 @@ public sealed class AppController : IDisposable
         Wled.AutoDiscover = Settings.WledAutoDiscover;
         Wled.Changed += () => _ui.Post(_ => OnWledChanged(), null);
         Ha.Configure(Settings.HaUrl, HomeAssistantManager.UnprotectToken(Settings.HaToken));
-        Ha.Changed += () => _ui.Post(_ => { if (!_disposed) { HaChanged?.Invoke(); StateChanged?.Invoke(); } }, null);
+        // nakon učitavanja popisa zna se koje lampe nemaju boju, pa se ciljevi ponovno izračunaju
+        Ha.Changed += () => _ui.Post(_ => { if (!_disposed) { UpdateHa(); HaChanged?.Invoke(); StateChanged?.Invoke(); } }, null);
         Ram.Changed += () => _ui.Post(_ => OnRamChanged(), null);
         Pc.SwapRG = Settings.PcSwapRG;
         Pc.Changed += () => _ui.Post(_ => OnPcChanged(), null);
@@ -111,7 +112,7 @@ public sealed class AppController : IDisposable
         _connectTimer.Start();
 
         _watchTimer = new System.Windows.Forms.Timer { Interval = 1000 };
-        _watchTimer.Tick += (_, _) => WatchForeground();
+        _watchTimer.Tick += (_, _) => { WatchForeground(); if (_haCycling) UpdateHa(); };
         _watchTimer.Start();
 
         _saveTimer = new System.Windows.Forms.Timer { Interval = 1500 };
@@ -744,6 +745,8 @@ public sealed class AppController : IDisposable
         return l;
     }
 
+    private bool _haCycling;
+
     /// <summary>Boje teme za lampe: boje trenutnog efekta (statično = Boja 1, efekti s prijelazom = sve boje u upotrebi).</summary>
     public Color[] HaThemeColors()
     {
@@ -765,17 +768,39 @@ public sealed class AppController : IDisposable
         // ako se lampe ne gase s ostalom rasvjetom, ostaju u zadnjim bojama
         if (dark && !Settings.HaOffWhenDark && Settings.HaEnabled) return;
         var targets = new Dictionary<string, HaTarget>();
+        _haCycling = false;
         if (Settings.HaEnabled && !IsExcluded("ha"))
         {
             var colors = HaThemeColors();
             int bri = Math.Clamp(EffectiveProfile?.Lighting?.Brightness ?? 100, 0, 100);
             int i = 0;
+            var lights = Ha.Lights;
             foreach (var lamp in Settings.HaLamps.Where(l => l.Follow))
             {
+                // lampa bez boje (samo pali/gasi): upali se, ne broji se u redoslijedu boja
+                var hl = lights.FirstOrDefault(x => x.EntityId == lamp.EntityId);
+                if (hl != null && !hl.SupportsColor)
+                {
+                    targets[lamp.EntityId] = new HaTarget(!dark && bri > 0, Color.White, 100, PowerOnly: true);
+                    continue;
+                }
                 int idx = lamp.Slot > 0 ? lamp.Slot - 1 : Settings.HaSpread ? i : 0;
                 i++;
-                var col = colors[idx % colors.Length];
                 int pct = bri <= 0 ? 0 : Math.Max(1, (int)Math.Round(bri * lamp.Brightness / 100.0));
+                if (lamp.Mode == "effect" && !string.IsNullOrEmpty(lamp.Effect))
+                {
+                    // ugrađeni efekt lampe (npr. duga na traci): vrti ga sama lampa, SVITAC ga samo uključi
+                    targets[lamp.EntityId] = new HaTarget(!dark && pct > 0, Color.White, pct, Effect: lamp.Effect);
+                    continue;
+                }
+                if (lamp.Mode == "cycle" && colors.Length > 1)
+                {
+                    // izmjena boja: svakih CycleSeconds sljedeća boja teme, svaka lampa kreće od svoje boje
+                    long step = Environment.TickCount64 / 1000 / Math.Clamp(lamp.CycleSeconds, 3, 120);
+                    idx += (int)(step % colors.Length);
+                    _haCycling = true;
+                }
+                var col = colors[idx % colors.Length];
                 targets[lamp.EntityId] = new HaTarget(!dark && pct > 0, col, pct);
             }
         }
