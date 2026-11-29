@@ -2,6 +2,7 @@
 
 ## v2.5.4
 - **Stranica Lampe se pomiče:** kad lampi ima više nego što stane u prozor, stranica dobiva futurističku traku za pomicanje kao i ostatak programa (povlačenje, klik na stazu i kotačić miša), pa se na manjem zaslonu vide sve lampe.
+- **Pločice na stranici Lampe:** pločica *Boje teme* dovoljno je visoka da se ne odreže donji rub padajućeg izbornika *Pri izlazu SVITCA*. Na pločici *Home Assistant* gumbi *Spoji* i *Napravi token u HA* su u retku ispod polja, a u uskom prozoru adresa i token prelaze u novi red, pa se pločica više ne reže desno.
 
 ## v2.5.2
 - **Lampe iz Home Assistanta preskaču tamne boje:** crna i jako tamne boje teme (npr. pozadina efekta) lampu ne upale, pa ih automatski odabir, izmjena boja i stalna *Boja N* preskaču i uzimaju sljedeću svijetlu boju. Ako su sve boje tamne, lampa dobije najsvjetliju nijansu na punoj jačini.

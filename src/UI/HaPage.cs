@@ -122,11 +122,17 @@ internal sealed class HaPage : Panel
         r1.Controls.Add(_showToken);
         _connectBtn = Ui.Btn(L.T("Spoji"), (_, _) => Connect(), 110);
         _connectBtn.Tag = "primary";
-        r1.Controls.Add(_connectBtn);
-        r1.Controls.Add(Ui.Btn(L.T("Napravi token u HA"), (_, _) => OpenProfile(), 180));
+        // gumbi u svom retku, da pločica ne bude preširoka u uskom prozoru
+        var rBtns = Ui.Flow();
+        rBtns.Margin = new Padding(0, 4, 0, 0);
+        rBtns.Controls.Add(_connectBtn);
+        rBtns.Controls.Add(Ui.Btn(L.T("Napravi token u HA"), (_, _) => OpenProfile(), 180));
         foreach (var tb in new[] { _urlBox, _tokenBox })
             tb.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; Connect(); } };
         conn.Controls.Add(r1);
+        conn.Controls.Add(rBtns);
+        // u uskom prozoru polja adrese i tokena prelaze u novi red umjesto da se pločica odreže
+        Resize += (_, _) => r1.MaximumSize = new Size(Math.Max(320, ClientSize.Width - 90), 0);
         conn.Controls.Add(new Label
         {
             AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 3),
@@ -142,7 +148,9 @@ internal sealed class HaPage : Panel
         _darkChk.CheckedChanged += (_, _) => { if (!_loading) { _c.Settings.HaOffWhenDark = _darkChk.Checked; _c.HaSettingsChanged(); } };
         var r2 = Ui.Flow();
         r2.Controls.Add(new Label { AutoSize = true, ForeColor = Theme.TextSoft, Margin = new Padding(3, 10, 6, 3), Text = L.T("Pri izlazu SVITCA") });
-        _exitCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300, Margin = new Padding(3, 6, 3, 3) };
+        _exitCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300, Margin = new Padding(3, 6, 3, 10) };
+        // HUD padajući izbornik dobije pravu visinu tek kad se nacrta, pa se pločica tada ponovno složi
+        _exitCombo.SizeChanged += (_, _) => { r2.PerformLayout(); opts.PerformLayout(); opts.Parent?.PerformLayout(); };
         _exitCombo.Items.AddRange(new object[] { L.T("vrati lampe kakve su bile prije SVITCA"), L.T("ugasi lampe"), L.T("ostavi zadnje boje") });
         _exitCombo.SelectedIndexChanged += (_, _) =>
         {
