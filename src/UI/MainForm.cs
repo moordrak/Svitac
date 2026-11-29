@@ -1628,6 +1628,16 @@ public sealed class MainForm : Form
             finally { reviveBtn.Enabled = true; }
         }, 220);
         ram.Controls.Add(reviveBtn);
+        Button dumpBtn = null;
+        dumpBtn = Ui.Btn(L.T("Snimi RGB registre (samo čitanje)"), async (_, _) =>
+        {
+            dumpBtn.Enabled = false;
+            ramStatus.Text = L.T("Čitam RGB registre memorije…");
+            try { ramStatus.Text = await Task.Run(RamProbe.DumpRgb); }
+            catch (Exception ex) { ramStatus.Text = L.T("Greška: ") + ex.Message; }
+            finally { dumpBtn.Enabled = true; }
+        }, 260);
+        ram.Controls.Add(dumpBtn);
         if (!PawnIoHost.IsElevated)
         {
             ram.Controls.Add(Ui.Btn(L.T("Ponovno pokreni kao administrator"), (_, _) =>

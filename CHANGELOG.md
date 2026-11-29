@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.8.1
+- **Snimka RGB registara memorije:** u postavkama memorije novi je gumb *Snimi RGB registre (samo čitanje)*. Za svaki RGB čip memorije (0x58–0x67) koji se javlja pročita registre 0x00–0x7F i zapiše ih u log i u datoteku `ram-registri-<datum>.txt` u mapi SVITCA. Usporedbom snimke dok svi moduli svijetle i snimke kad se jedan ugasi vidi se što treba upisati da se modul vrati. Ništa se ne upisuje, a SPD (0x50–0x57) se ni ne čita.
+
 ## v2.8.0
 - **Četiri nova izgleda sučelja**, uz dosadašnji HUD. Biraju se u *Postavke → Općenito → Izgled*, a prozor se odmah ponovno složi u novom izgledu (postavke se pamte):
   - **Staklo:** izgled Windowsa 11, zaobljene kartice, mirne boje i bočni izbornik s tankom oznakom odabrane stranice.
