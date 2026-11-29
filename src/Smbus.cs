@@ -211,5 +211,62 @@ public static class RamProbe
         return summary;
     }
 
+    /// <summary>
+    /// Snimka RGB registara memorije – samo čitanje. Za svaku adresu RGB čipa (0x58–0x67) koja se javlja pročita registre
+    /// 0x00–0x7F (vrijednost je u gornjem bajtu riječi, do 4 pokušaja po registru) i zapiše ih u log i u zasebnu datoteku
+    /// ram-registri-*.txt. Ništa se ne upisuje, ni u RGB čip ni u SPD (0x50–0x57 se ni ne čita).
+    /// </summary>
+    public static string DumpRgb()
+    {
+        string err = PawnIoHost.Ensure();
+        if (err != null) { Log.Write("RAM: " + err); return err; }
+        using var bus = new PawnIoSmbus();
+        try { err = bus.Open(); }
+        catch (Exception ex) { err = L.T("PawnIO greška: ") + ex.Message; }
+        if (err != null) { Log.Write("RAM: " + err); return err; }
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine($"SVITAC {typeof(RamProbe).Assembly.GetName().Version} · snimka RGB registara memorije · {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        sb.AppendLine($"SMBus {bus.Description}. Samo čitanje; „--“ = registar nije pročitan.");
+        var dumped = new List<string>();
+        for (int a = 0x58; a <= 0x67; a++)
+        {
+            if (bus.ReadByte((byte)a) < 0 && bus.ReadWordData((byte)a, 0) < 0) continue;
+            dumped.Add($"0x{a:X2}");
+            int bad = 0;
+            sb.AppendLine();
+            sb.AppendLine($"[0x{a:X2}]      +0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F");
+            for (int row = 0; row < 0x80; row += 16)
+            {
+                var line = new System.Text.StringBuilder($"  0x{row:X2}:    ");
+                for (int c = 0; c < 16; c++)
+                {
+                    int v = -1;
+                    for (int t = 1; t <= 4 && v < 0; t++)
+                    {
+                        int w = bus.ReadWordData((byte)a, (byte)(row + c));
+                        if (w >= 0 && w != 0xFFFF) v = (w >> 8) & 0xFF;
+                        else Thread.Sleep(5 * t);
+                    }
+                    if (v < 0) bad++;
+                    line.Append(v < 0 ? "-- " : $"{v:X2} ");
+                }
+                sb.AppendLine(line.ToString().TrimEnd());
+            }
+            sb.AppendLine($"  nepročitano: {bad} od 128");
+        }
+        string text = sb.ToString();
+        foreach (var l in text.Split('\n')) Log.Write("RAM dump: " + l.TrimEnd('\r'));
+        string file = null;
+        try
+        {
+            file = Path.Combine(SettingsStore.Folder, $"ram-registri-{DateTime.Now:yyyyMMdd-HHmmss}.txt");
+            File.WriteAllText(file, text);
+        }
+        catch (Exception ex) { Log.Write("RAM: snimka nije spremljena: " + ex.Message); file = null; }
+        if (dumped.Count == 0) return L.T("Nijedan RGB čip memorije ne odgovara.");
+        return L.F("Snimljeni registri: {0}.", string.Join(", ", dumped)) + (file != null ? " " + L.F("Datoteka: {0}", file) : "");
+    }
+
     private static string Printable(string s) => new(s.Select(c => c >= 0x20 && c < 0x7F ? c : '·').ToArray());
 }

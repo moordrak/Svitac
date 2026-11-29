@@ -779,5 +779,10 @@
  "Tražim module s više pokušaja…": "Recherche des modules avec plus de tentatives…",
  "Pronađeno modula: {0}.": "Modules trouvés : {0}.",
  "Ne odgovara pouzdano: {0}. Isključi računalo iz struje na minutu pa pokušaj ponovno.": "Ne répond pas de façon fiable : {0}. Débranchez le PC du secteur pendant une minute puis réessayez.",
- "ne odgovara pouzdano: {0}": "ne répond pas de façon fiable : {0}"
+ "ne odgovara pouzdano: {0}": "ne répond pas de façon fiable : {0}",
+ "Snimi RGB registre (samo čitanje)": "Enregistrer les registres RGB (lecture seule)",
+ "Čitam RGB registre memorije…": "Lecture des registres RGB de la mémoire…",
+ "Nijedan RGB čip memorije ne odgovara.": "Aucune puce RGB de la mémoire ne répond.",
+ "Snimljeni registri: {0}.": "Registres enregistrés : {0}.",
+ "Datoteka: {0}": "Fichier : {0}"
 }
