@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.8.2
+- **Modul s oštećenim potpisom:** ako RGB čipu memorije nedostaje dio potpisa „FURY“ (npr. čita se „·U·Y“), a svi ostali tvornički registri (0x05–0x06 i 0x10–0x1F) jednaki su kao kod potvrđenog modula u istom kompletu, SVITAC ga sada prihvaća i upravlja njime kao i ostalima. Dosad je takav modul ostajao taman, iako ga Kingston FURY CTRL pali. Potpis se ne popravlja i u SPD se ništa ne upisuje. U logu piše „prihvaćen unatoč oštećenom potpisu“.
+
 ## v2.8.1
 - **Snimka RGB registara memorije:** u postavkama memorije novi je gumb *Snimi RGB registre (samo čitanje)*. Za svaki RGB čip memorije (0x58–0x67) koji se javlja pročita registre 0x00–0x7F i zapiše ih u log i u datoteku `ram-registri-<datum>.txt` u mapi SVITCA. Usporedbom snimke dok svi moduli svijetle i snimke kad se jedan ugasi vidi se što treba upisati da se modul vrati. Ništa se ne upisuje, a SPD (0x50–0x57) se ni ne čita.
 
