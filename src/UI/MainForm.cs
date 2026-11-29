@@ -1408,6 +1408,16 @@ public sealed class MainForm : Form
             finally { ramBtn.Enabled = true; }
         }, 220);
         ram.Controls.Add(ramBtn);
+        Button reviveBtn = null;
+        reviveBtn = Ui.Btn(L.T("Oživi tamni modul"), async (_, _) =>
+        {
+            reviveBtn.Enabled = false;
+            ramStatus.Text = L.T("Tražim module s više pokušaja…");
+            try { ramStatus.Text = await _c.ReviveRamAsync() + L.T("  Detalji su u log.txt."); }
+            catch (Exception ex) { ramStatus.Text = L.T("Greška: ") + ex.Message; }
+            finally { reviveBtn.Enabled = true; }
+        }, 220);
+        ram.Controls.Add(reviveBtn);
         if (!PawnIoHost.IsElevated)
         {
             ram.Controls.Add(Ui.Btn(L.T("Ponovno pokreni kao administrator"), (_, _) =>
@@ -1419,7 +1429,7 @@ public sealed class MainForm : Form
         ram.Controls.Add(new Label
         {
             AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = SystemColors.GrayText,
-            Text = L.T("Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log.")
+            Text = L.T("Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log. „Oživi tamni modul“ ponovno traži module s više pokušaja i tamnom modulu vraća izgled ostalih; upisuje samo u RGB čip, nikad u SPD (podatke o memoriji).")
         });
         flow.Controls.Add(Ui.Group(L.T("Računalo (ASRock RGB)"), pc));
         flow.Controls.Add(Ui.Group(L.T("Memorija (Kingston Fury)"), ram));
