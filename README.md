@@ -2,7 +2,7 @@
 
 # SVITAC
 
-Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury**. Svi uređaji prate iste efekte.
+Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury** te LED trakama s **WLED** kontrolerom na mreži. Svi uređaji prate iste efekte.
 
 SVITAC upravlja osvjetljenjem svake tipke, efektima, makroima na G tipkama i profilima. Živi kao mala ikona u trayu, bez servisa u pozadini i bez telemetrije. Nema vanjskih ovisnosti: uređajima upravlja izravno preko USB-a (Logitechov HID++ 2.0 protokol) i SMBus-a, na isti način kao OpenRGB.
 
@@ -47,6 +47,14 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 - Treba administratorska prava (drajver PawnIO, isti kao za RAM).
 
 ![Ventilatori](docs/screenshots/ventilatori.png)
+
+### WLED (LED trake na mreži)
+- **Automatsko otkrivanje** WLED kontrolera (ESP8266/ESP32) preko mDNS-a (`_wled._tcp`), sken lokalne podmreže ili ručni unos adrese. Uređaj se pamti po MAC adresi, pa ga SVITAC nađe i kad dobije novu IP adresu.
+- **Prati efekte SVITCA:** boje se šalju u stvarnom vremenu (UDP DNRGB, port 21324, do ~60 FPS). Traka se pojavi na slici na stranici Osvjetljenje i može se premjestiti, okrenuti ili složiti u krug kao i izlazi računala.
+- **Vlastiti efekt WLED-a:** uključivanje, svjetlina, boja, efekt, paleta, brzina i jačina iz SVITCA (JSON API).
+- Pri izlazu se uređaj gasi (ili vraća na svoj efekt), a gasi se i kad se ugase monitori. Nakon rušenja programa WLED se sam vrati na svoj efekt za 2 s.
+
+![WLED](docs/screenshots/wled.png)
 
 ### Makroi
 - **G1–G5 u tri banke (M1/M2/M3):** 15 makroa po profilu.
@@ -101,6 +109,7 @@ Workflow `build.yml` izradi exe na svaki push. Kad se objavi release, sam ga dod
 - Indeksi HID++ značajki otkrivaju se dinamički: 0x8081 per-key osvjetljenje, 0x8100 ugrađeni profili (host način), 0x8010 G tipke, 0x8020 M tipke, 0x8030 MR.
 - Miš: ugrađeni profili 0x8100 (čitanje i upis sektora s CRC-CCITT, format profila kao u libratbagu), DPI senzora 0x2201, brzine izvještavanja 0x8060 i baterija 0x1004/0x1000.
 - Ventilatori i temperature: [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 (MPL-2.0) s drajverom PawnIO. Uključeni su samo ploča, procesor i grafička, a memoriju (SMBus) i dalje drži SVITAC. Pri prvom očitanju svi kanali idu u `log.txt`, a puni izvještaj u `ventilatori-izvjestaj.txt`.
+- WLED: otkrivanje mDNS PTR upitom za `_wled._tcp.local` na svim mrežnim karticama i provjerom `/json/info`, upravljanje preko `/json/state`, efekti u stvarnom vremenu UDP protokolom DNRGB (do 489 LED-ica po paketu, istek 2 s). Sve ide u `log.txt` s oznakom `WLED:`.
 - Boje se šalju kao u OpenRGB-u: samo promijenjene tipke, grupirane po boji (do 13 tipki po paketu), bez čekanja potvrde, s commitom na kraju.
 - Reaktivni efekti i snimanje koriste globalni hook tipkovnice. On je aktivan samo dok je potreban.
 - Makroi šalju scan kodove (SendInput) pa rade i u većini igara. Neke igre s anti-cheatom blokiraju umjetni unos.

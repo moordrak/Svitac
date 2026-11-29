@@ -22,7 +22,7 @@ public sealed class MainForm : Form
     private string _titleText = "", _subtitleText = "";
     private readonly HexButton[] _sideBank = new HexButton[3];
     private TeleBox _tFps, _tPackets, _tSend, _tBusy;
-    private DeviceChip _chipKb, _chipMouse, _chipPc, _chipRam;
+    private DeviceChip _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled;
     private readonly List<EffectTile> _tiles = new();
 
     // miš
@@ -30,6 +30,8 @@ public sealed class MainForm : Form
     internal MousePage MousePageForScreenshots => _mousePage;
     private FansPage _fansPage;
     internal FansPage FansPageForScreenshots => _fansPage;
+    private WledPage _wledPage;
+    internal WledPage WledPageForScreenshots => _wledPage;
 
     // osvjetljenje
     private KeyboardView _kbView;
@@ -329,7 +331,8 @@ public sealed class MainForm : Form
         _chipMouse = new DeviceChip(L.T("Miš"));
         _chipPc = new DeviceChip("ASRock RGB");
         _chipRam = new DeviceChip("Kingston Fury");
-        devices.Controls.AddRange(new Control[] { _chipKb, _chipMouse, _chipPc, _chipRam });
+        _chipWled = new DeviceChip("WLED");
+        devices.Controls.AddRange(new Control[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled });
 
         var bankCard = new Panel { Dock = DockStyle.Bottom, Height = 84, BackColor = Theme.Sidebar };
         bankCard.Paint += (_, e) =>
@@ -350,6 +353,15 @@ public sealed class MainForm : Form
         side.Controls.Add(brand);
         side.Controls.Add(devices);
         side.Controls.Add(bankCard);
+        // u niskom prozoru uređaji prelaze u jedan redak, da se ne preklapaju s izbornikom
+        var chips = new[] { _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled };
+        side.Resize += (_, _) =>
+        {
+            int full = 20 + chips.Length * 50 + 10;
+            int free = side.ClientSize.Height - side.Padding.Vertical - brand.Height - nav.Height - bankCard.Height;
+            bool compact = free < full;
+            foreach (var ch in chips) ch.Compact = compact;
+        };
 
         // ---- zaglavlje: naslov (HUD), telemetrija, profil
         _header = new Panel { Dock = DockStyle.Top, Height = 100, BackColor = Theme.Ground, Padding = new Padding(32, 20, 24, 10) };
@@ -396,6 +408,8 @@ public sealed class MainForm : Form
         AddPage(nav, L.T("Miš"), "\uE962", L.T("DPI, odziv i tipke, upisani u memoriju miša."), _mousePage);
         _fansPage = new FansPage(_c);
         AddPage(nav, L.T("Ventilatori"), "\uE9CA", L.T("Okretaji ventilatora na ploči i temperature procesora, ploče i grafičke."), _fansPage);
+        _wledPage = new WledPage(_c);
+        AddPage(nav, "WLED", "\uE701", L.T("LED trake s WLED kontrolerom na mreži: otkrivanje, efekti SVITCA ili vlastiti efekti."), _wledPage);
         AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 u tri banke. Banku na tipkovnici biraš tipkama M1, M2 i M3."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());
@@ -633,6 +647,7 @@ public sealed class MainForm : Form
         Q("Miš", k => k.Group == "mouse");
         Q("Računalo", k => k.Group == "pc");
         Q("Memorija", k => k.Group == "ram");
+        Q("WLED", k => k.Group == "wled");
         quick.Controls.Add(Ui.Btn(L.T("Poništi odabir"), (_, _) => _kbView.ClearSelection(), 200));
         controls.Controls.Add(Ui.Group(L.T("Brzi odabir (Ctrl = dodaj)"), quick));
 
@@ -1541,6 +1556,9 @@ public sealed class MainForm : Form
                 ? _c.Mouse.Name + (_c.Mouse.Battery >= 0 ? $" · {_c.Mouse.Battery} %" : "") : L.T("nije pronađen"));
         _chipPc.Set(!_c.Settings.PcEnabled ? DeviceChip.State.Off : _c.Pc.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
             !_c.Settings.PcEnabled ? L.T("isključeno") : _c.Pc.IsConnected ? L.F("{0} izlaza", _c.Pc.Channels.Count()) : L.T("nije pronađen"));
+        int wledAll = _c.Wled.Devices.Count, wledOn = _c.Wled.Devices.Count(d => d.Online);
+        _chipWled.Set(!_c.Settings.WledEnabled || wledAll == 0 ? DeviceChip.State.Off : wledOn > 0 ? DeviceChip.State.Ok : DeviceChip.State.Missing,
+            !_c.Settings.WledEnabled ? L.T("isključeno") : wledAll == 0 ? L.T("nema uređaja") : L.F("{0} / {1} na mreži", wledOn, wledAll));
         _chipRam.Set(!_c.Settings.RamEnabled ? DeviceChip.State.Off : _c.Ram.IsConnected ? DeviceChip.State.Ok : DeviceChip.State.Missing,
             !_c.Settings.RamEnabled ? L.T("isključeno") : _c.Ram.IsConnected ? L.F("{0} modula", _c.Ram.StickCount) : L.T("nije spojena"));
 

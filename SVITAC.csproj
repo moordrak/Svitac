@@ -11,12 +11,12 @@
     <RootNamespace>Svitac</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
-    <Version>2.3.2</Version>
+    <Version>2.4.0</Version>
     <Product>SVITAC</Product>
     <AssemblyTitle>SVITAC</AssemblyTitle>
     <Company>moordrak</Company>
     <ApplicationIcon>res\svitac.ico</ApplicationIcon>
-    <Description>SVITAC – upravljanje RGB rasvjetom (Logitech G815, G502 X PLUS, ASRock Polychrome, Kingston Fury)</Description>
+    <Description>SVITAC – upravljanje RGB rasvjetom (Logitech G815, G502 X PLUS, ASRock Polychrome, Kingston Fury, WLED)</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <NoWarn>CA1416;CS8632</NoWarn>
   </PropertyGroup>

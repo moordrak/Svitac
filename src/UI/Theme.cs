@@ -1051,6 +1051,21 @@ internal sealed class DeviceChip : Control
         Margin = new Padding(0, 0, 0, 6);
     }
 
+    private bool _compact;
+    /// <summary>Niži prozor: naziv i stanje u jednom retku, da svi uređaji stanu u bočnu traku.</summary>
+    public bool Compact
+    {
+        get => _compact;
+        set
+        {
+            if (_compact == value) return;
+            _compact = value;
+            Height = value ? 28 : 44;
+            Margin = new Padding(0, 0, 0, value ? 4 : 6);
+            Invalidate();
+        }
+    }
+
     public void Set(State s, string detail)
     {
         if (s == _state && detail == _detail) return;
@@ -1071,6 +1086,15 @@ internal sealed class DeviceChip : Control
         if (_state == State.Ok)
             using (var gl = new SolidBrush(Color.FromArgb(50, dot))) g.FillEllipse(gl, 7, Height / 2 - 8, 16, 16);
         using (var db = new SolidBrush(dot)) g.FillEllipse(db, 11, Height / 2 - 4, 8, 8);
+        if (_compact)
+        {
+            using var nf2 = Theme.UiFont(9f, FontStyle.Bold);
+            int nameW = Math.Min(TextRenderer.MeasureText(Text, nf2).Width + 4, (Width - 32) / 2);
+            TextRenderer.DrawText(g, Text, nf2, new Rectangle(28, 0, nameW, Height), Theme.Text, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            using var df2 = Theme.Mono(7f);
+            TextRenderer.DrawText(g, _detail, df2, new Rectangle(28 + nameW + 4, 0, Width - nameW - 38, Height), Theme.Muted, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            return;
+        }
         using (var nf = Theme.UiFont(9.5f, FontStyle.Bold))
             TextRenderer.DrawText(g, Text, nf, new Rectangle(28, 4, Width - 32, 18), Theme.Text, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         using var df = Theme.Mono(7f);

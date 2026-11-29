@@ -24,6 +24,9 @@ public sealed class AppController : IDisposable
     public AsrockPolychrome Pc { get; } = new();
     public KingstonFury Ram { get; } = new();
     public FanMonitor Fans { get; } = new();
+    public WledManager Wled { get; } = new();
+    /// <summary>WLED uređaji su se promijenili (na UI niti).</summary>
+    public event Action WledChanged;
     /// <summary>Novo očitanje ventilatora i temperatura (na UI niti, oko svake 2 s).</summary>
     public event Action FansUpdated;
     private bool _ramConnecting;
@@ -59,7 +62,11 @@ public sealed class AppController : IDisposable
     {
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         Settings = SettingsStore.Load();
-        Engine = new LightingEngine(Keyboard) { Fps = Settings.Fps, Mouse = Mouse, Pc = Pc, Ram = Ram };
+        Engine = new LightingEngine(Keyboard) { Fps = Settings.Fps, Mouse = Mouse, Pc = Pc, Ram = Ram, Wled = Wled };
+        Wled.Load(Settings.WledDevices);
+        Wled.Enabled = Settings.WledEnabled;
+        Wled.AutoDiscover = Settings.WledAutoDiscover;
+        Wled.Changed += () => _ui.Post(_ => OnWledChanged(), null);
         Ram.Changed += () => _ui.Post(_ => OnRamChanged(), null);
         Pc.SwapRG = Settings.PcSwapRG;
         Pc.Changed += () => _ui.Post(_ => OnPcChanged(), null);
@@ -91,7 +98,7 @@ public sealed class AppController : IDisposable
         _display.Changed += _ => UpdateLightsOff();
 
         _connectTimer = new System.Windows.Forms.Timer { Interval = 3000 };
-        _connectTimer.Tick += (_, _) => { TryConnect(); TryConnectMouse(); TryConnectPc(); PollMouseLive(); };
+        _connectTimer.Tick += (_, _) => { TryConnect(); TryConnectMouse(); TryConnectPc(); PollMouseLive(); Wled.Tick(); };
         _connectTimer.Start();
 
         _watchTimer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -99,13 +106,14 @@ public sealed class AppController : IDisposable
         _watchTimer.Start();
 
         _saveTimer = new System.Windows.Forms.Timer { Interval = 1500 };
-        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); SettingsStore.Save(Settings); };
+        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Settings.WledDevices = Wled.SnapshotConfigs(); SettingsStore.Save(Settings); };
 
         TryConnect();
         TryConnectMouse();
         TryConnectPc();
         TryConnectRam();
         StartFans();
+        Wled.Start();
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
         UpdateHook();
         ApplyExclusions();
@@ -239,6 +247,7 @@ public sealed class AppController : IDisposable
     {
         if (Mouse != null) ApplyMouseMode();
         if (Pc != null) ApplyPcMode();
+        Wled?.ApplyDark(AllDark);
     }
 
     public void ProfilesChanged()
@@ -413,7 +422,7 @@ public sealed class AppController : IDisposable
 
     // ------------------------------------------------------------ uređaji u efektima
 
-    /// <summary>Je li uređaj ("kb", "mouse", "pc", "ram") isključen iz efekata.</summary>
+    /// <summary>Je li uređaj ("kb", "mouse", "pc", "ram", "wled") isključen iz efekata.</summary>
     public bool IsExcluded(string id) => Settings.ExcludedDevices.Contains(id);
 
     /// <summary>Uključi ili isključi uređaj iz efekata (isključen = njegove LED-ice su ugašene).</summary>
@@ -432,6 +441,7 @@ public sealed class AppController : IDisposable
         Engine.MouseExcluded = IsExcluded("mouse");
         Engine.PcExcluded = IsExcluded("pc");
         Engine.RamExcluded = IsExcluded("ram");
+        Engine.WledExcluded = IsExcluded("wled");
         Engine.ForceResend();
         ApplySolidModes();
     }
@@ -558,10 +568,24 @@ public sealed class AppController : IDisposable
     /// <summary>Samo za snimke zaslona: nacrtaj izlaze računala i kad kontroler nije spojen.</summary>
     public List<PcChannelLayout> PreviewPcChannels { get; set; }
 
-    private List<PcChannelLayout> PcChannelsForLayout() =>
-        Settings.PcEnabled && Pc.IsConnected
+    /// <summary>Samo za snimke zaslona: nacrtaj WLED trake i kad ih nema na mreži.</summary>
+    public List<PcChannelLayout> PreviewWledChannels { get; set; }
+
+    private List<PcChannelLayout> PcChannelsForLayout()
+    {
+        var list = Settings.PcEnabled && Pc.IsConnected
             ? Pc.Channels.Where(c => c.Segments > 0).Select(c => new PcChannelLayout(PcDeviceId(c.ZoneType), c.Name, c.Segments)).ToList()
-            : PreviewPcChannels;
+            : PreviewPcChannels?.ToList() ?? new List<PcChannelLayout>();
+        // WLED trake idu iza izlaza računala, pa zone ASRock LED-ica ostaju iste
+        if (Settings.WledEnabled)
+        {
+            var wled = Wled.Devices.Where(d => d.Online && d.Config.Enabled && d.Config.Follow && d.Points > 0)
+                .Select(d => new PcChannelLayout(d.LayoutId, d.DisplayName, d.Points)).ToList();
+            if (wled.Count == 0 && PreviewWledChannels != null) wled = PreviewWledChannels;
+            list.AddRange(wled);
+        }
+        return list.Count == 0 ? null : list;
+    }
 
     public static string PcDeviceId(byte zoneType) => "pc:" + zoneType;
 
@@ -641,6 +665,39 @@ public sealed class AppController : IDisposable
         ApplyPcMode();
         if (Pc.IsConnected) Notify?.Invoke(L.T("Računalo spojeno: ") + Pc.Name);
         StateChanged?.Invoke();
+    }
+
+    // ------------------------------------------------------------ WLED (LED trake na mreži)
+
+    private void OnWledChanged()
+    {
+        if (_disposed) return;
+        if (PcLayoutKey(PcChannelsForLayout()) != _pcLayoutKey) RebuildKeys();
+        // spremi samo kad se promijenilo nešto što se pamti (novi uređaj, adresa, broj LED-ica, postavke)
+        string key = string.Join("|", Wled.SnapshotConfigs().Select(c => $"{c.Id},{c.Host},{c.Name},{c.Leds},{c.Enabled},{c.Follow},{c.OffOnExit},{c.Points}"));
+        if (key != _wledSavedKey) { _wledSavedKey = key; SaveSoon(); }
+        WledChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    private string _wledSavedKey;
+
+    /// <summary>Pozvati nakon uključivanja ili isključivanja WLED-a ili automatskog traženja.</summary>
+    public void WledSettingsChanged()
+    {
+        Wled.AutoDiscover = Settings.WledAutoDiscover;
+        if (Wled.Enabled != Settings.WledEnabled)
+        {
+            Wled.Enabled = Settings.WledEnabled;
+            if (Settings.WledEnabled) Task.Run(async () =>
+            {
+                await Task.WhenAll(Wled.Devices.Select(Wled.RefreshAsync));
+                if (Settings.WledAutoDiscover) await Wled.DiscoverAsync();
+            });
+        }
+        RebuildKeys();
+        SaveSoon();
+        WledChanged?.Invoke();
     }
 
     // ------------------------------------------------------------ memorija (Kingston Fury)
@@ -817,6 +874,9 @@ public sealed class AppController : IDisposable
         Mouse.Release(dark);
         Pc.Release(dark);
         Ram.Release(dark);
+        Wled.Release(dark);
+        Wled.Dispose();
+        Settings.WledDevices = Wled.SnapshotConfigs();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         Fans.Stop();
         PawnIoHost.RemoveIfOurs();

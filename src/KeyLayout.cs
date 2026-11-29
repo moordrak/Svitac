@@ -35,7 +35,7 @@ public sealed class KeyDef
     public override string ToString() => Label + "  [" + Id + ", " + L.T("zona") + $" 0x{Zone:X2}]";
 }
 
-/// <summary>Izlaz računala kako ga crta slika: id uređaja ("pc:&lt;izlaz&gt;"), naziv i broj LED-ica.</summary>
+/// <summary>Izlaz računala ili WLED traka kako ih crta slika: id uređaja ("pc:&lt;izlaz&gt;", "wled:&lt;mac&gt;"), naziv i broj LED-ica.</summary>
 public readonly record struct PcChannelLayout(string Id, string Name, int Leds);
 
 public static class KeyLayouts
@@ -63,7 +63,7 @@ public static class KeyLayouts
     // Računalo (ASRock RGB): trake ispod tipkovnice, jedna po izlazu. Svaka stvarna LED-ica ima svoju virtualnu
     // zonu od 0x100 naviše (izvan raspona tipkovnice), pa efekti teku glatko duž ARGB traka.
     public const int PcZoneBase = 0x100;
-    public const int PcMaxLeds = 0x200;
+    public const int PcMaxLeds = 0x600;   // ASRock + WLED
     /// <summary>Ukupan broj zona u okviru efekata (tipkovnica 0–0xFF + LED-ice računala).</summary>
     public const int ZoneCount = PcZoneBase + PcMaxLeds;
     public const float PcY = 9.3f, PcRowH = 0.85f, PcX = 1.5f, PcW = 22.5f;
@@ -253,6 +253,7 @@ public static class KeyLayouts
                 int leds = Math.Min(ch.Leds, PcMaxLeds - zi);
                 if (leds <= 0) continue;
                 var p = Place(ch.Id);
+                bool wled = ch.Id.StartsWith("wled:", StringComparison.Ordinal);   // WLED traka na mreži (ista slika kao izlaz računala)
                 string shape = p?.Shape == "ring" ? "ring" : "line";
                 bool vertical = shape == "line" && p?.Vertical == true;
                 bool reverse = p?.Reverse == true;
@@ -294,8 +295,8 @@ public static class KeyLayouts
                     keys.Add(new KeyDef
                     {
                         SampleX = sx, SampleY = sy,
-                        Id = "PC" + zi, Label = leds == 1 ? ch.Name : $"{ch.Name} · {i + 1}", DefaultZone = z, Zone = z,
-                        X = cx - w / 2, Y = cy - h / 2, W = w, H = h, Group = "pc", Shape = "pc",
+                        Id = wled ? ch.Id + "#" + i : "PC" + zi, Label = leds == 1 ? ch.Name : $"{ch.Name} · {i + 1}", DefaultZone = z, Zone = z,
+                        X = cx - w / 2, Y = cy - h / 2, W = w, H = h, Group = wled ? "wled" : "pc", Shape = "pc",
                         Device = ch.Id, DeviceName = ch.Name, DevX = dx, DevY = dy, DevW = dw, DevH = dh,
                         DevShape = shape, DevVertical = vertical
                     });

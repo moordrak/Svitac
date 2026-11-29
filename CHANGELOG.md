@@ -1,5 +1,14 @@
 # Popis promjena
 
+## v2.4.0
+- **Podrška za WLED uređaje:** nova stranica *WLED* za LED trake i lampe s WLED kontrolerom (ESP8266/ESP32) na kućnoj mreži.
+- **Automatsko otkrivanje:** SVITAC pri pokretanju traži uređaje preko mDNS-a (`_wled._tcp`), a dok neki poznati uređaj ne odgovara, ponovno ga traži svake minute. Tu su i *Skeniraj mrežu* (provjerava svaku adresu lokalne mreže, za mreže na kojima mDNS ne prolazi) i ručni unos IP adrese. Uređaj se pamti po MAC adresi, pa ga SVITAC nađe i kad mu ruter dodijeli novu adresu.
+- **Prati efekte SVITCA:** WLED traka dobiva svoje mjesto na slici na stranici *Osvjetljenje* (premješta se, okreće i slaže u krug kao izlazi računala), pa val, vatra, spektar i ostali efekti prelaze i na nju. Boje se šalju u stvarnom vremenu preko UDP-a (DNRGB, port 21324, do ~60 FPS). Broj zona u efektima bira se po uređaju (zadano do 60), a boje se među zonama prelijevaju preko svih LED-ica.
+- **Vlastiti efekt WLED-a:** uključivanje, svjetlina, boja, efekt, paleta, brzina i jačina iz WLED-ovog popisa, izravno iz SVITCA (JSON API). *Otvori u pregledniku* otvara WLED-ovo sučelje.
+- **Gašenje:** pri izlazu se uređaj gasi kad su uključeni *Ugasi pri izlazu SVITCA* i *Pri izlazu ugasi LED-ice*, a inače se vraća na svoj efekt. Kad se ugase monitori ili sva rasvjeta, gase se i WLED uređaji, a poslije se ponovno pale. Ako se SVITAC sruši, WLED se za 2 s sam vrati na svoj efekt.
+- WLED se može isključiti iz efekata u izborniku ikone u traci, a stanje se vidi i u bočnoj traci. U niskom prozoru uređaji u bočnoj traci prelaze u jedan redak.
+- Sve što SVITAC pronađe i pošalje zapisuje se u `log.txt` s oznakom `WLED:`.
+
 ## v2.3.2
 - **Tipkovnica se pouzdano gasi pri izlazu:** SVITAC najprije pričeka da efekti stvarno stanu, zatim pošalje završnu sliku u više prolaza (ponovno šalje i tipke koje je tipkovnica odbila jer je bila zauzeta) te na kraju čeka potvrdu tipkovnice. Tek onda zatvara vezu. Prije se znalo dogoditi da zadnji paketi ne stignu, pa je tipkovnica ostala u bojama efekta.
 - **Što ostaje na tipkovnici nakon izlaza** (*Postavke → Općenito*): *ugašena*, *ugrađeni profil tipkovnice* (npr. iz G HUB-a), *jedna boja*, *paleta boja* (prijelaz slijeva nadesno, sve palete i vlastite) ili *ugrađeni efekt tipkovnice* (izmjena boja ili disanje odabranom bojom, s trajanjem kruga). Efekt izvodi sama tipkovnica (HID++ 0x8071), pa se vrti i kad SVITAC ne radi. Ako ga tipkovnica ne prihvati, ostaje odabrana boja.
