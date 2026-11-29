@@ -112,7 +112,16 @@ internal sealed class MousePage : Panel
 
         // ---- tijelo: slika miša lijevo, kartica desno
         var body = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground };
-        _diagram = new MouseDiagram { Dock = DockStyle.Left, Width = 420 };
+        // slika miša je pločica visoka koliko treba crtežu (ne ide do dna stranice)
+        var diagramHost = new Panel { Dock = DockStyle.Left, Width = 366, BackColor = Theme.Ground };
+        _diagram = new MouseDiagram { Location = new Point(0, 6) };
+        diagramHost.Controls.Add(_diagram);
+        diagramHost.Resize += (_, _) =>
+        {
+            int w = diagramHost.ClientSize.Width;
+            int h = Math.Min(diagramHost.ClientSize.Height - 12, _diagram.PreferredHeightFor(w));
+            _diagram.Bounds = new Rectangle(0, 6, w, Math.Max(200, h));
+        };
         _diagram.RoleClicked += role =>
         {
             SelectRole(role);
@@ -124,7 +133,7 @@ internal sealed class MousePage : Panel
         _panels[2] = BuildPerfPanel();
         foreach (var p in _panels) { p.Dock = DockStyle.Fill; p.Visible = false; right.Controls.Add(p); }
         body.Controls.Add(right);
-        body.Controls.Add(_diagram);
+        body.Controls.Add(diagramHost);
 
         Controls.Add(body);
         Controls.Add(tabRow);
@@ -138,13 +147,18 @@ internal sealed class MousePage : Panel
         return b;
     }
 
-    private static FlowLayoutPanel Scroller() => new()
+    private static FlowLayoutPanel Scroller()
     {
-        FlowDirection = FlowDirection.TopDown,
-        WrapContents = false,
-        AutoScroll = true,
-        BackColor = Theme.Ground
-    };
+        var f = new FlowLayoutPanel
+        {
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            AutoScroll = true,
+            BackColor = Theme.Ground
+        };
+        CardLayout.Attach(f);
+        return f;
+    }
 
     private static Label Note(string text, int width = 560) => new()
     {
@@ -881,6 +895,13 @@ internal sealed class MouseDiagram : Control
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         Cursor = Cursors.Default;
+    }
+
+    /// <summary>Visina pri kojoj crtež (najviše 85 % izvorne veličine) stane bez praznog prostora.</summary>
+    public int PreferredHeightFor(int width)
+    {
+        float s = Math.Clamp((width - 40) / DesignW, 0.4f, 0.85f);
+        return (int)Math.Ceiling(DesignH * s + 90);
     }
 
     private (float Scale, PointF Origin) Fit()

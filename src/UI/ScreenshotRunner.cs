@@ -112,6 +112,12 @@ internal sealed class ScreenshotRunner : ApplicationContext
                 form.ShowPage(1);
                 await Task.Delay(1200);
                 Save(form, dir, $"tema-{id}-mis.png");
+                form.ShowPage(6);
+                await Task.Delay(1000);
+                Save(form, dir, $"tema-{id}-profili.png");
+                form.ShowPage(7);
+                await Task.Delay(1000);
+                Save(form, dir, $"tema-{id}-postavke.png");
             }
             c.Settings.UiTheme = "";
         }

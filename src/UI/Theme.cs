@@ -383,6 +383,7 @@ internal static class Theme
                 n.BackColor = Input;
                 n.ForeColor = Text;
                 n.BorderStyle = BorderStyle.FixedSingle;
+                SpinSkin.Attach(n);
                 return;
             case CheckBox ch:
                 ch.ForeColor = TextSoft;
@@ -519,6 +520,50 @@ internal static class Theme
             x += g.MeasureString(s, font, PointF.Empty, sf).Width + spacing;
         }
         return x;
+    }
+}
+
+/// <summary>
+/// Brojčani unos u stilu teme: Windowsove bijele strelice i svijetli rub prekrivaju se tamnim (ili svijetlim u
+/// Studiju) gumbima s tankim strelicama i rubom teme.
+/// </summary>
+internal static class SpinSkin
+{
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NumericUpDown, object> Done = new();
+
+    public static void Attach(NumericUpDown n)
+    {
+        if (Done.TryGetValue(n, out _)) return;
+        Done.Add(n, null);
+        n.Paint += (_, e) =>
+        {
+            using var p = new Pen(n.Focused || n.ContainsFocus ? Theme.Accent : Theme.Border);
+            e.Graphics.DrawRectangle(p, 0, 0, n.Width - 1, n.Height - 1);
+        };
+        n.Enter += (_, _) => n.Invalidate();
+        n.Leave += (_, _) => n.Invalidate();
+        if (n.Controls.Count > 0 && n.Controls[0] is Control btns && btns is not TextBox)
+        {
+            btns.Paint += (_, e) => PaintButtons(btns, n.Enabled, e.Graphics);
+            n.EnabledChanged += (_, _) => btns.Invalidate();
+        }
+    }
+
+    private static void PaintButtons(Control b, bool enabled, Graphics g)
+    {
+        var r = b.ClientRectangle;
+        using (var bg = new SolidBrush(Theme.ControlBg)) g.FillRectangle(bg, r);
+        using (var sep = new Pen(Theme.BorderSoft))
+        {
+            g.DrawLine(sep, 0, 0, 0, r.Height);
+            g.DrawLine(sep, 1, r.Height / 2, r.Width, r.Height / 2);
+        }
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        float cx = r.Width / 2f + 0.5f, aw = 3.5f, ah = 2f;
+        float up = r.Height / 4f + 0.5f, down = r.Height * 3 / 4f;
+        using var ap = new Pen(enabled ? Theme.TextSoft : Theme.Muted, 1.4f);
+        g.DrawLines(ap, new[] { new PointF(cx - aw, up + ah), new PointF(cx, up - ah), new PointF(cx + aw, up + ah) });
+        g.DrawLines(ap, new[] { new PointF(cx - aw, down - ah), new PointF(cx, down + ah), new PointF(cx + aw, down - ah) });
     }
 }
 
@@ -1571,6 +1616,10 @@ internal sealed class DeviceChip : Control
             TextRenderer.DrawText(g, _detail, pd, new Rectangle(26 + nw + 4, 0, Width - nw - 34, Height), Theme.Muted, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             return;
         }
+        // svjetleća točka stanja
+        if (_state == State.Ok)
+            using (var gl = new SolidBrush(Color.FromArgb(50, dot))) g.FillEllipse(gl, 7, Height / 2 - 8, 16, 16);
+        using (var db = new SolidBrush(dot)) g.FillEllipse(db, 11, Height / 2 - 4, 8, 8);
         if (_compact)
         {
             using var nf2 = Theme.UiFont(9f, FontStyle.Bold);

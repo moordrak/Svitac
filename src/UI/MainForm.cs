@@ -209,9 +209,13 @@ public sealed class MainForm : Form
         if (_header == null || _headerRight == null) return;
         if (_headerProf != null && _profileCombo != null)
         {
-            // stupac s profilom uvijek visok koliko oznaka + cijeli izbornik (s donjim rubom)
+            // donji rub izbornika profila poravnat s donjim rubom pokazivača telemetrije
             var lbl = _headerProf.Controls[0];
-            int h = lbl.Height + lbl.Margin.Vertical + _profileCombo.Height + _profileCombo.Margin.Vertical;
+            int teleH = _tFps.Height + _tFps.Margin.Top;
+            int top = Math.Max(0, teleH - _profileCombo.Height - lbl.Height - 6);
+            if (lbl.Margin.Top != top) lbl.Margin = new Padding(0, top, 0, 6);
+            if (_profileCombo.Margin != Padding.Empty) _profileCombo.Margin = Padding.Empty;
+            int h = Math.Max(teleH, lbl.Height + top + 6 + _profileCombo.Height);
             if (_headerProf.MinimumSize.Height != h) _headerProf.MinimumSize = new Size(0, h);
         }
         int need = _headerRight.GetPreferredSize(Size.Empty).Height + _header.Padding.Vertical + 2;
@@ -277,25 +281,6 @@ public sealed class MainForm : Form
             int max = btns.Max(b => Math.Max(b.Width, b.GetPreferredSize(Size.Empty).Width));
             foreach (var b in btns)
                 if (b.MinimumSize.Width != max) b.MinimumSize = new Size(max, b.MinimumSize.Height);
-        }
-        finally
-        {
-            _equalizing = false;
-        }
-    }
-
-    /// <summary>Pločice (Card) u stupcu dobiju istu širinu: širinu najšire.</summary>
-    private void EqualizeCards(Control parent)
-    {
-        if (_equalizing) return;
-        _equalizing = true;
-        try
-        {
-            var cards = parent.Controls.OfType<Card>().Where(c => c.Controls.Count > 0).ToList();
-            if (cards.Count < 2) return;
-            int max = cards.Max(c => c.Controls.Cast<Control>().Max(x => x.Right) + c.Padding.Right);
-            foreach (var c in cards)
-                if (c.MinimumSize.Width != max) c.MinimumSize = new Size(max, 0);
         }
         finally
         {
@@ -580,7 +565,9 @@ public sealed class MainForm : Form
         }
 
         // ---- stranice
-        _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(24, 12, 24, 12) };
+        // Aurora: stranice centrirane, s nešto više slobodnog prostora lijevo i desno
+        int hostX = Theme.Kind == ThemeKind.Aurora ? 30 : 24;
+        _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(hostX, 12, hostX, 12) };
         AddPage(nav, L.T("Osvjetljenje"), "\uE706", L.T("Klikni ili povuci preko tipki za odabir, zatim ih oboji kistom."), BuildLightingTab());
         _mousePage = new MousePage(_c, ShowPage);
         AddPage(nav, L.T("Miš"), "\uE962", L.T("DPI, odziv i tipke, upisani u memoriju miša."), _mousePage);
@@ -664,6 +651,7 @@ public sealed class MainForm : Form
         split.Controls.Add(_kbView, 0, 0);
 
         var controls = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true };
+        CardLayout.Attach(controls);
 
         // --- efekt
         var fx = Ui.Flow(FlowDirection.TopDown);
@@ -1126,19 +1114,17 @@ public sealed class MainForm : Form
     private Control BuildProfilesTab()
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+        // dvije pločice jedna do druge, visoke koliko treba (popisi imaju stalnu visinu, ne idu do dna)
+        var row = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, BackColor = Theme.Ground };
+        CardLayout.Attach(row);
 
-        var left = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1 };
-        left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        left.Controls.Add(Ui.Lbl(L.T("Profili:"), true), 0, 0);
-        _profList = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
+        var left = Ui.Flow(FlowDirection.TopDown);
+        _profList = new ListBox { Size = new Size(440, 300), IntegralHeight = false, Margin = new Padding(3, 3, 3, 8) };
         _profList.SelectedIndexChanged += (_, _) => RefreshApps();
-        left.Controls.Add(HudScrollHost.Wrap(_profList), 0, 1);
+        var profHost = HudScrollHost.Wrap(_profList);
+        left.Controls.Add(profHost);
         var pb = Ui.Flow();
+        pb.MaximumSize = new Size(452, 0);
         pb.Controls.Add(Ui.Btn(L.T("Novi"), (_, _) => NewProfile(false)));
         pb.Controls.Add(Ui.Btn(L.T("Dupliciraj"), (_, _) => NewProfile(true)));
         pb.Controls.Add(Ui.Btn(L.T("Preimenuj"), (_, _) => RenameProfile()));
@@ -1147,31 +1133,46 @@ public sealed class MainForm : Form
         {
             if (SelectedProfile is { } sp) { _c.SetActiveProfile(sp.Name); ReloadAll(); }
         }));
-        left.Controls.Add(pb, 0, 2);
-        table.Controls.Add(left, 0, 0);
+        left.Controls.Add(pb);
+        var leftCard = Ui.Group(L.T("Profili"), left);
+        row.Controls.Add(leftCard);
 
-        var right = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 5, ColumnCount = 1, Padding = new Padding(10, 0, 0, 0) };
-        right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        right.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var right = Ui.Flow(FlowDirection.TopDown);
         _autoSwitch = new CheckBox { Text = L.T("Automatski mijenjaj profil prema aktivnoj aplikaciji"), AutoSize = true };
         _autoSwitch.CheckedChanged += (_, _) => { if (_loading) return; _c.Settings.AutoSwitch = _autoSwitch.Checked; _c.SaveSoon(); };
-        right.Controls.Add(_autoSwitch, 0, 0);
-        _effLabel = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 10) };
-        right.Controls.Add(_effLabel, 0, 1);
-        right.Controls.Add(Ui.Lbl(L.T("Aplikacije koje uključuju odabrani profil:"), true), 0, 2);
-        _appList = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
-        right.Controls.Add(HudScrollHost.Wrap(_appList), 0, 3);
+        right.Controls.Add(_autoSwitch);
+        _effLabel = new Label { AutoSize = true, MaximumSize = new Size(520, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 10) };
+        right.Controls.Add(_effLabel);
+        right.Controls.Add(Ui.Lbl(L.T("Aplikacije koje uključuju odabrani profil:")));
+        _appList = new ListBox { Size = new Size(520, 200), IntegralHeight = false, Margin = new Padding(3, 3, 3, 8) };
+        var appHost = HudScrollHost.Wrap(_appList);
+        right.Controls.Add(appHost);
         var ab = Ui.Flow();
         ab.Controls.Add(Ui.Btn(L.T("Dodaj iz pokrenutih…"), (_, _) => AddAppFromRunning()));
         ab.Controls.Add(Ui.Btn(L.T("Dodaj .exe…"), (_, _) => AddAppFromFile()));
         ab.Controls.Add(Ui.Btn(L.T("Ukloni"), (_, _) => RemoveApp()));
-        right.Controls.Add(ab, 0, 4);
-        table.Controls.Add(right, 1, 0);
+        right.Controls.Add(ab);
+        var rightCard = Ui.Group(L.T("Aplikacije"), right);
+        row.Controls.Add(rightCard);
 
-        page.Controls.Add(table);
+        // obje pločice iste visine: popis aplikacija nadoknadi razliku
+        bool fitting = false;
+        row.Layout += (_, _) =>
+        {
+            if (fitting) return;
+            fitting = true;
+            try
+            {
+                int d = leftCard.Height - rightCard.Height;
+                if (d != 0 && appHost.Height + d >= 120) appHost.Height += d;
+            }
+            finally
+            {
+                fitting = false;
+            }
+        };
+
+        page.Controls.Add(row);
         return page;
     }
 
@@ -1179,7 +1180,8 @@ public sealed class MainForm : Form
     private ComboBox _exitMode, _exitPalette, _exitEffect;
     private Button _exitColorBtn;
     private NumericUpDown _exitSpeed;
-    private Label _exitSpeedLbl, _exitNote;
+    private Label _exitSpeedLbl, _exitNote, _exitLbl;
+    private static readonly Padding SettingsComboMargin = new(3, 3, 3, 5);
     private static readonly string[] ExitModes = { "dark", "onboard", "color", "palette", "effect" };
     private List<(string Id, string Name)> _exitPalettes = new();
 
@@ -1187,8 +1189,10 @@ public sealed class MainForm : Form
     {
         var box = Ui.Flow(FlowDirection.TopDown);
         var row = Ui.Flow(FlowDirection.LeftToRight);
-        row.Controls.Add(new Label { AutoSize = true, Margin = new Padding(3, 7, 6, 3), Text = L.T("Tipkovnica nakon izlaza:") });
-        _exitMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
+        row.Margin = new Padding(0, 4, 0, 2);
+        _exitLbl = Ui.Lbl(L.T("Tipkovnica nakon izlaza:"));
+        row.Controls.Add(_exitLbl);
+        _exitMode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250, Margin = SettingsComboMargin };
         _exitMode.Items.AddRange(new object[]
         {
             L.T("ugašena"), L.T("ugrađeni profil tipkovnice"), L.T("jedna boja"), L.T("paleta boja"), L.T("ugrađeni efekt tipkovnice")
@@ -1314,8 +1318,10 @@ public sealed class MainForm : Form
         general.Controls.Add(_lightsOffWithDisplays);
 
         var langRow = Ui.Flow();
-        langRow.Controls.Add(Ui.Lbl(L.T("Jezik / Language:")));
-        _langCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
+        langRow.Margin = new Padding(0, 4, 0, 4);
+        var langLbl = Ui.Lbl(L.T("Jezik / Language:"));
+        langRow.Controls.Add(langLbl);
+        _langCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = SettingsComboMargin };
         _langCombo.Items.Add(L.T("Prema Windowsima") + $" ({L.Languages.First(x => x.Code == L.SystemLanguage).Name})");
         foreach (var (_, name) in L.Languages) _langCombo.Items.Add(name);
         _langCombo.SelectedIndexChanged += (_, _) =>
@@ -1333,8 +1339,10 @@ public sealed class MainForm : Form
         general.Controls.Add(langRow);
 
         var themeRow = Ui.Flow();
-        themeRow.Controls.Add(Ui.Lbl(L.T("Izgled:")));
-        _themeCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
+        themeRow.Margin = new Padding(0, 4, 0, 4);
+        var themeLbl = Ui.Lbl(L.T("Izgled:"));
+        themeRow.Controls.Add(themeLbl);
+        _themeCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = SettingsComboMargin };
         foreach (var (_, name, _) in Themes) _themeCombo.Items.Add(L.T(name));
         _themeHelp = new Label { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(8, 8, 0, 0) };
         _themeCombo.SelectedIndexChanged += (_, _) =>
@@ -1356,8 +1364,10 @@ public sealed class MainForm : Form
         general.Controls.Add(themeRow);
 
         var row = Ui.Flow();
-        row.Controls.Add(Ui.Lbl(L.T("Raspored tipkovnice:")));
-        _layoutCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+        row.Margin = new Padding(0, 4, 0, 6);
+        var layoutLbl = Ui.Lbl(L.T("Raspored tipkovnice:"));
+        row.Controls.Add(layoutLbl);
+        _layoutCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = SettingsComboMargin };
         _layoutCombo.Items.AddRange(new object[] { L.T("ISO (hrvatski / EU)"), L.T("ANSI (US)") });
         _layoutCombo.SelectedIndexChanged += (_, _) =>
         {
@@ -1369,7 +1379,7 @@ public sealed class MainForm : Form
         };
         row.Controls.Add(_layoutCombo);
         row.Controls.Add(Ui.Lbl(L.T("   Osvježavanje (FPS):")));
-        _fps = new NumericUpDown { Minimum = 5, Maximum = 60, Width = 60 };
+        _fps = new NumericUpDown { Minimum = 5, Maximum = 60, Width = 60, Margin = new Padding(3, 5, 3, 3) };
         _fps.ValueChanged += (_, _) =>
         {
             if (_loading) return;
@@ -1379,6 +1389,15 @@ public sealed class MainForm : Form
         };
         row.Controls.Add(_fps);
         general.Controls.Add(row);
+        // padajući izbornici poravnati po lijevom rubu: sve oznake u stupcu iste širine
+        var rowLabels = new[] { _exitLbl, langLbl, themeLbl, layoutLbl };
+        void AlignLabels()
+        {
+            int w = rowLabels.Max(l => l.PreferredWidth) + 6;
+            foreach (var l in rowLabels) if (l.MinimumSize.Width != w) l.MinimumSize = new Size(w, 0);
+        }
+        AlignLabels();
+        general.HandleCreated += (_, _) => AlignLabels();
         flow.Controls.Add(Ui.Group(L.T("Općenito"), general));
 
         var dev = Ui.Flow(FlowDirection.TopDown);
@@ -1614,7 +1633,7 @@ public sealed class MainForm : Form
         flow.Controls.Add(Ui.Group(L.T("Memorija (Kingston Fury)"), ram));
 
         // sve pločice iste širine (najšira određuje širinu ostalih)
-        flow.Layout += (_, _) => EqualizeCards(flow);
+        CardLayout.Attach(flow);
         page.Controls.Add(HudScrollHost.Wrap(flow));
         return page;
     }

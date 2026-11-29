@@ -117,6 +117,7 @@ internal sealed class FansPage : Panel
 
         var flow = Ui.Flow(FlowDirection.TopDown);
         flow.BackColor = Theme.Ground;
+        CardLayout.Attach(flow);
 
         // ---- profil i zaštita
         var prof = Ui.Flow(FlowDirection.TopDown);
