@@ -324,7 +324,7 @@ internal sealed class HaPage : Panel
                 C.HaSettingsChanged();
             };
             _info = new Label { AutoSize = false, Width = 270, Height = 22, ForeColor = Theme.TextSoft, Font = Theme.Mono(8.5f), Margin = new Padding(3, 10, 6, 3), AutoEllipsis = true };
-            _slot = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150, Margin = new Padding(3, 6, 10, 3) };
+            _slot = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150, Margin = new Padding(3, 6, 10, 8) };
             _slot.Items.Add(L.T("boja: sama"));
             for (int i = 1; i <= 8; i++) _slot.Items.Add(L.F("boja: Boja {0}", i));
             _slot.SelectedIndexChanged += (_, _) =>
@@ -346,7 +346,7 @@ internal sealed class HaPage : Panel
             // drugi redak: način (statična boja, izmjena boja, ugrađeni efekt lampe)
             _line2 = Ui.Flow();
             _line2.Margin = new Padding(36, 0, 0, 6);
-            _mode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(3, 3, 10, 3) };
+            _mode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(3, 3, 10, 8) };
             _mode.Items.AddRange(new object[] { L.T("statična boja"), L.T("izmjena boja teme") });
             if (light.Effects.Length > 0) _mode.Items.Add(L.T("ugrađeni efekt lampe"));
             _mode.SelectedIndexChanged += (_, _) =>
@@ -366,7 +366,7 @@ internal sealed class HaPage : Panel
                 Cfg(true).CycleSeconds = (int)_secs.Value;
                 C.HaSettingsChanged();
             };
-            _fx = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new Padding(3, 3, 10, 3), MaxDropDownItems = 20 };
+            _fx = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new Padding(3, 3, 10, 8), MaxDropDownItems = 20 };
             _fx.Items.AddRange(light.Effects.Select(e => (object)e).ToArray());
             _fx.SelectedIndexChanged += (_, _) =>
             {
@@ -381,6 +381,9 @@ internal sealed class HaPage : Panel
             root.Controls.Add(row);
             root.Controls.Add(_line2);
             Root = root;
+            // HUD padajući izbornici dobiju pravu (veću) visinu tek kad se nacrtaju, pa se redak tada ponovno složi
+            foreach (var cb in new[] { _slot, _mode, _fx })
+                cb.SizeChanged += (_, _) => { row.PerformLayout(); _line2.PerformLayout(); root.PerformLayout(); root.Parent?.PerformLayout(); };
         }
 
         private HaLampConfig Cfg(bool create) =>
