@@ -747,6 +747,22 @@ public sealed class AppController : IDisposable
 
     private bool _haCycling;
 
+    /// <summary>Boja dovoljno svijetla za lampu (crna i jako tamne boje lampu ne upale).</summary>
+    public static bool HaUsableColor(Color c) => Math.Max(c.R, Math.Max(c.G, c.B)) >= 48;
+
+    /// <summary>
+    /// Boje teme bez crnih i jako tamnih (lampa ih preskače i uzima sljedeću). Ako su sve tamne,
+    /// najsvjetlija se pojača do pune svjetline, da lampa ipak dobije nijansu teme.
+    /// </summary>
+    public static Color[] HaBrightColors(Color[] colors)
+    {
+        var ok = colors.Where(HaUsableColor).ToArray();
+        if (ok.Length > 0) return ok;
+        var c = colors.OrderByDescending(x => Math.Max(x.R, Math.Max(x.G, x.B))).First();
+        int m = Math.Max(c.R, Math.Max(c.G, c.B));
+        return m == 0 ? new[] { Color.White } : new[] { Color.FromArgb(c.R * 255 / m, c.G * 255 / m, c.B * 255 / m) };
+    }
+
     /// <summary>Boje teme za lampe: boje trenutnog efekta (statično = Boja 1, efekti s prijelazom = sve boje u upotrebi).</summary>
     public Color[] HaThemeColors()
     {
@@ -771,10 +787,22 @@ public sealed class AppController : IDisposable
         _haCycling = false;
         if (Settings.HaEnabled && !IsExcluded("ha"))
         {
-            var colors = HaThemeColors();
+            var colors = HaBrightColors(HaThemeColors());
             int bri = Math.Clamp(EffectiveProfile?.Lighting?.Brightness ?? 100, 0, 100);
             int i = 0;
             var lights = Ha.Lights;
+            // stalna Boja N: ako je tamna, uzima se prva sljedeća svijetla boja teme
+            var all = HaThemeColors();
+            int SlotIndex(int n)
+            {
+                for (int k = 0; k < all.Length; k++)
+                {
+                    var c = all[(n + k) % all.Length];
+                    int at = Array.IndexOf(colors, c);
+                    if (at >= 0) return at;
+                }
+                return 0;
+            }
             foreach (var lamp in Settings.HaLamps.Where(l => l.Follow))
             {
                 // lampa bez boje (samo pali/gasi): upali se, ne broji se u redoslijedu boja
@@ -784,7 +812,7 @@ public sealed class AppController : IDisposable
                     targets[lamp.EntityId] = new HaTarget(!dark && bri > 0, Color.White, 100, PowerOnly: true);
                     continue;
                 }
-                int idx = lamp.Slot > 0 ? lamp.Slot - 1 : Settings.HaSpread ? i : 0;
+                int idx = lamp.Slot > 0 ? SlotIndex(lamp.Slot - 1) : Settings.HaSpread ? i : 0;
                 i++;
                 int pct = bri <= 0 ? 0 : Math.Max(1, (int)Math.Round(bri * lamp.Brightness / 100.0));
                 if (lamp.Mode == "effect" && !string.IsNullOrEmpty(lamp.Effect))

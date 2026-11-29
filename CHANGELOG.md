@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.5.2
+- **Lampe iz Home Assistanta preskaču tamne boje:** crna i jako tamne boje teme (npr. pozadina efekta) lampu ne upale, pa ih automatski odabir, izmjena boja i stalna *Boja N* preskaču i uzimaju sljedeću svijetlu boju. Ako su sve boje tamne, lampa dobije najsvjetliju nijansu na punoj jačini.
+
 ## v2.5.1
 - **Lampe bez boje iz Home Assistanta:** lampe koje podržavaju samo paljenje i gašenje (ili samo bijelo svjetlo) sada prate temu: kad je rasvjeta upaljena, SVITAC ih samo upali (`light.turn_on` bez boje i svjetline), a gasi ih s ostalom rasvjetom. Ne zauzimaju boju iz palete, pa ostale lampe dobivaju iste boje kao prije. U `log.txt` piše `upali (lampa bez boje)`.
 - **Izmjena boja na lampama i trakama:** svaka lampa u boji ima način *statična boja*, *izmjena boja teme* ili *ugrađeni efekt lampe*. Kod izmjene boja lampa polako prelazi kroz boje trenutnog efekta. Svaka boja traje koliko zadaš (3–120 s, zadano 4 s), a svaka lampa kreće od svoje boje. Brže ne ide jer lampe preko oblaka odgovaraju za oko 1 s.
