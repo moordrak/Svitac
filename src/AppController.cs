@@ -13,6 +13,9 @@ public sealed class AppController : IDisposable
     private readonly System.Windows.Forms.Timer _connectTimer;
     private readonly System.Windows.Forms.Timer _watchTimer;
     private readonly System.Windows.Forms.Timer _saveTimer;
+    private readonly System.Windows.Forms.Timer _connNotifyTimer;
+    private readonly List<(string Key, string Single, string Kind, string Name)> _connPending = new();
+    private DateTime _connFirst, _connLast;
     private readonly string _ownExe = (Process.GetCurrentProcess().ProcessName + ".exe").ToLowerInvariant();
     private bool _connecting;
     private bool _disposed;
@@ -118,6 +121,9 @@ public sealed class AppController : IDisposable
         _saveTimer = new System.Windows.Forms.Timer { Interval = 1500 };
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Settings.WledDevices = Wled.SnapshotConfigs(); SettingsStore.Save(Settings); };
 
+        _connNotifyTimer = new System.Windows.Forms.Timer { Interval = 500 };
+        _connNotifyTimer.Tick += (_, _) => FlushConnectedIfDue();
+
         TryConnect();
         TryConnectMouse();
         TryConnectPc();
@@ -153,7 +159,7 @@ public sealed class AppController : IDisposable
             {
                 Keyboard.SetMLeds(1 << (Bank - 1));
                 Engine.ForceResend();
-                Notify?.Invoke(L.T("Tipkovnica spojena: ") + Keyboard.DeviceName);
+                NotifyConnected("kb", L.T("Tipkovnica spojena: "), L.T("Tipkovnica"), Keyboard.DeviceName);
             }
             if (ok || previous != err) StateChanged?.Invoke();
         }, scheduler);
@@ -599,7 +605,7 @@ public sealed class AppController : IDisposable
         int mz = MouseZonesForLayout();
         if (mz != _mouseZonesInLayout) RebuildKeys();
         ApplyMouseMode();
-        if (Mouse.IsConnected) Notify?.Invoke(L.T("Miš spojen: ") + Mouse.Name);
+        if (Mouse.IsConnected) NotifyConnected("mouse", L.T("Miš spojen: "), L.T("Miš"), Mouse.Name);
         StateChanged?.Invoke();
     }
 
@@ -703,7 +709,7 @@ public sealed class AppController : IDisposable
         if (_disposed) return;
         if (PcLayoutKey(PcChannelsForLayout()) != _pcLayoutKey) RebuildKeys();
         ApplyPcMode();
-        if (Pc.IsConnected) Notify?.Invoke(L.T("Računalo spojeno: ") + Pc.Name);
+        if (Pc.IsConnected) NotifyConnected("pc", L.T("Računalo spojeno: "), L.T("Računalo"), Pc.Name);
         StateChanged?.Invoke();
     }
 
@@ -1022,6 +1028,33 @@ public sealed class AppController : IDisposable
         }
     }
 
+    // ------------------------------------------------------------ obavijesti o spajanju
+
+    /// <summary>Uređaji se pri pokretanju spajaju jedan za drugim; skupljamo ih i javljamo jednom obaviješću
+    /// kad se ~2,5 s ništa novo ne spoji (najkasnije 10 s nakon prvog).</summary>
+    private void NotifyConnected(string key, string single, string kind, string name)
+    {
+        if (_disposed) return;
+        if (_connPending.Count == 0) _connFirst = DateTime.Now;
+        _connLast = DateTime.Now;
+        _connPending.RemoveAll(c => c.Key == key);
+        _connPending.Add((key, single, kind, name));
+        _connNotifyTimer.Start();
+    }
+
+    private void FlushConnectedIfDue()
+    {
+        var now = DateTime.Now;
+        if (_connPending.Count == 0) { _connNotifyTimer.Stop(); return; }
+        if ((now - _connLast).TotalSeconds < 2.5 && (now - _connFirst).TotalSeconds < 10) return;
+        _connNotifyTimer.Stop();
+        string msg = _connPending.Count == 1
+            ? _connPending[0].Single + _connPending[0].Name
+            : L.T("Spojeni uređaji:") + "\n" + string.Join("\n", _connPending.Select(c => "• " + c.Kind + ": " + c.Name));
+        _connPending.Clear();
+        Notify?.Invoke(msg);
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
@@ -1029,6 +1062,7 @@ public sealed class AppController : IDisposable
         _connectTimer.Stop();
         _watchTimer.Stop();
         _saveTimer.Stop();
+        _connNotifyTimer.Stop();
         _display.Dispose();
         Player.StopAll();
         if (Recorder.IsRecording) Recorder.Stop();

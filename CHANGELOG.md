@@ -4,6 +4,21 @@
 - **Preuređena stranica Makroi:** podijeljena je na pločice po uređaju. Gore su pločica *Tipkovnica · G815* (banka M1–M3 i G1–G5) i pločica *Miš · G502 X PLUS* (tipke miša), ispod je traka za snimanje (*Snimi*, *Snimaj kašnjenja*, *Testiraj*), a ispod nje veliki prozor *Sadržaj makroa* s nazivom, načinom i koracima odabranog makroa. Koraci su veći i numerirani, a gumbi za korake su u traci iznad popisa.
 - **Makroi tipki miša:** svaka tipka miša (osim lijeve i desne) ima svoj makro, neovisno o banci, i uređuje se istim alatima kao G tipke (snimanje, tekst, HTTP, program…). Na stranici *Miš* tipki se dodjeljuje nova radnja *SVITAC: makro ove tipke* (ili gumbom *Dodijeli tipki na stranici Miš* s pločice), pa nakon *Primijeni* miš šalje F13–F24, a SVITAC izvodi makro. Pločica pokazuje je li tipka *aktivna*, *neaktivna* ili pokreće neki G makro tipkovnice (→ G1…).
 
+## v2.6.0
+- **Skrivanje ventilatora koji se ne koriste:** na stranici *Ventilatori* nova je opcija *Sakrij ventilatore koji se ne okreću (0 o/min)*. Skriva kanale koji se od pokretanja SVITCA nisu nijednom okrenuli (prazni priključci, kanali bez očitanja). Kanal označen kao pumpa i kanal koji se upravo testira nikad se ne skrivaju sami.
+- **Ručno skrivanje:** u uređivaču odabranog ventilatora kvačica *Sakrij na popisu* skriva taj kanal bez obzira na okretaje. Gumb *Prikaži skrivene (N)* privremeno prikaže sve skrivene kanale (s isprekidanim rubom i oznakom *skriven*), pa se mogu urediti ili vratiti, a *Ponovno sakrij* ih opet skrije.
+- Skrivanje mijenja samo prikaz: skriveni kanal i dalje radi po profilu, krivulji i zaštiti od pregrijavanja kao i prije.
+- **Temperature u zaglavlju:** kad su ventilatori uključeni i SVITAC ih očitava, u zaglavlju programa (na svakoj stranici) vide se temperature procesora i grafičke kartice, žuto od 70 °C i crveno od 85 °C. Ako je prozor uzak, polja *Paketa* i *Zauzeto* se sakriju da temperature ne prekriju naslov.
+
+## v2.5.4
+- **Stranica Lampe se pomiče:** kad lampi ima više nego što stane u prozor, stranica dobiva futurističku traku za pomicanje kao i ostatak programa (povlačenje, klik na stazu i kotačić miša), pa se na manjem zaslonu vide sve lampe.
+- **Pločice na stranici Lampe:** pločica *Boje teme* dovoljno je visoka da se ne odreže donji rub padajućeg izbornika *Pri izlazu SVITCA*. Na pločici *Home Assistant* gumbi *Spoji* i *Napravi token u HA* su u retku ispod polja, a u uskom prozoru adresa i token prelaze u novi red, pa se pločica više ne reže desno.
+- Retci u popisu lampi su viši, pa se padajući izbornici (boja, način, efekt) vide cijeli.
+
+## v2.5.3
+- **Naziv tipkovnice u oblačiću ikone u traci:** prvi redak umjesto „SVITAC · Zadano (M1)“ sada pokazuje naziv tipkovnice (kako ga javlja sama tipkovnica) i banku, npr. „G815 … (M1)“. Profil (makro skupina) piše se samo kad je aktivan neki drugi profil, a ne zadani.
+- **Jedna obavijest za sve spojene uređaje:** kad se pri pokretanju spoje tipkovnica, miš i računalo, Windows dobije jednu obavijest s popisom svih spojenih uređaja umjesto po jedne za svaki. SVITAC pričeka da se ~2,5 s ništa novo ne spoji (najviše 10 s), pa javi sve odjednom. Ako se spoji samo jedan uređaj, obavijest je kao i prije.
+
 ## v2.5.2
 - **Lampe iz Home Assistanta preskaču tamne boje:** crna i jako tamne boje teme (npr. pozadina efekta) lampu ne upale, pa ih automatski odabir, izmjena boja i stalna *Boja N* preskaču i uzimaju sljedeću svijetlu boju. Ako su sve boje tamne, lampa dobije najsvjetliju nijansu na punoj jačini.
 

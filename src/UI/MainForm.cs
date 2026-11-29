@@ -22,6 +22,8 @@ public sealed class MainForm : Form
     private string _titleText = "", _subtitleText = "";
     private readonly HexButton[] _sideBank = new HexButton[3];
     private TeleBox _tFps, _tPackets, _tSend, _tBusy;
+    private TeleBox _tHdrCpu, _tHdrGpu;   // temperature u zaglavlju, samo kad su ventilatori uključeni i očitani
+    private int _titleRight;              // desni rub naslova u zaglavlju (za raspored telemetrije)
     private DeviceChip _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa;
     private readonly List<EffectTile> _tiles = new();
 
@@ -61,7 +63,7 @@ public sealed class MainForm : Form
     private readonly MacroChip[] _gChips = new MacroChip[5];
     private FlowLayoutPanel _mouseChipRow;
     private readonly List<MacroChip> _mouseChips = new();
-    private Label _mouseChipNote, _editorTitle, _editorNote;
+    private Label _editorTitle, _editorNote;
     private Button _assignBtn;
     private bool _mouseSel;          // uređuje se makro tipke miša (inače G tipka tipkovnice)
     private int _selG = 1;
@@ -381,9 +383,11 @@ public sealed class MainForm : Form
             var g = e.Graphics;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
             using var tf = Theme.Heading(21f);
-            Theme.DrawSpaced(g, _titleText.ToUpperInvariant(), tf, Theme.Text, new PointF(30, 18), 3f);
+            int titleRight = (int)Math.Ceiling(Theme.DrawSpaced(g, _titleText.ToUpperInvariant(), tf, Theme.Text, new PointF(30, 18), 3f));
+            if (titleRight != _titleRight) { _titleRight = titleRight; BeginInvoke(ArrangeHeader); }
             using var sf = Theme.UiFont(10f);
-            TextRenderer.DrawText(g, _subtitleText, sf, new Rectangle(32, 60, Math.Max(100, _header.Width - 620), 22), Theme.TextSoft, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            int subW = _headerRight != null ? _headerRight.Left - 32 - 16 : _header.Width - 620;
+            TextRenderer.DrawText(g, _subtitleText, sf, new Rectangle(32, 60, Math.Max(100, subW), 22), Theme.TextSoft, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
             using var p = new Pen(Theme.BorderSoft);
             g.DrawLine(p, 24, _header.Height - 1, _header.Width - 24, _header.Height - 1);
             Theme.GlowLine(g, new PointF(24, _header.Height - 1), new PointF(110, _header.Height - 1), Theme.Accent, 1);
@@ -393,8 +397,11 @@ public sealed class MainForm : Form
         _tPackets = new TeleBox(L.T("Paketa"), 92) { Template = "00.0" };
         _tSend = new TeleBox(L.T("Slanje"), 92) { Template = "00.0 ms" };
         _tBusy = new TeleBox(L.T("Zauzeto"), 92) { Template = "0000×" };
-        foreach (var t in new[] { _tFps, _tPackets, _tSend, _tBusy }) t.Fit();
-        right.Controls.AddRange(new Control[] { _tFps, _tPackets, _tSend, _tBusy });
+        _tHdrCpu = new TeleBox("CPU", 84) { Template = "100 °C", Visible = false };
+        _tHdrGpu = new TeleBox("GPU", 84) { Template = "100 °C", Visible = false };
+        foreach (var t in new[] { _tHdrCpu, _tHdrGpu, _tFps, _tPackets, _tSend, _tBusy }) t.Fit();
+        _tHdrGpu.Margin = new Padding(0, 0, 14, 0);   // malo razmaka između temperatura i telemetrije tipkovnice
+        right.Controls.AddRange(new Control[] { _tHdrCpu, _tHdrGpu, _tFps, _tPackets, _tSend, _tBusy });
         var prof = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Theme.Ground, Margin = new Padding(12, 0, 0, 0) };
         prof.Controls.Add(new Label { Text = L.T("Profil").ToUpperInvariant(), AutoSize = true, Font = Theme.Mono(7.5f), ForeColor = Theme.Muted, Margin = new Padding(0, 4, 0, 6) });
         _profileCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(0, 0, 0, 3) };
@@ -411,6 +418,7 @@ public sealed class MainForm : Form
         _profileCombo.SizeChanged += (_, _) => FitHeader();
         _header.Controls.Add(right);
         _headerRight = right;
+        _header.Resize += (_, _) => ArrangeHeader();
 
         // ---- stranice
         _host = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Ground, Padding = new Padding(24, 12, 24, 12) };
@@ -740,8 +748,8 @@ public sealed class MainForm : Form
         split.ResumeLayout();
     }
 
-    private Size KbChipSize => new(LogicalToDeviceUnits(112), LogicalToDeviceUnits(66));
-    private Size MouseChipSize => new(LogicalToDeviceUnits(92), LogicalToDeviceUnits(66));
+    private Size KbChipSize => new(LogicalToDeviceUnits(112), LogicalToDeviceUnits(60));
+    private Size MouseChipSize => new(LogicalToDeviceUnits(92), LogicalToDeviceUnits(60));
     private const int CardChrome = 46 + 14;   // naslov i donji rub kartice (Card.Padding)
 
     private TableLayoutPanel _macroRoot;
@@ -753,7 +761,7 @@ public sealed class MainForm : Form
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
         _macroRoot = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Margin = new Padding(0) };
         _macroRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(220)));   // pločice uređaja (visina se računa u FitMacroTop)
-        _macroRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(104)));   // snimanje
+        _macroRoot.RowStyles.Add(new RowStyle(SizeType.Absolute, LogicalToDeviceUnits(66)));   // snimanje
         _macroRoot.RowStyles.Add(new RowStyle(SizeType.Percent, 100));                          // sadržaj makroa
         _macroRoot.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
@@ -799,24 +807,14 @@ public sealed class MainForm : Form
 
         // miš: tipke koje mogu imati vlastiti makro
         var msCard = new Card(L.T("Miš") + " · G502 X PLUS") { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(6, 0, 0, 6) };
-        var msBody = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Theme.Surface, Margin = new Padding(0) };
-        msBody.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        msBody.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        _mouseChipNote = new Label
-        {
-            AutoSize = true, Dock = DockStyle.Fill, ForeColor = Theme.Muted, Margin = new Padding(0, 4, 0, 10),
-            Text = L.T("Svaka tipka miša ima svoj makro, neovisno o banci. Radi dok je SVITAC pokrenut.")
-        };
-        msBody.Controls.Add(_mouseChipNote, 0, 0);
         _mouseChipRow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0) };
-        msBody.Controls.Add(_mouseChipRow, 0, 1);
-        msCard.Controls.Add(msBody);
+        msCard.Controls.Add(_mouseChipRow);
         devices.Controls.Add(msCard, 1, 0);
         devices.SizeChanged += (_, _) => FitMacroTop();
         _macroRoot.Controls.Add(devices, 0, 0);
 
         // ---- snimanje i test
-        var recCard = new Card(L.T("Snimanje")) { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 6) };
+        var recCard = new Card("") { AutoSize = false, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 6) };
         var recRow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = Theme.Surface, Margin = new Padding(0) };
         _recBtn = Ui.Btn(L.T("● Snimi"), (_, _) => ToggleUiRecording(), 210);
         _recBtn.Margin = new Padding(0, 0, 10, 0);
@@ -939,11 +937,11 @@ public sealed class MainForm : Form
         int step = ms.Width + 8;
         int perRow = Math.Max(1, (_mouseChipRow.Width + 8) / step);
         int rows = Math.Max(1, (int)Math.Ceiling(Math.Max(1, _mouseChips.Count) / (double)perRow));
-        int mouseH = _mouseChipNote.GetPreferredSize(new Size(_mouseChipRow.Width, 0)).Height + _mouseChipNote.Margin.Vertical + rows * (ms.Height + 8);
+        int mouseH = rows * (ms.Height + 8);
         var ks = KbChipSize;
         int gRowW = Math.Max(1, _gChips[0].Parent?.Width ?? 1);
         // pet G pločica u jednom redu kad god stanu bar 80 px široke
-        int kw = Math.Clamp((gRowW - 4 * 8 - 2) / 5, LogicalToDeviceUnits(80), ks.Width);
+        int kw = Math.Clamp((gRowW - 5 * 8 - 2) / 5, LogicalToDeviceUnits(80), ks.Width);
         ks = new Size(kw, ks.Height);
         foreach (var ch in _gChips) if (ch.Width != kw) ch.Width = kw;
         int kbRows = Math.Max(1, (int)Math.Ceiling(5 / (double)Math.Max(1, (gRowW + 8) / (ks.Width + 8))));
@@ -1620,6 +1618,37 @@ public sealed class MainForm : Form
         _tSend.Set(live ? eng.SendMs.ToString("0.0") + " ms" : "—");
         _tBusy.Set(kb.IsConnected ? kb.BusyRetries + "×" : "—");
         _tBusy.ValueColor = kb.BusyRetries > 0 ? Theme.Warn : Theme.Text;
+
+        // temperature procesora i grafičke: samo kad su ventilatori uključeni i ima očitanja
+        var fs = _c.Settings.FansEnabled && PawnIoHost.IsElevated ? _c.Fans.Snapshot : null;
+        if (fs != null)
+        {
+            _tHdrCpu.Set(fs.CpuTemp is float ct ? $"{ct:0} °C" : "—");
+            _tHdrCpu.ValueColor = HeaderTempColor(fs.CpuTemp);
+            _tHdrGpu.Set(fs.GpuTemp is float gt ? $"{gt:0} °C" : "—");
+            _tHdrGpu.ValueColor = HeaderTempColor(fs.GpuTemp);
+        }
+        ArrangeHeader();
+    }
+
+    private static Color HeaderTempColor(float? t) =>
+        t is not float v ? Theme.Text : v >= 85 ? Theme.Danger : v >= 70 ? Theme.Warn : Theme.Text;
+
+    /// <summary>
+    /// Što stane u zaglavlje: temperature CPU i GPU (kad su ventilatori uključeni), FPS i slanje uvijek,
+    /// a „Paketa“ i „Zauzeto“ samo ako ima mjesta pored naslova stranice.
+    /// </summary>
+    private void ArrangeHeader()
+    {
+        if (_header == null || _headerRight == null || IsDisposed) return;
+        var fs = _c.Settings.FansEnabled && PawnIoHost.IsElevated ? _c.Fans.Snapshot : null;
+        bool temps = fs != null && (fs.CpuTemp != null || fs.GpuTemp != null);
+        int W(params Control[] cs) => cs.Sum(c => c.Width + c.Margin.Horizontal);
+        int need = _headerRight.Padding.Horizontal + W(_tFps, _tSend, _headerProf) + (temps ? W(_tHdrCpu, _tHdrGpu) : 0);
+        int room = _header.ClientSize.Width - _header.Padding.Right - Math.Max(_titleRight, 200) - 24;
+        bool extra = need + W(_tPackets, _tBusy) <= room;
+        if (_tHdrCpu.Visible != temps) { _tHdrCpu.Visible = temps; _tHdrGpu.Visible = temps; }
+        if (_tPackets.Visible != extra) { _tPackets.Visible = extra; _tBusy.Visible = extra; }
     }
 
     private void UpdateStatus()
@@ -2149,7 +2178,7 @@ public sealed class MainForm : Form
                 string role = r;
                 var ch = new MacroChip(MousePage.RoleLabel(r)) { Tag = r, Size = MouseChipSize };
                 ch.Click += (_, _) => SelectMouseMacro(role);
-                _chipTip.SetToolTip(ch, MousePage.RoleName(r));
+                _chipTip.SetToolTip(ch, MousePage.RoleName(r) + "\n" + L.T("Svaka tipka miša ima svoj makro, neovisno o banci. Radi dok je SVITAC pokrenut."));
                 _mouseChips.Add(ch);
                 _mouseChipRow.Controls.Add(ch);
             }
