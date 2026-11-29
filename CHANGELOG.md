@@ -1,5 +1,10 @@
 # Popis promjena
 
+## v2.7.1
+- **Oživljavanje tamnog RAM modula:** u postavkama memorije novi je gumb *Oživi tamni modul*. SVITAC otpusti memoriju i ponovno potraži module s više pokušaja i duljim čekanjem, pa preuzme i modul koji se pri prvom spajanju nije javio na vrijeme. Tom modulu prepiše pohranjeni izgled (način, svjetlinu i boju) s modula koji svijetli, da ne ostane crn ni kad SVITAC pusti memoriju. Upisuje se samo u RGB čip (0x58–0x67), nikad u SPD (0x50–0x57).
+- **Pouzdanije spajanje memorije:** svaki modul koji se javlja na SMBus-u ispituje se do 4 puta umjesto jednom. Adrese koje se javljaju, ali ne potvrde potpis „FURY“, zapisuju se u log i pišu se u stanju memorije, i u njih se ništa ne upisuje.
+- Prijašnji način i svjetlina memorije uzimaju se s modula koji svijetli, a ne uvijek s prvog, pa tamni modul ostalima više ne „zapamti“ crno.
+
 ## v2.7.0
 - **Preuređena stranica Makroi:** podijeljena je na pločice po uređaju. Gore su pločica *Tipkovnica · G815* (banka M1–M3 i G1–G5) i pločica *Miš · G502 X PLUS* (tipke miša), ispod je traka za snimanje (*Snimi*, *Snimaj kašnjenja*, *Testiraj*), a ispod nje veliki prozor *Sadržaj makroa* s nazivom, načinom i koracima odabranog makroa. Koraci su veći i numerirani, a gumbi za korake su u traci iznad popisa.
 - **Makroi tipki miša:** svaka tipka miša (osim lijeve i desne) ima svoj makro, neovisno o banci, i uređuje se istim alatima kao G tipke (snimanje, tekst, HTTP, program…). Na stranici *Miš* tipki se dodjeljuje nova radnja *SVITAC: makro ove tipke* (ili gumbom *Dodijeli tipki na stranici Miš* s pločice), pa nakon *Primijeni* miš šalje F13–F24, a SVITAC izvodi makro. Pločica pokazuje je li tipka *aktivna*, *neaktivna* ili pokreće neki G makro tipkovnice (→ G1…).

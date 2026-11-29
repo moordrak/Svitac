@@ -315,7 +315,7 @@
  "  Detalji su u log.txt.": "  Details are in log.txt.",
  "Greška: ": "Error: ",
  "Ponovno pokreni kao administrator": "Restart as administrator",
- "Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log.": "Memory is not a USB device; it is reached through the SMBus on the motherboard, which needs the PawnIO driver (pawnio.eu). The program carries it inside: when needed it installs it temporarily and removes it on exit (unless you already had it). The program must run as administrator for this. While SVITAC controls the memory, SignalRGB, OpenRGB and similar programs must not run. \"Probe RAM\" only reads the addresses and writes them to the log.",
+ "Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log. „Oživi tamni modul“ ponovno traži module s više pokušaja i tamnom modulu vraća izgled ostalih; upisuje samo u RGB čip, nikad u SPD (podatke o memoriji).": "Memory is not a USB device; it is reached through the SMBus on the motherboard, which needs the PawnIO driver (pawnio.eu). The program carries it inside: when needed it installs it temporarily and removes it on exit (unless you already had it). The program must run as administrator for this. While SVITAC controls the memory, SignalRGB, OpenRGB and similar programs must not run. \"Probe RAM\" only reads the addresses and writes them to the log. \"Revive dark module\" searches for the modules again with more attempts and gives a dark module the look of the others; it writes only to the RGB chip, never to the SPD (the memory's data).",
  "Računalo (ASRock RGB)": "PC (ASRock RGB)",
  "Memorija (Kingston Fury)": "Memory (Kingston Fury)",
  "Nije spojeno": "Not connected",
@@ -762,5 +762,10 @@
  "SVITAC: makro ove tipke (stranica Makroi)": "SVITAC: this button’s macro (Macros page)",
  "Tipki {0} dodijeljen je makro. Klikni Primijeni da se upiše u miš.": "Button {0} now has its macro. Click Apply to write it to the mouse.",
  "G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša.": "Keyboard G1–G5 in three banks (M1, M2, M3) and a macro of its own for every mouse button.",
- "neaktivno": "inactive"
+ "neaktivno": "inactive",
+ "Oživi tamni modul": "Revive dark module",
+ "Tražim module s više pokušaja…": "Searching for modules with more attempts…",
+ "Pronađeno modula: {0}.": "Modules found: {0}.",
+ "Ne odgovara pouzdano: {0}. Isključi računalo iz struje na minutu pa pokušaj ponovno.": "Not responding reliably: {0}. Unplug the PC from power for a minute and try again.",
+ "ne odgovara pouzdano: {0}": "not responding reliably: {0}"
 }

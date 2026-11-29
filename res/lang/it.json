@@ -315,7 +315,7 @@
  "  Detalji su u log.txt.": "  I dettagli sono in log.txt.",
  "Greška: ": "Errore: ",
  "Ponovno pokreni kao administrator": "Riavvia come amministratore",
- "Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log.": "La memoria non è un dispositivo USB; si raggiunge tramite l'SMBus della scheda madre, che richiede il driver PawnIO (pawnio.eu). Il programma lo contiene: quando serve lo installa temporaneamente e lo rimuove all'uscita (a meno che non lo avessi già). Per questo il programma deve essere eseguito come amministratore. Mentre SVITAC controlla la memoria, SignalRGB, OpenRGB e programmi simili non devono essere in esecuzione. \"Sonda la RAM\" legge solo gli indirizzi e li scrive nel log.",
+ "Memorija se ne vidi kao USB uređaj, nego preko SMBus-a na ploči, za što treba drajver PawnIO (pawnio.eu). Program ga nosi u sebi: kad zatreba, privremeno ga instalira, a pri izlazu ga ukloni (ako ga nisi imao od prije). Program pritom mora raditi kao administrator. Dok SVITAC upravlja memorijom, SignalRGB, OpenRGB i slični programi ne smiju raditi. „Ispitaj RAM“ samo čita adrese i zapisuje ih u log. „Oživi tamni modul“ ponovno traži module s više pokušaja i tamnom modulu vraća izgled ostalih; upisuje samo u RGB čip, nikad u SPD (podatke o memoriji).": "La memoria non è un dispositivo USB; si raggiunge tramite l'SMBus della scheda madre, che richiede il driver PawnIO (pawnio.eu). Il programma lo contiene: quando serve lo installa temporaneamente e lo rimuove all'uscita (a meno che non lo avessi già). Per questo il programma deve essere eseguito come amministratore. Mentre SVITAC controlla la memoria, SignalRGB, OpenRGB e programmi simili non devono essere in esecuzione. \"Sonda la RAM\" legge solo gli indirizzi e li scrive nel log. «Rianima modulo spento» cerca di nuovo i moduli con più tentativi e dà a un modulo spento l'aspetto degli altri; scrive solo nel chip RGB, mai nell'SPD (i dati della memoria).",
  "Računalo (ASRock RGB)": "PC (ASRock RGB)",
  "Memorija (Kingston Fury)": "Memoria (Kingston Fury)",
  "Nije spojeno": "Non collegato",
@@ -762,5 +762,10 @@
  "SVITAC: makro ove tipke (stranica Makroi)": "SVITAC: macro di questo tasto (pagina Macro)",
  "Tipki {0} dodijeljen je makro. Klikni Primijeni da se upiše u miš.": "Il tasto {0} ora ha la sua macro. Fai clic su Applica per scriverla nel mouse.",
  "G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša.": "G1–G5 della tastiera in tre banchi (M1, M2, M3) e una macro propria per ogni tasto del mouse.",
- "neaktivno": "inattiva"
+ "neaktivno": "inattiva",
+ "Oživi tamni modul": "Rianima modulo spento",
+ "Tražim module s više pokušaja…": "Cerco i moduli con più tentativi…",
+ "Pronađeno modula: {0}.": "Moduli trovati: {0}.",
+ "Ne odgovara pouzdano: {0}. Isključi računalo iz struje na minutu pa pokušaj ponovno.": "Non risponde in modo affidabile: {0}. Scollega il PC dalla corrente per un minuto e riprova.",
+ "ne odgovara pouzdano: {0}": "non risponde in modo affidabile: {0}"
 }

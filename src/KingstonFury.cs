@@ -35,7 +35,25 @@ public sealed class KingstonFury : IDisposable
 
     // ------------------------------------------------------------ spajanje
 
-    public bool TryConnect()
+    /// <summary>Adrese koje se javljaju na SMBus-u, ali potpis „FURY“ nije potvrđen (u njih se ništa ne upisuje).</summary>
+    public IReadOnlyList<byte> Unconfirmed { get { lock (_lock) return _unconfirmed.ToArray(); } }
+    private readonly List<byte> _unconfirmed = new();
+
+    public bool TryConnect() => Connect(false);
+
+    /// <summary>
+    /// „Oživljavanje“ tamnog modula: otpusti memoriju, pa je ponovno potraži s puno više pokušaja i duljim čekanjem.
+    /// Svakom potvrđenom modulu (potpis „FURY“) prepiše način, svjetlinu i boju statičnog načina prema prvom modulu
+    /// koji svijetli, pa ga preuzme kao i ostale. Upisuje samo u RGB čip (0x58–0x67), nikad u SPD (0x50–0x57).
+    /// </summary>
+    public bool Revive()
+    {
+        Log.Write("RAM: oživljavanje – ponovno tražim module s više pokušaja.");
+        Release();
+        return Connect(true);
+    }
+
+    private bool Connect(bool thorough)
     {
         lock (_lock)
         {
@@ -47,20 +65,40 @@ public sealed class KingstonFury : IDisposable
             catch (Exception ex) { err = L.T("PawnIO greška: ") + ex.Message; }
             if (err != null) { bus.Dispose(); Status = err; Log.Write("RAM: " + err); return false; }
             _bus = bus;
+            _unconfirmed.Clear();
 
+            int attempts = thorough ? 12 : 4;
             foreach (byte baseAddr in new[] { BaseDdr5, BaseDdr4 })
             {
                 for (byte slot = 0; slot < 8; slot++)
                 {
                     byte a = (byte)(baseAddr + slot);
-                    int model = Probe(a);
-                    if (model < 0) continue;
+                    int model = -1, tries = 0;
+                    while (tries < attempts)
+                    {
+                        tries++;
+                        model = Probe(a, thorough ? 4 * Delay : Delay);
+                        if (model >= 0) break;
+                        // ako se adresa uopće ne javlja (ni na čitanje), nema smisla pokušavati dalje
+                        if (tries == 1 && !Acks(a)) break;
+                        Thread.Sleep(tries * (thorough ? 40 : 15));
+                    }
+                    if (model < 0)
+                    {
+                        if (tries > 1)
+                        {
+                            _unconfirmed.Add(a);
+                            Log.Write($"RAM: 0x{a:X2} se javlja, ali potpis „FURY“ nije potvrđen ni nakon {tries} pokušaja – u nju se ništa ne upisuje.");
+                        }
+                        continue;
+                    }
                     _addrs.Add(a);
-                    Log.Write($"RAM: Kingston Fury na 0x{a:X2}, model 0x{model:X2}");
+                    Log.Write($"RAM: Kingston Fury na 0x{a:X2}, model 0x{model:X2}" + (tries > 1 ? $" (iz {tries}. pokušaja)" : ""));
                 }
                 if (_addrs.Count > 0)
                 {
                     _ledsPerStick = baseAddr == BaseDdr5 ? 12 : 10;
+                    _unconfirmed.RemoveAll(x => x < baseAddr || x >= baseAddr + 8);
                     break;
                 }
             }
@@ -72,13 +110,21 @@ public sealed class KingstonFury : IDisposable
                 return false;
             }
 
-            _origMode = ReadReg(_addrs[0], RegMode) is int m and >= 0 ? (byte)m : ModeStatic;
-            _origBrightness = ReadReg(_addrs[0], RegBrightness) is int b and > 0 and <= 100 ? (byte)b : (byte)80;
-            Log.Write($"RAM: prijašnji način 0x{_origMode:X2}, svjetlina {_origBrightness}");
+            var modes = _addrs.Select(x => (Addr: x, Mode: ReadReg(x, RegMode), Bright: ReadReg(x, RegBrightness))).ToList();
+            foreach (var m in modes) Log.Write($"RAM: 0x{m.Addr:X2} način {Hex(m.Mode)}, svjetlina {m.Bright}");
+            // prijašnji način uzmi s prvog modula koji svijetli (tamni modul ne smije svima „zapamtiti“ crno)
+            var lit = modes.FirstOrDefault(m => m.Mode >= 0 && m.Bright is > 0 and <= 100);
+            if (lit.Addr == 0) lit = modes[0];
+            _origMode = lit.Mode >= 0 ? (byte)lit.Mode : ModeStatic;
+            _origBrightness = lit.Bright is > 0 and <= 100 ? (byte)lit.Bright : (byte)80;
+            Log.Write($"RAM: prijašnji način 0x{_origMode:X2}, svjetlina {_origBrightness} (s 0x{lit.Addr:X2})");
+            if (thorough) CopyStoredLook(lit.Addr);
             EnterDirect();
             _wanted = new Color[_addrs.Count * _ledsPerStick];
             _sent = null;
             Status = L.F("Spojeno: Kingston Fury, {0} modula ({1}), {2} LED-ica po modulu", _addrs.Count, string.Join(", ", _addrs.Select(x => $"0x{x:X2}")), _ledsPerStick);
+            if (_unconfirmed.Count > 0)
+                Status += " · " + L.F("ne odgovara pouzdano: {0}", string.Join(", ", _unconfirmed.Select(x => $"0x{x:X2}")));
             Log.Write("RAM: " + Status);
             StartThread();
         }
@@ -86,11 +132,39 @@ public sealed class KingstonFury : IDisposable
         return true;
     }
 
+    private static string Hex(int v) => v < 0 ? "?" : $"0x{v:X2}";
+
+    /// <summary>Javlja li se uređaj na adresi na obično čitanje (ništa se ne upisuje).</summary>
+    private bool Acks(byte a) => _bus.ReadByte(a) >= 0 || _bus.ReadWordData(a, 0) >= 0;
+
+    /// <summary>
+    /// Pohranjeni izgled (način, svjetlina i boja statičnog načina, registri 0x09, 0x20, 0x30–0x33) s modula koji svijetli
+    /// prepiši na ostale potvrđene module, da tamni modul ne ostane crn kad SVITAC pusti memoriju. Samo RGB registri.
+    /// </summary>
+    private void CopyStoredLook(byte from)
+    {
+        byte[] regs = { RegMode, RegBrightness, 0x30, 0x31, 0x32, 0x33 };
+        var vals = regs.Select(r => ReadReg(from, r)).ToArray();
+        if (vals.Any(v => v < 0) || vals[1] == 0 || vals[1] > 100 || vals[0] == ModeDirect)
+        {
+            Log.Write($"RAM: pohranjeni izgled s 0x{from:X2} nije pročitan pouzdano – ne prepisujem ga.");
+            return;
+        }
+        BeginAll();
+        foreach (var a in _addrs)
+        {
+            if (a == from) continue;
+            for (int i = 0; i < regs.Length; i++) Write(a, regs[i], (byte)vals[i], false);
+            Log.Write($"RAM: 0x{a:X2} preuzima izgled s 0x{from:X2} (način 0x{vals[0]:X2}, svjetlina {vals[1]}).");
+        }
+        EndAll();
+    }
+
     /// <summary>Provjeri potpis „FURY“ na adresi. Vraća kod modela ili -1. Upisuje samo početak/kraj transakcije u RGB čip.</summary>
-    private int Probe(byte a)
+    private int Probe(byte a, int wait)
     {
         if (!_bus.WriteByteData(a, RegApply, Begin)) return -1;
-        Thread.Sleep(Delay);
+        Thread.Sleep(wait);
         int result = -1;
         try
         {
@@ -105,7 +179,7 @@ public sealed class KingstonFury : IDisposable
         finally
         {
             _bus.WriteByteData(a, RegApply, End);
-            Thread.Sleep(Delay);
+            Thread.Sleep(wait);
         }
         return result;
     }
