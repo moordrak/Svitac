@@ -1,0 +1,421 @@
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+
+namespace Svitac;
+
+/// <summary>Spremljene postavke jedne lampe iz Home Assistanta (u settings.json).</summary>
+public sealed class HaLampConfig
+{
+    public string EntityId = "";    // npr. "light.dnevni_boravak"
+    public string Name = "";        // friendly_name iz HA
+    public bool Follow;             // lampa prati boje teme SVITCA
+    public int Slot;                // 0 = sama (redom iz palete), 1..8 = uvijek Boja N
+    public int Brightness = 100;    // % svjetline lampe (množi se sa svjetlinom profila)
+}
+
+/// <summary>Lampa kako je javlja Home Assistant (/api/states).</summary>
+public sealed class HaLight
+{
+    public string EntityId = "";
+    public string Name = "";
+    public string State = "";       // "on", "off", "unavailable"
+    public bool SupportsColor;      // podržava boju (hs, rgb, xy…)
+    public bool Dimmable;
+    public Color? Rgb;
+    public int Bri = -1;            // 0..255, -1 = nepoznato
+    public string Area = "";
+}
+
+/// <summary>Što se šalje jednoj lampi: uključena (boja, svjetlina u %) ili ugašena.</summary>
+public readonly record struct HaTarget(bool On, Color Color, int BrightnessPct);
+
+/// <summary>
+/// Home Assistant preko REST API-ja (dugotrajni pristupni token): popis svih <c>light.*</c> entiteta i
+/// statične boje teme za odabrane lampe (<c>light.turn_on</c> s <c>rgb_color</c> i <c>brightness_pct</c>).
+/// Samo statične boje, bez animacija. Pozivi se šalju s posebne niti: promjene se skupljaju dok se boje ne smire,
+/// a svaka lampa dobiva najviše jedan poziv svakih ~1,5 s (Tuya lampe preko HA-ovog oblaka odgovaraju za ~1 s).
+/// Prije prvog poziva SVITAC zapamti stanje lampe, pa ga pri izlazu može vratiti.
+/// </summary>
+public sealed class HomeAssistantManager : IDisposable
+{
+    private static readonly HttpClient Http = new(new SocketsHttpHandler
+    {
+        UseProxy = false,
+        ConnectTimeout = TimeSpan.FromSeconds(3),
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+    })
+    { Timeout = TimeSpan.FromSeconds(10) };
+
+    /// <summary>Boje se šalju tek kad se ovoliko ne mijenjaju (klizači, klikanje po paletama).</summary>
+    private const int SettleMs = 350;
+    /// <summary>Najmanji razmak između dva poziva istoj lampi.</summary>
+    private const int MinIntervalMs = 1500;
+
+    private sealed class Lamp
+    {
+        public string Id;
+        public HaTarget? Want;          // null = SVITAC ne upravlja (vrati stanje ako ga je mijenjao)
+        public long WantSince;
+        public HaTarget? Sent;
+        public long SentAt = -100_000;
+        public bool Busy;
+        public JsonObject Snapshot;     // stanje prije prvog poziva SVITCA (za vraćanje)
+        public bool Touched;            // SVITAC je mijenjao lampu
+        public int Failures;
+    }
+
+    private readonly object _lock = new();
+    private readonly Dictionary<string, Lamp> _lamps = new();
+    private readonly AutoResetEvent _wake = new(false);
+    private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+    private Thread _thread;
+    private volatile bool _stop;
+    private string _url = "", _token = "";
+    private List<HaLight> _lights = new();
+    private volatile bool _loading;
+
+    /// <summary>Popis lampi ili stanje veze se promijenilo. Poziva se s pozadinske niti.</summary>
+    public event Action Changed;
+
+    public bool Connected { get; private set; }
+    public string Status { get; private set; } = "";
+    public string Version { get; private set; } = "";
+    public bool Loading => _loading;
+    public IReadOnlyList<HaLight> Lights { get { lock (_lock) return _lights.ToList(); } }
+
+    private void Raise() { try { Changed?.Invoke(); } catch { } }
+
+    public void Configure(string url, string token)
+    {
+        url = NormalizeUrl(url);
+        lock (_lock)
+        {
+            if (url == _url && token == _token) return;
+            _url = url;
+            _token = token ?? "";
+            Connected = false;
+        }
+    }
+
+    /// <summary>„192.168.8.170:8123“ → „http://192.168.8.170:8123“, bez kose crte na kraju.</summary>
+    public static string NormalizeUrl(string url)
+    {
+        url = (url ?? "").Trim().TrimEnd('/');
+        if (url.Length == 0) return "";
+        if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            url = "http://" + url;
+        if (url.EndsWith("/api", StringComparison.OrdinalIgnoreCase)) url = url[..^4];
+        return url;
+    }
+
+    public void Start()
+    {
+        if (_thread != null) return;
+        _thread = new Thread(SendLoop) { IsBackground = true, Name = "Home Assistant" };
+        _thread.Start();
+    }
+
+    // ================================================================= REST
+
+    private HttpRequestMessage Request(HttpMethod method, string path, string json = null)
+    {
+        string url, token;
+        lock (_lock) { url = _url; token = _token; }
+        var req = new HttpRequestMessage(method, url + path);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (json != null) req.Content = new StringContent(json, Encoding.UTF8, "application/json");
+        return req;
+    }
+
+    private async Task<JsonNode> SendAsync(HttpMethod method, string path, string json, int timeoutMs)
+    {
+        using var cts = new CancellationTokenSource(timeoutMs);
+        using var req = Request(method, path, json);
+        using var resp = await Http.SendAsync(req, cts.Token).ConfigureAwait(false);
+        string text = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
+        if (resp.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            throw new HaException(L.T("Home Assistant je odbio token (401). Napravi novi dugotrajni token u HA: Profil → Sigurnost."));
+        if (!resp.IsSuccessStatusCode)
+            throw new HaException($"HTTP {(int)resp.StatusCode}: {Trim(text, 160)}");
+        return text.Length == 0 ? null : JsonNode.Parse(text);
+    }
+
+    private static string Trim(string s, int n) => s == null ? "" : s.Length <= n ? s : s[..n] + "…";
+
+    private sealed class HaException : Exception { public HaException(string m) : base(m) { } }
+
+    /// <summary>Provjeri vezu i povuci popis lampi. Vraća poruku za sučelje.</summary>
+    public async Task<string> LoadAsync()
+    {
+        string url;
+        bool hasToken;
+        lock (_lock) { url = _url; hasToken = _token.Length > 0; }
+        if (url.Length == 0 || !hasToken)
+        {
+            Connected = false;
+            Status = L.T("Upiši adresu Home Assistanta i dugotrajni pristupni token.");
+            Raise();
+            return Status;
+        }
+        if (_loading) return Status;
+        _loading = true;
+        Status = L.F("Spajam se na {0}…", url);
+        Raise();
+        try
+        {
+            var cfg = await SendAsync(HttpMethod.Get, "/api/config", null, 6000).ConfigureAwait(false);
+            Version = cfg?["version"]?.GetValue<string>() ?? "";
+            var states = await SendAsync(HttpMethod.Get, "/api/states", null, 10000).ConfigureAwait(false) as JsonArray;
+            var list = new List<HaLight>();
+            foreach (var n in states ?? new JsonArray())
+            {
+                string id = n?["entity_id"]?.GetValue<string>() ?? "";
+                if (!id.StartsWith("light.", StringComparison.Ordinal)) continue;
+                list.Add(ParseLight(n));
+            }
+            list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
+            lock (_lock) _lights = list;
+            Connected = true;
+            Status = L.F("Spojeno na Home Assistant {0}: {1} lampi.", Version, list.Count);
+            Log.Write($"HA: spojeno na {url} (HA {Version}), lampi: {list.Count}" +
+                (list.Count > 0 ? " – " + string.Join(", ", list.Select(l => $"{l.EntityId} [{l.State}{(l.SupportsColor ? ", boja" : "")}]")) : ""));
+            return Status;
+        }
+        catch (Exception ex)
+        {
+            Connected = false;
+            string why = ex is HaException ? ex.Message : ex is TaskCanceledException or OperationCanceledException ? L.T("nema odgovora") : ex.Message;
+            Status = L.F("Veza s Home Assistantom nije uspjela: {0}", why);
+            Log.Write($"HA: veza s {url} nije uspjela: {ex.GetType().Name}: {ex.Message}");
+            return Status;
+        }
+        finally
+        {
+            _loading = false;
+            Raise();
+        }
+    }
+
+    private static HaLight ParseLight(JsonNode n)
+    {
+        var a = n["attributes"] as JsonObject;
+        var modes = (a?["supported_color_modes"] as JsonArray)?.Select(m => m?.GetValue<string>() ?? "").ToArray() ?? Array.Empty<string>();
+        var l = new HaLight
+        {
+            EntityId = n["entity_id"]?.GetValue<string>() ?? "",
+            State = n["state"]?.GetValue<string>() ?? "",
+            SupportsColor = modes.Any(m => m is "hs" or "rgb" or "rgbw" or "rgbww" or "xy"),
+            Dimmable = modes.Any(m => m != "onoff"),
+        };
+        l.Name = a?["friendly_name"]?.GetValue<string>() ?? l.EntityId;
+        try { l.Bri = a?["brightness"] is JsonValue b ? (int)b.GetValue<double>() : -1; } catch { }
+        try
+        {
+            if (a?["rgb_color"] is JsonArray rgb && rgb.Count == 3)
+                l.Rgb = System.Drawing.Color.FromArgb((int)rgb[0].GetValue<double>(), (int)rgb[1].GetValue<double>(), (int)rgb[2].GetValue<double>());
+        }
+        catch { }
+        return l;
+    }
+
+    // ================================================================= boje
+
+    /// <summary>
+    /// Nove željene boje: ključ je entity_id, a lampe kojih nema u popisu SVITAC više ne dira
+    /// (ako ih je mijenjao, vraća im zapamćeno stanje). Poziva se s UI niti, šalje pozadinska nit.
+    /// </summary>
+    public void SetTargets(IReadOnlyDictionary<string, HaTarget> targets)
+    {
+        long now = _clock.ElapsedMilliseconds;
+        lock (_lock)
+        {
+            foreach (var (id, t) in targets)
+            {
+                if (!_lamps.TryGetValue(id, out var l)) _lamps[id] = l = new Lamp { Id = id };
+                if (l.Want != t) { l.Want = t; l.WantSince = now; }
+            }
+            foreach (var l in _lamps.Values)
+                if (!targets.ContainsKey(l.Id) && l.Want != null) { l.Want = null; l.WantSince = now; }
+        }
+        _wake.Set();
+    }
+
+    /// <summary>Pošalji ponovno svima (npr. nakon ponovnog spajanja).</summary>
+    public void ForceResend()
+    {
+        lock (_lock) foreach (var l in _lamps.Values) l.Sent = null;
+        _wake.Set();
+    }
+
+    private void SendLoop()
+    {
+        while (!_stop)
+        {
+            _wake.WaitOne(200);
+            if (_stop) break;
+            long now = _clock.ElapsedMilliseconds;
+            List<(Lamp Lamp, HaTarget? Want)> jobs = new();
+            lock (_lock)
+            {
+                if (_url.Length == 0 || _token.Length == 0) continue;
+                foreach (var l in _lamps.Values)
+                {
+                    if (l.Busy || now - l.WantSince < SettleMs) continue;
+                    if (l.Failures > 0 && now - l.SentAt < Math.Min(30_000, 3000 * l.Failures)) continue;   // HA ne odgovara: rjeđe
+                    if (now - l.SentAt < MinIntervalMs) continue;
+                    if (l.Want == null)
+                    {
+                        if (!l.Touched) continue;              // nikad je nismo mijenjali: ne diraj
+                    }
+                    else if (l.Sent == l.Want) continue;
+                    l.Busy = true;
+                    l.SentAt = now;
+                    jobs.Add((l, l.Want));
+                }
+            }
+            foreach (var (lamp, want) in jobs) _ = Task.Run(() => SendOneAsync(lamp, want));
+        }
+    }
+
+    private async Task SendOneAsync(Lamp l, HaTarget? want)
+    {
+        try
+        {
+            if (want == null)
+            {
+                await RestoreAsync(l).ConfigureAwait(false);
+                lock (_lock) { l.Touched = false; l.Sent = null; l.Snapshot = null; }
+            }
+            else
+            {
+                if (l.Snapshot == null) await SnapshotAsync(l).ConfigureAwait(false);
+                await ApplyAsync(l.Id, want.Value).ConfigureAwait(false);
+                lock (_lock) { l.Sent = want; l.Touched = true; }
+            }
+            if (l.Failures > 0) Log.Write($"HA: {l.Id} ponovno odgovara.");
+            l.Failures = 0;
+        }
+        catch (Exception ex)
+        {
+            if (l.Failures == 0 || l.Failures % 10 == 0) Log.Write($"HA: {l.Id} nije uspjelo: {ex.Message}");
+            l.Failures++;
+        }
+        finally
+        {
+            lock (_lock) l.Busy = false;
+            _wake.Set();
+        }
+    }
+
+    private static string TurnOnJson(string id, HaTarget t) =>
+        $"{{\"entity_id\":\"{id}\",\"rgb_color\":[{t.Color.R},{t.Color.G},{t.Color.B}],\"brightness_pct\":{Math.Clamp(t.BrightnessPct, 1, 100)}}}";
+
+    private async Task ApplyAsync(string id, HaTarget t)
+    {
+        bool off = !t.On || t.BrightnessPct <= 0 || (t.Color.R == 0 && t.Color.G == 0 && t.Color.B == 0);
+        string json = off ? $"{{\"entity_id\":\"{id}\"}}" : TurnOnJson(id, t);
+        await SendAsync(HttpMethod.Post, off ? "/api/services/light/turn_off" : "/api/services/light/turn_on", json, 8000).ConfigureAwait(false);
+        Log.Write(off ? $"HA: {id} ← ugasi" : $"HA: {id} ← #{t.Color.R:X2}{t.Color.G:X2}{t.Color.B:X2}, {Math.Clamp(t.BrightnessPct, 1, 100)} %");
+    }
+
+    private async Task SnapshotAsync(Lamp l)
+    {
+        try
+        {
+            var n = await SendAsync(HttpMethod.Get, "/api/states/" + l.Id, null, 6000).ConfigureAwait(false) as JsonObject;
+            if (n == null) return;
+            lock (_lock) l.Snapshot = n;
+            var a = n["attributes"] as JsonObject;
+            Log.Write($"HA: {l.Id} zapamćeno stanje: {n["state"]}, način {a?["color_mode"]}, svjetlina {a?["brightness"]}");
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"HA: {l.Id} stanje nije pročitano ({ex.Message}), pri izlazu se neće vraćati.");
+            lock (_lock) l.Snapshot = new JsonObject();   // ne pokušavaj stalno; prazno = nema što vratiti
+        }
+    }
+
+    /// <summary>Tijelo poziva koje vraća lampu u zapamćeno stanje (null = nema što vratiti).</summary>
+    private static (string Service, string Json) RestoreCall(string id, JsonObject snap)
+    {
+        string state = snap?["state"]?.GetValue<string>();
+        if (state == "off") return ("turn_off", $"{{\"entity_id\":\"{id}\"}}");
+        if (state != "on") return (null, null);
+        var a = snap["attributes"] as JsonObject;
+        var body = new JsonObject { ["entity_id"] = id };
+        if (a?["brightness"] is JsonValue b) body["brightness"] = (int)Math.Round(b.GetValue<double>());
+        string mode = a?["color_mode"]?.GetValue<string>() ?? "";
+        if (mode == "color_temp" && a?["color_temp_kelvin"] is JsonValue k) body["color_temp_kelvin"] = (int)Math.Round(k.GetValue<double>());
+        else if (a?["hs_color"] is JsonArray hs && hs.Count == 2) body["hs_color"] = new JsonArray(hs[0].GetValue<double>(), hs[1].GetValue<double>());
+        else if (a?["rgb_color"] is JsonArray rgb && rgb.Count == 3) body["rgb_color"] = new JsonArray((int)rgb[0].GetValue<double>(), (int)rgb[1].GetValue<double>(), (int)rgb[2].GetValue<double>());
+        return ("turn_on", body.ToJsonString());
+    }
+
+    private async Task RestoreAsync(Lamp l)
+    {
+        JsonObject snap;
+        lock (_lock) snap = l.Snapshot;
+        var (service, json) = RestoreCall(l.Id, snap);
+        if (service == null) return;
+        await SendAsync(HttpMethod.Post, "/api/services/light/" + service, json, 8000).ConfigureAwait(false);
+        Log.Write($"HA: {l.Id} vraćeno stanje ({service})");
+    }
+
+    // ================================================================= izlaz
+
+    /// <summary>Pri izlazu: "keep" ostavi boje, "off" ugasi lampe, "restore" vrati stanje od prije SVITCA. Čeka najviše ~3 s.</summary>
+    public void Release(string mode)
+    {
+        _stop = true;
+        _wake.Set();
+        _thread?.Join(500);
+        if (mode == "keep") return;
+        List<Lamp> touched;
+        lock (_lock) touched = _lamps.Values.Where(l => l.Touched).ToList();
+        if (touched.Count == 0) return;
+        var tasks = touched.Select(l => Task.Run(async () =>
+        {
+            try
+            {
+                if (mode == "off")
+                {
+                    await SendAsync(HttpMethod.Post, "/api/services/light/turn_off", $"{{\"entity_id\":\"{l.Id}\"}}", 2800).ConfigureAwait(false);
+                    Log.Write($"HA: izlaz, {l.Id} ← ugasi");
+                }
+                else
+                {
+                    await RestoreAsync(l).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex) { Log.Write($"HA: izlaz, {l.Id} nije uspjelo: {ex.Message}"); }
+        })).ToArray();
+        try { Task.WaitAll(tasks, 3200); } catch { }
+    }
+
+    public void Dispose()
+    {
+        _stop = true;
+        _wake.Set();
+    }
+
+    // ================================================================= token
+
+    /// <summary>Token se u settings.json sprema šifriran za trenutnog korisnika Windowsa (DPAPI).</summary>
+    public static string ProtectToken(string token)
+    {
+        if (string.IsNullOrEmpty(token)) return "";
+        try { return "dpapi:" + Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(token), null, DataProtectionScope.CurrentUser)); }
+        catch { return token; }
+    }
+
+    public static string UnprotectToken(string stored)
+    {
+        if (string.IsNullOrEmpty(stored)) return "";
+        if (!stored.StartsWith("dpapi:", StringComparison.Ordinal)) return stored;
+        try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(stored[6..]), null, DataProtectionScope.CurrentUser)); }
+        catch { return ""; }
+    }
+}

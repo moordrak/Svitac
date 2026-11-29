@@ -254,13 +254,22 @@ public sealed class AppSettings
     public List<CustomPalette> CustomPalettes = new();
     /// <summary>Napredne postavke miša (DPI, odziv, tipke) – zadnje upisane u ugrađenu memoriju miša.</summary>
     public MouseConfig MouseSetup = new();
-    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram", "wled".</summary>
+    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram", "wled", "ha".</summary>
     public List<string> ExcludedDevices = new();
 
     // WLED uređaji na mreži (2.4.0+)
     public bool WledEnabled = true;
     public bool WledAutoDiscover = true;  // mDNS pri pokretanju i svake minute dok neki uređaj nedostaje
     public List<WledDeviceConfig> WledDevices = new();
+
+    // Home Assistant (2.5.0+): lampe preko REST API-ja, statične boje teme
+    public bool HaEnabled;
+    public string HaUrl = "";
+    public string HaToken = "";           // dugotrajni pristupni token, šifriran za korisnika Windowsa ("dpapi:…")
+    public bool HaSpread = true;          // svaka lampa druga boja iz efekta (inače sve dobiju Boju 1)
+    public bool HaOffWhenDark = true;     // ugasi lampe kad se ugase monitori ili sva rasvjeta, poslije vrati boje
+    public string HaExit = "restore";     // pri izlazu: "restore" (stanje od prije SVITCA), "off" ili "keep"
+    public List<HaLampConfig> HaLamps = new();
 
     // ventilatori (2.3.1+): profil "bios" ne dira ništa
     public string ActiveFanProfile = "bios";
@@ -455,6 +464,12 @@ public static class SettingsStore
         s.ExcludedDevices ??= new();
         s.WledDevices ??= new();
         s.WledDevices.RemoveAll(w => w == null || string.IsNullOrWhiteSpace(w.Id));
+        s.HaUrl ??= "";
+        s.HaToken ??= "";
+        s.HaLamps ??= new();
+        s.HaLamps.RemoveAll(l => l == null || string.IsNullOrWhiteSpace(l.EntityId));
+        foreach (var l in s.HaLamps) { l.Slot = Math.Clamp(l.Slot, 0, 8); l.Brightness = Math.Clamp(l.Brightness, 1, 100); l.Name ??= ""; }
+        if (s.HaExit is not ("restore" or "off" or "keep")) s.HaExit = "restore";
         if (!new[] { "dark", "onboard", "color", "palette", "effect" }.Contains(s.ExitKeyboard))
             s.ExitKeyboard = s.LightsOffOnExit ? "dark" : "onboard";
         if (s.ExitEffect != "breathe") s.ExitEffect = "cycle";

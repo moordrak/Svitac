@@ -27,6 +27,13 @@ public sealed class AppController : IDisposable
     public WledManager Wled { get; } = new();
     /// <summary>WLED uređaji su se promijenili (na UI niti).</summary>
     public event Action WledChanged;
+    public HomeAssistantManager Ha { get; } = new();
+    /// <summary>Home Assistant: veza ili popis lampi su se promijenili (na UI niti).</summary>
+    public event Action HaChanged;
+    /// <summary>Nove boje za lampe u Home Assistantu (na UI niti).</summary>
+    public event Action HaTargetsChanged;
+    /// <summary>Zadnje boje koje SVITAC želi na lampama (entity_id → boja), za prikaz u sučelju.</summary>
+    public IReadOnlyDictionary<string, HaTarget> HaTargets { get; private set; } = new Dictionary<string, HaTarget>();
     /// <summary>Novo očitanje ventilatora i temperatura (na UI niti, oko svake 2 s).</summary>
     public event Action FansUpdated;
     private bool _ramConnecting;
@@ -67,6 +74,8 @@ public sealed class AppController : IDisposable
         Wled.Enabled = Settings.WledEnabled;
         Wled.AutoDiscover = Settings.WledAutoDiscover;
         Wled.Changed += () => _ui.Post(_ => OnWledChanged(), null);
+        Ha.Configure(Settings.HaUrl, HomeAssistantManager.UnprotectToken(Settings.HaToken));
+        Ha.Changed += () => _ui.Post(_ => { if (!_disposed) { HaChanged?.Invoke(); StateChanged?.Invoke(); } }, null);
         Ram.Changed += () => _ui.Post(_ => OnRamChanged(), null);
         Pc.SwapRG = Settings.PcSwapRG;
         Pc.Changed += () => _ui.Post(_ => OnPcChanged(), null);
@@ -114,6 +123,8 @@ public sealed class AppController : IDisposable
         TryConnectRam();
         StartFans();
         Wled.Start();
+        Ha.Start();
+        if (Settings.HaEnabled) Task.Run(Ha.LoadAsync);
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
         UpdateHook();
         ApplyExclusions();
@@ -248,6 +259,7 @@ public sealed class AppController : IDisposable
         if (Mouse != null) ApplyMouseMode();
         if (Pc != null) ApplyPcMode();
         Wled?.ApplyDark(AllDark);
+        if (Ha != null) UpdateHa();
     }
 
     public void ProfilesChanged()
@@ -422,7 +434,7 @@ public sealed class AppController : IDisposable
 
     // ------------------------------------------------------------ uređaji u efektima
 
-    /// <summary>Je li uređaj ("kb", "mouse", "pc", "ram", "wled") isključen iz efekata.</summary>
+    /// <summary>Je li uređaj ("kb", "mouse", "pc", "ram", "wled", "ha") isključen iz efekata.</summary>
     public bool IsExcluded(string id) => Settings.ExcludedDevices.Contains(id);
 
     /// <summary>Uključi ili isključi uređaj iz efekata (isključen = njegove LED-ice su ugašene).</summary>
@@ -700,6 +712,80 @@ public sealed class AppController : IDisposable
         WledChanged?.Invoke();
     }
 
+    // ------------------------------------------------------------ Home Assistant (lampe)
+
+    /// <summary>Spremi adresu i token (token šifriran) i ponovno se spoji.</summary>
+    public void SetHaConnection(string url, string token)
+    {
+        Settings.HaUrl = HomeAssistantManager.NormalizeUrl(url);
+        Settings.HaToken = HomeAssistantManager.ProtectToken(token?.Trim());
+        Ha.Configure(Settings.HaUrl, token?.Trim());
+        SaveSoon();
+        if (Settings.HaEnabled) Task.Run(Ha.LoadAsync);
+    }
+
+    public string HaPlainToken => HomeAssistantManager.UnprotectToken(Settings.HaToken);
+
+    /// <summary>Pozvati nakon promjene postavki Home Assistanta (uključeno, lampe, boje, izlaz).</summary>
+    public void HaSettingsChanged()
+    {
+        UpdateHa();
+        SaveSoon();
+        HaChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>Postavke lampe (stvara se kad je korisnik prvi put dira).</summary>
+    public HaLampConfig HaLamp(string entityId, string name)
+    {
+        var l = Settings.HaLamps.FirstOrDefault(x => x.EntityId == entityId);
+        if (l == null) Settings.HaLamps.Add(l = new HaLampConfig { EntityId = entityId, Name = name ?? "" });
+        else if (!string.IsNullOrEmpty(name)) l.Name = name;
+        return l;
+    }
+
+    /// <summary>Boje teme za lampe: boje trenutnog efekta (statično = Boja 1, efekti s prijelazom = sve boje u upotrebi).</summary>
+    public Color[] HaThemeColors()
+    {
+        var lc = EffectiveProfile?.Lighting;
+        if (lc == null) return new[] { Color.FromArgb(0, 200, 255) };
+        var p = lc.Current;
+        string[] hex = lc.Effect == EffectType.Static ? new[] { p.Color1 ?? lc.Color1 }
+            : EffectParams.SupportsMultiColors(lc.Effect) ? p.ActiveColors()
+            : new[] { p.Color1 ?? lc.Color1, p.Color2 ?? lc.Color2 };
+        var cols = hex.Where(h => !string.IsNullOrEmpty(h)).Select(h => ColorUtil.Parse(h, Color.Empty)).Where(c => !c.IsEmpty).ToArray();
+        return cols.Length > 0 ? cols : new[] { Color.FromArgb(0, 200, 255) };
+    }
+
+    /// <summary>Izračunaj boje za lampe koje prate temu i predaj ih slanju (slanje samo skuplja i ograničava pozive).</summary>
+    public void UpdateHa()
+    {
+        if (_disposed) return;
+        bool dark = AllDark;
+        // ako se lampe ne gase s ostalom rasvjetom, ostaju u zadnjim bojama
+        if (dark && !Settings.HaOffWhenDark && Settings.HaEnabled) return;
+        var targets = new Dictionary<string, HaTarget>();
+        if (Settings.HaEnabled && !IsExcluded("ha"))
+        {
+            var colors = HaThemeColors();
+            int bri = Math.Clamp(EffectiveProfile?.Lighting?.Brightness ?? 100, 0, 100);
+            int i = 0;
+            foreach (var lamp in Settings.HaLamps.Where(l => l.Follow))
+            {
+                int idx = lamp.Slot > 0 ? lamp.Slot - 1 : Settings.HaSpread ? i : 0;
+                i++;
+                var col = colors[idx % colors.Length];
+                int pct = bri <= 0 ? 0 : Math.Max(1, (int)Math.Round(bri * lamp.Brightness / 100.0));
+                targets[lamp.EntityId] = new HaTarget(!dark && pct > 0, col, pct);
+            }
+        }
+        bool same = targets.Count == HaTargets.Count && targets.All(kv => HaTargets.TryGetValue(kv.Key, out var t) && t == kv.Value);
+        if (same) return;
+        HaTargets = targets;
+        Ha.SetTargets(targets);
+        HaTargetsChanged?.Invoke();
+    }
+
     // ------------------------------------------------------------ memorija (Kingston Fury)
 
     /// <summary>Samo za snimke zaslona: nacrtaj module memorije i kad nisu spojeni.</summary>
@@ -868,6 +954,9 @@ public sealed class AppController : IDisposable
         if (Recorder.IsRecording) Recorder.Stop();
         Hook.Dispose();
         Engine.Dispose();
+        // lampe u Home Assistantu idu preko mreže (oblak ~1 s), pa usporedo s ostalim uređajima
+        string haExit = Settings.HaEnabled ? Settings.HaExit : "keep";
+        var haTask = Task.Run(() => Ha.Release(haExit));
         bool dark = Settings.LightsOffOnExit;
         bool kbHost = ApplyKeyboardExit();
         Keyboard.Release(stayDark: kbHost);
@@ -876,6 +965,8 @@ public sealed class AppController : IDisposable
         Ram.Release(dark);
         Wled.Release(dark);
         Wled.Dispose();
+        try { haTask.Wait(3500); } catch { }
+        Ha.Dispose();
         Settings.WledDevices = Wled.SnapshotConfigs();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         Fans.Stop();
