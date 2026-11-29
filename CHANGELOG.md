@@ -5,6 +5,10 @@
 - **Pločice na stranici Lampe:** pločica *Boje teme* dovoljno je visoka da se ne odreže donji rub padajućeg izbornika *Pri izlazu SVITCA*. Na pločici *Home Assistant* gumbi *Spoji* i *Napravi token u HA* su u retku ispod polja, a u uskom prozoru adresa i token prelaze u novi red, pa se pločica više ne reže desno.
 - Retci u popisu lampi su viši, pa se padajući izbornici (boja, način, efekt) vide cijeli.
 
+## v2.5.3
+- **Naziv tipkovnice u oblačiću ikone u traci:** prvi redak umjesto „SVITAC · Zadano (M1)“ sada pokazuje naziv tipkovnice (kako ga javlja sama tipkovnica) i banku, npr. „G815 … (M1)“. Profil (makro skupina) piše se samo kad je aktivan neki drugi profil, a ne zadani.
+- **Jedna obavijest za sve spojene uređaje:** kad se pri pokretanju spoje tipkovnica, miš i računalo, Windows dobije jednu obavijest s popisom svih spojenih uređaja umjesto po jedne za svaki. SVITAC pričeka da se ~2,5 s ništa novo ne spoji (najviše 10 s), pa javi sve odjednom. Ako se spoji samo jedan uređaj, obavijest je kao i prije.
+
 ## v2.5.2
 - **Lampe iz Home Assistanta preskaču tamne boje:** crna i jako tamne boje teme (npr. pozadina efekta) lampu ne upale, pa ih automatski odabir, izmjena boja i stalna *Boja N* preskaču i uzimaju sljedeću svijetlu boju. Ako su sve boje tamne, lampa dobije najsvjetliju nijansu na punoj jačini.
 

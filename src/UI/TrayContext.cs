@@ -182,7 +182,7 @@ internal sealed class TrayContext : ApplicationContext
         _tipTime = DateTime.Now;
         var lines = new List<string>
         {
-            $"SVITAC · {_c.EffectiveProfile?.Name} (M{_c.Bank})" + (_c.Keyboard.IsConnected ? "" : " · " + L.T("tipkovnica nije spojena"))
+            KeyboardLine()
         };
         var m = _c.Mouse;
         if (_c.Settings.MouseEnabled && m.IsConnected)
@@ -207,6 +207,17 @@ internal sealed class TrayContext : ApplicationContext
         }
         string t = string.Join("\n", lines);
         _icon.Text = t.Length > 127 ? t[..127] : t;   // Windows dopušta najviše 127 znakova
+    }
+
+    /// <summary>Prvi redak oblačića: naziv tipkovnice i banka; profil samo kad nije zadani (prvi) profil.</summary>
+    private string KeyboardLine()
+    {
+        var kb = _c.Keyboard;
+        string name = kb.IsConnected && !string.IsNullOrWhiteSpace(kb.DeviceName) ? kb.DeviceName : "SVITAC";
+        var p = _c.EffectiveProfile;
+        bool custom = p != null && _c.Settings.Profiles.Count > 0 && !ReferenceEquals(p, _c.Settings.Profiles[0]);
+        return name + (custom ? " · " + p.Name : "") + $" (M{_c.Bank})"
+            + (kb.IsConnected ? "" : " · " + L.T("tipkovnica nije spojena"));
     }
 
     private void ShowForm()
