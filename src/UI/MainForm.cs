@@ -26,6 +26,8 @@ public sealed partial class MainForm : Form
     private int _titleRight;              // desni rub naslova u zaglavlju (za raspored telemetrije)
     private DeviceChip _chipKb, _chipMouse, _chipPc, _chipRam, _chipWled, _chipHa;
     private readonly List<EffectTile> _tiles = new();
+    private FlowLayoutPanel _fxGrid, _fxChips;
+    private string _fxCat = "Sve";
 
     // miš
     private MousePage _mousePage;
@@ -698,13 +700,30 @@ public sealed partial class MainForm : Form
             _effectHelp.Text = L.T(Effects[_effectCombo.SelectedIndex].Help);
             _dirCombo.Enabled = Effects[_effectCombo.SelectedIndex].Type is EffectType.Wave or EffectType.GradientWave or EffectType.Visor;
             for (int t = 0; t < _tiles.Count; t++) { _tiles[t].Selected = t == _effectCombo.SelectedIndex; _tiles[t].Invalidate(); }
+            // odabrani efekt mora biti vidljiv: ako nije u odabranoj kategoriji, prijeđi na njegovu
+            string effCat = EffectCategoryOf(Effects[_effectCombo.SelectedIndex].Type);
+            if (_fxCat != "Sve" && _fxCat != effCat) ShowEffectCategory(effCat);
+            else if (_fxGrid != null && _tiles[_effectCombo.SelectedIndex].Visible) _fxGrid.ScrollControlIntoView(_tiles[_effectCombo.SelectedIndex]);
             if (_loading) return;
             P.Lighting.Effect = Effects[_effectCombo.SelectedIndex].Type;
             LoadEffectParams();
             _c.LightingChanged(P);
         };
         _effectHelp = new Label { AutoSize = false, Width = 530, Height = 40, ForeColor = SystemColors.GrayText };
-        var tileGrid = new FlowLayoutPanel { AutoSize = true, Width = 540, MaximumSize = new Size(540, 0), WrapContents = true, Margin = new Padding(0) };
+        _fxChips = new FlowLayoutPanel
+        {
+            AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true,
+            MaximumSize = new Size(540, 0), Margin = new Padding(0, 0, 0, 4)
+        };
+        foreach (var cat in new[] { "Sve" }.Concat(EffectCategories))
+        {
+            var chip = new PaletteChip(cat, L.T(cat));
+            chip.Click += (_, _) => ShowEffectCategory(chip.Key);
+            _fxChips.Controls.Add(chip);
+        }
+        fx.Controls.Add(_fxChips);
+        // mreža je visoka dva reda (najveća kategorija ima osam efekata); „Sve“ se pomiče kotačićem
+        var tileGrid = _fxGrid = new FlowLayoutPanel { AutoScroll = true, WrapContents = true, Size = new Size(540, 124), Margin = new Padding(0, 4, 0, 4), BackColor = Theme.Surface };
         Color H(string h) => ColorTranslator.FromHtml(h);
         var previews = new[]
         {
@@ -753,7 +772,8 @@ public sealed partial class MainForm : Form
             _tiles.Add(tile);
             tileGrid.Controls.Add(tile);
         }
-        fx.Controls.Add(tileGrid);
+        fx.Controls.Add(HudScrollHost.Wrap(tileGrid));
+        ShowEffectCategory(_fxCat);
         fx.Controls.Add(_effectCombo);
         fx.Controls.Add(_effectHelp);
         var param = Ui.Flow(FlowDirection.TopDown);
@@ -2195,6 +2215,44 @@ public sealed partial class MainForm : Form
             if (!(custom && used)) b.ForeColor = Theme.Muted;
         }
         Set(_bgBtn, slot.Bg, ep.Background, true);
+    }
+
+    // ================================================================= kategorije efekata
+
+    /// <summary>Kategorije efekata redom kako se prikazuju (čipovi iznad pločica efekata).</summary>
+    private static readonly string[] EffectCategories =
+        { L.N("Osnovno"), L.N("Pokret"), L.N("Tipkanje"), L.N("Zvuk i zaslon"), L.N("Priroda"), L.N("Igre"), L.N("Korisno") };
+
+    private static string EffectCategoryOf(EffectType t) => t switch
+    {
+        EffectType.Static or EffectType.Breathing or EffectType.ColorCycle or EffectType.GradientWave or EffectType.Picture or EffectType.Off => "Osnovno",
+        EffectType.Wave or EffectType.Swirl or EffectType.RadialRainbow or EffectType.Visor or EffectType.Plasma or EffectType.Mosaic
+            or EffectType.Heartbeat or EffectType.Police => "Pokret",
+        EffectType.Reactive or EffectType.Ripple or EffectType.TypingHeatmap => "Tipkanje",
+        EffectType.Audio or EffectType.Spectrum or EffectType.BassPulse or EffectType.Screen => "Zvuk i zaslon",
+        EffectType.Starry or EffectType.Rain or EffectType.Fire or EffectType.Lightning or EffectType.Aurora or EffectType.Fireworks => "Priroda",
+        EffectType.Snake or EffectType.Life or EffectType.Glutton => "Igre",
+        _ => "Korisno",
+    };
+
+    /// <summary>Prikaže samo pločice efekata iz kategorije (ili sve) i označi njen čip.</summary>
+    private void ShowEffectCategory(string cat)
+    {
+        _fxCat = cat;
+        if (_fxGrid == null) return;
+        _fxGrid.SuspendLayout();
+        for (int i = 0; i < _tiles.Count && i < Effects.Length; i++)
+            _tiles[i].Visible = cat == "Sve" || EffectCategoryOf(Effects[i].Type) == cat;
+        _fxGrid.ResumeLayout();
+        _fxGrid.AutoScrollPosition = Point.Empty;
+        // u „Sve“ pomakni mrežu do odabranog efekta
+        var sel = _tiles.FirstOrDefault(t => t.Selected && t.Visible);
+        if (sel != null) _fxGrid.ScrollControlIntoView(sel);
+        foreach (var chip in _fxChips.Controls.OfType<PaletteChip>())
+        {
+            chip.Selected = chip.Key == cat;
+            chip.Invalidate();
+        }
     }
 
     // ================================================================= palete boja

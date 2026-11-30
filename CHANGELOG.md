@@ -1,5 +1,18 @@
 # Popis promjena
 
+## v2.12.0
+- **Efekti su grupirani u kategorije**, kao palete boja. Iznad pločica u kartici *Efekt* su čipovi: *Sve*, *Osnovno*, *Pokret*, *Tipkanje*, *Zvuk i zaslon*, *Priroda*, *Igre* i *Korisno*.
+  - *Osnovno:* Statično, Disanje, Izmjena boja, Gradijent, Slika, Isključeno
+  - *Pokret:* Val duge, Spirala, Radijalna, Skener, Plazma, Mozaik, Srce, Rotirka
+  - *Tipkanje:* Reakcija, Valovi, Toplinska
+  - *Zvuk i zaslon:* Zvuk (VU), Spektar, Bas puls, Zaslon
+  - *Priroda:* Zvijezde, Kiša, Vatra, Munja, Aurora, Vatromet
+  - *Igre:* Zmija, Život, Proždirač
+  - *Korisno:* Tajmer, Temperatura, Tekst
+- Mreža efekata visoka je dva reda, pa je kartica *Efekt* puno kraća. U *Sve* su svi efekti, a mreža se pomiče kotačićem do odabranog efekta.
+- Kad promijeniš profil ili banku, a efekt nije u odabranoj kategoriji, sam se odabere čip njegove kategorije.
+- Čipovi izgledaju kao čipovi paleta u svakoj temi (HUD, Staklo, Grafit, Aurora, Studio). Nazivi kategorija prevedeni su na svih šest jezika.
+
 ## v2.11.5
 - **Lampe iz Home Assistanta koje su bile ugašene sljedeći put se pale u toploj bijeloj:** kad je SVITAC upaljen, ugašenoj lampi HA ne zna boju, a lampa pamti zadnju boju koju je dobila (boju teme). Zato je SVITAC pri izlazu (uz *vrati stanje*) prvo nakratko postavi na toplu bijelu iz postavke *topla bijela* (zadano 2200 K), pa je ugasi. Lampa ostaje ugašena, a kad je sljedeći put upališ prekidačem ili iz aplikacije, svijetli toplom bijelom umjesto bojom teme. Upaljene lampe i dalje dobivaju točno stanje od prije SVITCA.
 
