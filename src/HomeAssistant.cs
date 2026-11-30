@@ -433,6 +433,12 @@ public sealed class HomeAssistantManager : IDisposable
         return ("turn_on", body.ToJsonString());
     }
 
+    /// <summary>Lampa podržava temperaturu bijele (ako popis lampi još nije učitan, pretpostavi da podržava).</summary>
+    private bool SupportsWarm(string id)
+    {
+        lock (_lock) return _lights.FirstOrDefault(x => x.EntityId == id)?.SupportsTemp ?? true;
+    }
+
     /// <summary>Topla bijela za "warm": temperatura i svjetlina, ili samo svjetlina / paljenje ako lampa to ne podržava.</summary>
     private (string Service, string Json) WarmCall(string id)
     {
@@ -460,6 +466,15 @@ public sealed class HomeAssistantManager : IDisposable
             what = "stanje od prije SVITCA";
         }
         if (call.Service == null) { Log.Write($"HA: {l.Id} nema zapamćenog stanja, ništa se ne vraća."); return; }
+        if (call.Service == "turn_off" && what == "stanje od prije SVITCA" && SupportsWarm(l.Id))
+        {
+            // lampa je bila ugašena: HA ne zna njenu boju, a ugašenoj se boja ne može promijeniti. Lampa pamti zadnju
+            // boju (boju teme), pa joj prvo daj toplu bijelu i tek onda je ugasi: sljedeći put se upali u toploj bijeloj.
+            var warm = WarmCall(l.Id);
+            await SendAsync(HttpMethod.Post, "/api/services/light/" + warm.Service, warm.Json, timeoutMs).ConfigureAwait(false);
+            Log.Write($"HA: {(exit ? "izlaz, " : "")}{l.Id} bila je ugašena: prije gašenja topla bijela {WarmKelvin} K ({warm.Json})");
+            await Task.Delay(400).ConfigureAwait(false);
+        }
         await SendAsync(HttpMethod.Post, "/api/services/light/" + call.Service, call.Json, timeoutMs).ConfigureAwait(false);
         Log.Write($"HA: {(exit ? "izlaz, " : "")}{l.Id} vraćeno: {what} ({call.Service} {call.Json})");
     }
@@ -496,7 +511,7 @@ public sealed class HomeAssistantManager : IDisposable
             }
             catch (Exception ex) { Log.Write($"HA: izlaz, {l.Id} nije uspjelo: {(ex is TaskCanceledException or OperationCanceledException ? "nema odgovora u 6 s" : ex.Message)}"); }
         })).ToArray();
-        try { Task.WaitAll(tasks, 6500); } catch { }
+        try { Task.WaitAll(tasks, 8000); } catch { }
     }
 
     public void Dispose()

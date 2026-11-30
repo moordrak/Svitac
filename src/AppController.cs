@@ -1218,7 +1218,7 @@ public sealed class AppController : IDisposable
         Wled.Dispose();
         Rgb.Release(dark);
         Settings.RgbDevices = Rgb.SnapshotConfigs();
-        try { haTask.Wait(10000); } catch { }
+        try { haTask.Wait(12000); } catch { }
         Ha.Dispose();
         if (Settings.HaEnabled) Settings.HaSnapshots = Ha.SnapshotsCopy();   // što nije vraćeno, vraća se pri sljedećem izlazu
         Settings.WledDevices = Wled.SnapshotConfigs();
