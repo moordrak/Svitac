@@ -108,3 +108,32 @@ internal static class CardLayout
         }
     }
 }
+
+/// <summary>
+/// Stranica koja se pomiče i ne skače sama na vrh: WinForms inače pomakne sadržaj do kontrole koja dobije
+/// fokus (npr. prva kvačica kad se prozor ponovno aktivira ili kad se kontrola s fokusom onemogući) i pri
+/// preslagivanju zna vratiti položaj na početak. Ovdje položaj ostaje gdje ga je korisnik ostavio.
+/// </summary>
+internal sealed class ScrollFlow : FlowLayoutPanel
+{
+    private bool _reveal;
+
+    /// <summary>Namjerno pomakni do kontrole (npr. do pločice koju je korisnik upravo otvorio).</summary>
+    public void Reveal(Control c)
+    {
+        _reveal = true;
+        try { ScrollControlIntoView(c); }
+        finally { _reveal = false; }
+    }
+
+    protected override Point ScrollToControl(Control activeControl) =>
+        _reveal ? base.ScrollToControl(activeControl) : DisplayRectangle.Location;
+
+    protected override void OnLayout(LayoutEventArgs levent)
+    {
+        var before = AutoScrollPosition;
+        base.OnLayout(levent);
+        if (AutoScroll && AutoScrollPosition != before)
+            AutoScrollPosition = new Point(-before.X, -before.Y);
+    }
+}

@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.9.1
+- **Postavke se više ne vraćaju same na vrh** dok ih pomičeš (u svim izgledima). Stranica ostaje na mjestu i kad se prozor ponovno aktivira, kad se osvježi stanje uređaja ili kad kontrola s fokusom postane nedostupna. Isto vrijedi za stranice Osvjetljenje, Miš, Lampe i Profili.
+
 ## v2.9.0
 - **Podrška za ASUS, MSI, Corsair i Razer** (nova pločica *Postavke → Ostali RGB uređaji*). Svaka marka je po zadanom isključena. Uređaji se na kartici Osvjetljenje crtaju kao trake, prate efekte i premještaju se u *Rasporedu uređaja*:
   - **ASUS Aura (USB):** LED-ice ploče i ARGB headeri, izravni način; broj LED-ica na ARGB headeru namješta se u Postavkama.
