@@ -8,7 +8,9 @@ public enum EffectType
 {
     Static, Breathing, Wave, ColorCycle, Reactive, Ripple, Audio, Screen, Off,
     // efekti po uzoru na OpenRGB
-    Spectrum, BassPulse, Swirl, RadialRainbow, GradientWave, Starry, Rain, Fire, Visor, Lightning, Mosaic
+    Spectrum, BassPulse, Swirl, RadialRainbow, GradientWave, Starry, Rain, Fire, Visor, Lightning, Mosaic,
+    // 2.10.0
+    Aurora, Plasma, Heartbeat, Fireworks, TypingHeatmap, Timer, Police, Snake, Life, CpuTemp, Ticker, Glutton
 }
 
 public sealed class LightingConfig
@@ -59,6 +61,7 @@ public sealed class EffectParams
     public int Speed = 50;          // 1..100
     public int Direction;           // 0 lijevo→desno, 1 desno→lijevo, 2 gore→dolje, 3 iz središta
     public bool Rainbow = true;     // kod efekata s dugom: duga ili vlastite boje (Boja 1 ↔ Boja 2)
+    public string Text;             // efekt "Tekst koji prolazi"
 
     /// <summary>Zamjenske boje kad dodatna boja još nije postavljena (Boja 3 … Boja 8).</summary>
     public static readonly string[] ExtraDefaults = { "#FFD000", "#00FF88", "#FF2A6D", "#7A2BFF", "#FFFFFF", "#00C8FF" };
@@ -121,7 +124,8 @@ public sealed class EffectParams
 
     /// <summary>Efekti koji prelijevaju boje pa mogu imati do osam boja.</summary>
     public static bool SupportsMultiColors(EffectType e) => e is EffectType.Wave or EffectType.ColorCycle or EffectType.Swirl
-        or EffectType.RadialRainbow or EffectType.GradientWave or EffectType.Mosaic or EffectType.Audio or EffectType.Spectrum;
+        or EffectType.RadialRainbow or EffectType.GradientWave or EffectType.Mosaic or EffectType.Audio or EffectType.Spectrum
+        or EffectType.Aurora or EffectType.Plasma or EffectType.TypingHeatmap or EffectType.CpuTemp;
 
     public static EffectParams DefaultFor(EffectType e, LightingConfig legacy)
     {
@@ -144,6 +148,18 @@ public sealed class EffectParams
             EffectType.Visor => new() { Color1 = "#FF0028", Color2 = "#FF0028", Background = "#000000", Speed = 50 },
             EffectType.Lightning => new() { Color1 = "#DDE8FF", Color2 = "#8A6CFF", Background = "#000000", Speed = 50 },
             EffectType.Mosaic => new() { Color1 = "#00C8FF", Color2 = "#FF2A6D", Speed = 50, Rainbow = true },
+            EffectType.Aurora => new() { Color1 = "#28FF96", Color2 = "#1EC8E6", Color3 = "#9646FF", Colors = 4, Color4 = "#28FF96", Background = "#030616", Speed = 50, Rainbow = false },
+            EffectType.Plasma => new() { Color1 = "#FF288C", Color2 = "#FF961E", Color3 = "#28C8FF", Color4 = "#7A2BFF", Colors = 4, Speed = 50, Rainbow = false },
+            EffectType.Heartbeat => new() { Color1 = "#FF1432", Color2 = "#FFAAB4", Background = "#0E0003", Speed = 50 },
+            EffectType.Fireworks => new() { Color1 = "#FFD000", Color2 = "#FF2A6D", Background = "#020206", Speed = 50, Rainbow = true },
+            EffectType.TypingHeatmap => new() { Color1 = "#040828", Color2 = "#005AC8", Color3 = "#00D2C8", Color4 = "#FAE628", Color5 = "#FF6E00", Color6 = "#FF1414", Colors = 6, Speed = 50, Rainbow = false },
+            EffectType.Timer => new() { Color1 = "#28E65A", Color2 = "#FF7814", Background = "#060A08", Speed = 25 },
+            EffectType.Police => new() { Color1 = "#FF141E", Color2 = "#143CFF", Background = "#000000", Speed = 50 },
+            EffectType.Snake => new() { Color1 = "#28FF5A", Color2 = "#FF283C", Background = "#020403", Speed = 50 },
+            EffectType.Life => new() { Color1 = "#468CFF", Color2 = "#FFC83C", Background = "#030308", Speed = 50 },
+            EffectType.CpuTemp => new() { Color1 = "#1446FF", Color2 = "#28E650", Color3 = "#FFDC1E", Color4 = "#FF1414", Colors = 4, Background = "#000000", Speed = 50, Rainbow = false },
+            EffectType.Ticker => new() { Color1 = "#00C8FF", Color2 = "#FF2A6D", Background = "#030306", Speed = 50, Rainbow = true, Text = "SVITAC" },
+            EffectType.Glutton => new() { Color1 = "#FFAA1E", Color2 = "#A096FF", Background = "#030308", Speed = 50 },
             _ => new() { Color1 = l1, Color2 = l2, Background = lb, Speed = ls }
         };
     }

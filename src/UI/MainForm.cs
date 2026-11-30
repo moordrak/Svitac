@@ -57,6 +57,8 @@ public sealed partial class MainForm : Form
     private Color _brush = Color.FromArgb(255, 40, 40);
     private Label _effectHelp, _selInfo, _colorsTitle, _colorsNote, _speedLbl, _dirLbl;
     private CheckBox _rainbowChk;
+    private FlowLayoutPanel _tickerRow;
+    private TextBox _tickerBox;
 
     // makroi
     private SegmentBar _bankSeg;
@@ -144,6 +146,18 @@ public sealed partial class MainForm : Form
         [EffectType.Visor] = (L.N("Traka"), L.N("Trag"), L.N("Pozadina"), false, true, true, null),
         [EffectType.Lightning] = (L.N("Munja"), L.N("Odsjaj"), L.N("Pozadina"), false, true, false, null),
         [EffectType.Mosaic] = (L.N("Boja 1"), L.N("Boja 2"), null, true, true, false, L.N("Uključena duga = nasumične boje; isključena = nijanse između Boje 1 i Boje 2.")),
+        [EffectType.Aurora] = (L.N("Boja 1"), L.N("Boja 2"), L.N("Nebo"), false, true, false, L.N("Zavjese prolaze kroz sve odabrane boje.")),
+        [EffectType.Plasma] = (L.N("Boja 1"), L.N("Boja 2"), null, true, true, false, null),
+        [EffectType.Heartbeat] = (L.N("Srce"), L.N("Vrh otkucaja"), L.N("Pozadina"), false, true, false, L.N("Brzina 50 = 60 otkucaja u minuti.")),
+        [EffectType.Fireworks] = (L.N("Iskre 1"), L.N("Iskre 2"), L.N("Nebo"), true, true, false, L.N("Brzina = koliko često polijeću rakete.")),
+        [EffectType.TypingHeatmap] = (L.N("Hladno"), L.N("Toplije"), null, false, true, false, L.N("Boje idu od hladnog (Boja 1) do najtoplijeg (zadnja boja). Brzina = koliko brzo se tipke hlade.")),
+        [EffectType.Timer] = (L.N("Početak"), L.N("Kraj"), L.N("Pozadina"), false, true, false, L.N("Brzina = trajanje u minutama (25 = 25 min). Odbrojavanje kreće kad odabereš efekt ili promijeniš trajanje; na kraju tri bljeska, pa ispočetka.")),
+        [EffectType.Police] = (L.N("Lijeva strana"), L.N("Desna strana"), L.N("Pozadina"), false, true, false, null),
+        [EffectType.Snake] = (L.N("Zmija"), L.N("Jabuka"), L.N("Pozadina"), false, true, false, null),
+        [EffectType.Life] = (L.N("Živa stanica"), L.N("Rođena stanica"), L.N("Pozadina"), false, true, false, L.N("Brzina = generacije u sekundi.")),
+        [EffectType.CpuTemp] = (L.N("Hladno (40 °C)"), L.N("Toplije"), L.N("Pozadina"), false, false, false, L.N("Boje idu od 40 °C (Boja 1) do 90 °C (zadnja boja). Temperatura dolazi iz modula Ventilatori; ako je isključen, boja prati opterećenje CPU-a. Gornji red pokazuje opterećenje.")),
+        [EffectType.Ticker] = (L.N("Boja teksta"), null, L.N("Pozadina"), true, true, false, null),
+        [EffectType.Glutton] = (L.N("Stvorić"), L.N("Točkice"), L.N("Pozadina"), false, true, false, null),
     };
 
     private static readonly (EffectType Type, string Name, string Help)[] Effects =
@@ -167,7 +181,19 @@ public sealed partial class MainForm : Form
         (EffectType.Fire, L.N("Vatra"), L.N("Plamen se diže od donjeg reda prema gore.")),
         (EffectType.Visor, L.N("Skener"), L.N("Traka Boje 1 putuje lijevo-desno ili gore-dolje (Smjer) preko svih uređaja i ostavlja trag, na Pozadini.")),
         (EffectType.Lightning, L.N("Munja"), L.N("Nasumični bljeskovi Boje 1 preko cijele tipkovnice.")),
-        (EffectType.Mosaic, L.N("Mozaik"), L.N("Svaka tipka povremeno glatko prijeđe u novu nasumičnu boju."))
+        (EffectType.Mosaic, L.N("Mozaik"), L.N("Svaka tipka povremeno glatko prijeđe u novu nasumičnu boju.")),
+        (EffectType.Aurora, L.N("Polarna svjetlost"), L.N("Zavjese svjetlosti polako se valovito miču preko tipkovnice, kao aurora.")),
+        (EffectType.Plasma, L.N("Plazma"), L.N("Mekane mrlje boja stapaju se i razdvajaju kao u lava lampi.")),
+        (EffectType.Heartbeat, L.N("Otkucaj srca"), L.N("Dvostruki puls kreće iz središta i razlije se prema rubovima.")),
+        (EffectType.Fireworks, L.N("Vatromet"), L.N("Rakete polijeću odozdo i rasprsnu se u iskre koje padaju i gase se.")),
+        (EffectType.TypingHeatmap, L.N("Toplinska karta tipkanja"), L.N("Tipke koje češće pritišćeš postaju toplije boje, a s vremenom se ohlade.")),
+        (EffectType.Timer, L.N("Tajmer (Pomodoro)"), L.N("Tipkovnica se puni slijeva nadesno kako prolazi zadano vrijeme, a na kraju bljesne.")),
+        (EffectType.Police, L.N("Rotirka"), L.N("Lijeva strana dvaput bljesne Bojom 1, zatim desna dvaput Bojom 2.")),
+        (EffectType.Snake, L.N("Zmija"), L.N("Zmija sama puzi po tipkama, lovi jabuku i raste.")),
+        (EffectType.Life, L.N("Igra života"), L.N("Svaka tipka je stanica koja živi ili umire prema broju živih susjeda.")),
+        (EffectType.CpuTemp, L.N("Temperatura sustava"), L.N("Boja prati temperaturu procesora, a gornji red pokazuje opterećenje.")),
+        (EffectType.Ticker, L.N("Tekst koji prolazi"), L.N("Upisani tekst putuje zdesna nalijevo preko tipkovnice.")),
+        (EffectType.Glutton, L.N("Proždirač"), L.N("Svjetleći stvorić red po red jede točkice; velike kugle tipkovnicu bljesnu."))
     };
 
     public MainForm(AppController controller)
@@ -694,10 +720,23 @@ public sealed partial class MainForm : Form
             new[] { H("#5a0000"), H("#ff1e00"), H("#ff8200"), H("#ffdc3c") },
             new[] { H("#0b0d12"), H("#0b0d12"), H("#ff3b5c"), H("#0b0d12") },
             new[] { H("#0b0d12"), H("#ffffff"), H("#0b0d12") },
-            new[] { H("#ff3b5c"), H("#3ddc84"), H("#ffe14d"), H("#8b7bff"), H("#34d0ff") }
+            new[] { H("#ff3b5c"), H("#3ddc84"), H("#ffe14d"), H("#8b7bff"), H("#34d0ff") },
+            new[] { H("#030616"), H("#28ff96"), H("#1ec8e6"), H("#9646ff"), H("#030616") },
+            new[] { H("#ff288c"), H("#ff961e"), H("#28c8ff"), H("#ff288c") },
+            new[] { H("#0e0003"), H("#ff1432"), H("#0e0003"), H("#ff1432"), H("#0e0003") },
+            new[] { H("#020206"), H("#ffd000"), H("#020206"), H("#ff2a6d"), H("#020206") },
+            new[] { H("#040828"), H("#00d2c8"), H("#fae628"), H("#ff1414") },
+            new[] { H("#28e65a"), H("#28e65a"), H("#ff7814"), H("#060a08"), H("#060a08") },
+            new[] { H("#ff141e"), H("#ff141e"), H("#143cff"), H("#143cff") },
+            new[] { H("#020403"), H("#28ff5a"), H("#28ff5a"), H("#020403"), H("#ff283c") },
+            new[] { H("#030308"), H("#468cff"), H("#030308"), H("#ffc83c"), H("#468cff") },
+            new[] { H("#1446ff"), H("#28e650"), H("#ffdc1e"), H("#ff1414") },
+            new[] { H("#030306"), H("#00c8ff"), H("#8b7bff"), H("#ff2a6d"), H("#030306") },
+            new[] { H("#a096ff"), H("#a096ff"), H("#ffaa1e"), H("#030308"), H("#030308") }
         };
         string[] shortNames = { L.T("Statično"), L.T("Disanje"), L.T("Val duge"), L.T("Izmjena boja"), L.T("Reakcija"), L.T("Valovi"), L.T("Zvuk (VU)"), L.T("Zaslon"), L.T("Isključeno"),
-                                L.T("Spektar"), L.T("Bas puls"), L.T("Spirala"), L.T("Radijalna"), L.T("Gradijent"), L.T("Zvijezde"), L.T("Kiša"), L.T("Vatra"), L.T("Skener"), L.T("Munja"), L.T("Mozaik") };
+                                L.T("Spektar"), L.T("Bas puls"), L.T("Spirala"), L.T("Radijalna"), L.T("Gradijent"), L.T("Zvijezde"), L.T("Kiša"), L.T("Vatra"), L.T("Skener"), L.T("Munja"), L.T("Mozaik"),
+                                L.T("Aurora"), L.T("Plazma"), L.T("Srce"), L.T("Vatromet"), L.T("Toplinska"), L.T("Tajmer"), L.T("Rotirka"), L.T("Zmija"), L.T("Život"), L.T("Temperatura"), L.T("Tekst"), L.T("Proždirač") };
         for (int i = 0; i < Effects.Length; i++)
         {
             int idx = i;
@@ -774,6 +813,18 @@ public sealed partial class MainForm : Form
         cols.Controls.Add(colGrid);
         cols.Controls.Add(_bgBtn);
         cols.Controls.Add(_colorsNote);
+        _tickerRow = Ui.Flow(FlowDirection.TopDown);
+        _tickerRow.Margin = new Padding(0, 6, 0, 0);
+        _tickerRow.Controls.Add(Ui.Lbl(L.T("Tekst:")));
+        _tickerBox = new TextBox { Width = 250, MaxLength = 120, Margin = new Padding(3, 3, 3, 3) };
+        _tickerBox.TextChanged += (_, _) =>
+        {
+            if (_loading) return;
+            P.Lighting.Current.Text = _tickerBox.Text;
+            _c.LightingChanged(P);
+        };
+        _tickerRow.Controls.Add(_tickerBox);
+        cols.Controls.Add(_tickerRow);
         cols.Controls.Add(Ui.Btn(L.T("Zadane boje ovog efekta"), (_, _) => ResetEffectColors(false), 250));
         cols.Controls.Add(Ui.Btn(L.T("Zadane boje svih efekata"), (_, _) => ResetEffectColors(true), 250));
         controls.Controls.Add(Ui.Group(L.T("Boje efekta"), cols));
@@ -2037,6 +2088,8 @@ public sealed partial class MainForm : Form
             _dirCombo.Enabled = slot.Dir;
             _colorsNote.Text = L.T(slot.Note) ?? "";
             _colorsNote.Visible = !string.IsNullOrEmpty(slot.Note);
+            _tickerRow.Visible = lc.Effect == EffectType.Ticker;
+            if (lc.Effect == EffectType.Ticker) _tickerBox.Text = ep.Text ?? "SVITAC";
         }
         finally
         {

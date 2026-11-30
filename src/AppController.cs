@@ -77,6 +77,7 @@ public sealed class AppController : IDisposable
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         Settings = SettingsStore.Load();
         Engine = new LightingEngine(Keyboard) { Fps = Settings.Fps, Mouse = Mouse, Pc = Pc, Ram = Ram, Wled = Wled, Rgb = Rgb };
+        EffectRenderer.CpuTempSource = () => Fans.IsReady ? Fans.Snapshot?.CpuTemp : null;
         Wled.Load(Settings.WledDevices);
         Wled.Enabled = Settings.WledEnabled;
         Wled.AutoDiscover = Settings.WledAutoDiscover;
@@ -448,7 +449,7 @@ public sealed class AppController : IDisposable
     // ------------------------------------------------------------ hook
 
     private bool EffectNeedsPresses =>
-        EffectiveProfile?.Lighting.Effect is EffectType.Reactive or EffectType.Ripple;
+        EffectiveProfile?.Lighting.Effect is EffectType.Reactive or EffectType.Ripple or EffectType.TypingHeatmap;
 
     private void UpdateHook()
     {

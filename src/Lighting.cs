@@ -11,9 +11,10 @@ public sealed class LightKey
     public int Zone;
     public float UX, UY;   // središte u jedinicama tipki
     public float NX, NY;   // normalizirano 0..1
+    public bool OnKeyboard; // tipka same tipkovnice (ne miš, traka ni memorija)
 }
 
-public sealed class EffectRenderer : IDisposable
+public sealed partial class EffectRenderer : IDisposable
 {
     private readonly struct Press
     {
@@ -416,6 +417,10 @@ public sealed class EffectRenderer : IDisposable
                 break;
             }
 
+            case var x when IsExtraEffect(x):
+                RenderExtra(x, ep, keys, t, dt, speed, c1, c2, bg, stops, presses, frame);
+                break;
+
             case EffectType.Screen:
             {
                 _screen ??= new ScreenSampler();
@@ -632,7 +637,8 @@ public sealed class LightingEngine : IDisposable
                 UX = k.EffectX,
                 UY = k.EffectY,
                 NX = (k.EffectX - minX) / spanX,
-                NY = (k.EffectY - minY) / spanY
+                NY = (k.EffectY - minY) / spanY,
+                OnKeyboard = k.Device == null && k.Shape is not ("mouse" or "pc" or "ram" or "logo")
             }).ToArray();
             RebuildBase();
         }
