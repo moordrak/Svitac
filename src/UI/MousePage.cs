@@ -149,7 +149,7 @@ internal sealed class MousePage : Panel
 
     private static FlowLayoutPanel Scroller()
     {
-        var f = new FlowLayoutPanel
+        var f = new ScrollFlow
         {
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,

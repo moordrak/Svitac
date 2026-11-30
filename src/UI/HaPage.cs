@@ -93,7 +93,7 @@ internal sealed class HaPage : Panel
 
         // stranica se pomiče (HUD traka desno), pa se na manjem prozoru vide sve lampe;
         // HudScrollHost treba panel s AutoScroll, a ne AutoSize (koji bi samo rastao)
-        var flow = new FlowLayoutPanel
+        var flow = new ScrollFlow
         {
             FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true,
             BackColor = Theme.Ground, Margin = Padding.Empty, Padding = new Padding(0, 0, 0, 12)

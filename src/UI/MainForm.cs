@@ -652,7 +652,7 @@ public sealed partial class MainForm : Form
         };
         split.Controls.Add(_kbView, 0, 0);
 
-        var controls = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true };
+        var controls = new ScrollFlow { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true };
         CardLayout.Attach(controls);
 
         // --- efekt
@@ -1118,7 +1118,7 @@ public sealed partial class MainForm : Form
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
         // dvije pločice jedna do druge, visoke koliko treba (popisi imaju stalnu visinu, ne idu do dna)
-        var row = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, BackColor = Theme.Ground };
+        var row = new ScrollFlow { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, BackColor = Theme.Ground };
         CardLayout.Attach(row);
 
         // Aurora ima cijelu širinu prozora (izbornik je gore), pa popisi mogu biti širi
@@ -1293,7 +1293,7 @@ public sealed partial class MainForm : Form
     private Control BuildSettingsTab()
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
-        var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+        var flow = new ScrollFlow { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
 
         var general = Ui.Flow(FlowDirection.TopDown);
         _autostart = new CheckBox { Text = L.T("Pokreni s Windowsima (u trayu)"), AutoSize = true };
@@ -2195,7 +2195,8 @@ public sealed partial class MainForm : Form
         BuildPaletteGrid();
         var p = Palettes.All.First(x => x.Id == paletteId);
         ApplyPalette(p.Id, L.T(p.Name), p.Colors);
-        if (_palCard?.Parent is ScrollableControl sc) sc.ScrollControlIntoView(_palCard);
+        if (_palCard?.Parent is ScrollFlow sf) sf.Reveal(_palCard);
+        else if (_palCard?.Parent is ScrollableControl sc) sc.ScrollControlIntoView(_palCard);
     }
 
     private string EffectName(EffectType e) => L.T(Effects.FirstOrDefault(x => x.Type == e).Name) ?? e.ToString();
