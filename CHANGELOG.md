@@ -1,5 +1,14 @@
 # Popis promjena
 
+## v2.11.4
+- **Vraćanje lampi iz Home Assistanta u stanje od prije SVITCA:** redoslijed je sada uvijek isti:
+  1. SVITAC se otvori i pročita stanje svih lampi koje prate temu (upaljena/ugašena, svjetlina, temperatura bijele ili boja).
+  2. To stanje zapamti.
+  3. Tek onda lampe dobiju boje teme. Dok stanje nije pročitano, SVITAC lampama ne šalje ništa.
+  4. Pri gašenju SVITCA lampe dobiju zapamćeno stanje, pa se SVITAC zatvori.
+- Stanje se pri svakom pokretanju čita iznova. Staro spremljeno stanje iz prošlog pokretanja više se ne koristi, jer je moglo biti boja teme od prošlog puta.
+- U `log.txt` se vidi što je zapamćeno (`HA: … početno stanje pri pokretanju …`) i što je vraćeno (`HA: izlaz …`).
+
 ## v2.11.3
 - **Lampe iz Home Assistanta pouzdano se vraćaju u početno stanje:**
   - Stanje lampe od prije SVITCA sprema se u postavke čim se zapamti, i ostaje spremljeno dok ga SVITAC stvarno ne vrati. Nakon rušenja ili gašenja računala SVITAC ga više ne zamijeni bojama teme od prošlog puta, nego pri sljedećem izlazu vraća pravo početno stanje.

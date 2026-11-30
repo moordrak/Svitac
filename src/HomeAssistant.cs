@@ -86,6 +86,8 @@ public sealed class HomeAssistantManager : IDisposable
     private List<HaLight> _lights = new();
     private volatile bool _loading;
     private bool _released;
+    /// <summary>Prvo čitanje stanja lampi pri pokretanju je gotovo: tek tada se šalju boje teme.</summary>
+    private volatile bool _captured;
 
     /// <summary>Što se radi pri izlazu i kad lampa prestane pratiti temu: "restore", "off", "keep" ili "warm".</summary>
     public volatile string ExitMode = "restore";
@@ -96,28 +98,14 @@ public sealed class HomeAssistantManager : IDisposable
     public event Action SnapshotsChanged;
 
     /// <summary>
-    /// Početna stanja iz prošlog pokretanja (settings.json). Lampa koja ih ima još nije vraćena (npr. nakon rušenja ili
-    /// gašenja računala), pa se njeno stanje ne pamti ponovno: inače bi „početno“ bile boje teme od prošlog puta.
+    /// Početna stanja iz prošlog pokretanja (settings.json) se ne koriste: stanje se uvijek čita iznova pri pokretanju,
+    /// jer bi staro stanje moglo biti boja teme od prošlog puta. Samo se zapiše u log.
     /// </summary>
     public void LoadSnapshots(IDictionary<string, string> saved)
     {
         if (saved == null) return;
-        lock (_lock)
-        {
-            foreach (var (id, json) in saved)
-            {
-                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(json)) continue;
-                try
-                {
-                    if (JsonNode.Parse(json) is not JsonObject snap) continue;
-                    if (!_lamps.TryGetValue(id, out var l)) _lamps[id] = l = new Lamp { Id = id };
-                    l.Snapshot = snap;
-                    l.Touched = true;
-                    Log.Write($"HA: {id} ima početno stanje iz prošlog pokretanja (zadnji izlaz ga nije vratio): {snap["state"]}");
-                }
-                catch { }
-            }
-        }
+        foreach (var (id, json) in saved)
+            if (!string.IsNullOrWhiteSpace(id)) Log.Write($"HA: {id} imao je nevraćeno stanje iz prošlog pokretanja; zanemareno, stanje se čita iznova.");
     }
 
     /// <summary>Početna stanja koja još treba vratiti (entity_id → JSON stanja iz HA).</summary>
@@ -209,6 +197,7 @@ public sealed class HomeAssistantManager : IDisposable
         if (url.Length == 0 || !hasToken)
         {
             Connected = false;
+            _captured = true;
             Status = L.T("Upiši adresu Home Assistanta i dugotrajni pristupni token.");
             Raise();
             return Status;
@@ -230,7 +219,23 @@ public sealed class HomeAssistantManager : IDisposable
                 list.Add(ParseLight(n));
             }
             list.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
-            lock (_lock) _lights = list;
+            int captured = 0;
+            lock (_lock)
+            {
+                _lights = list;
+                // 1. korak pri pokretanju: zapamti stanje svih lampi koje prate temu, prije nego im SVITAC promijeni boju
+                foreach (var n in states ?? new JsonArray())
+                {
+                    string id = n?["entity_id"]?.GetValue<string>() ?? "";
+                    if (!_lamps.TryGetValue(id, out var l) || l.Want == null || l.Snapshot != null || l.Touched || l.Busy) continue;
+                    if (n.DeepClone() is not JsonObject snap) continue;
+                    l.Snapshot = snap;
+                    captured++;
+                    var a = snap["attributes"] as JsonObject;
+                    Log.Write($"HA: {id} početno stanje pri pokretanju: {snap["state"]}, način {a?["color_mode"]}, svjetlina {a?["brightness"]}, {a?["color_temp_kelvin"]} K");
+                }
+            }
+            if (captured > 0) RaiseSnapshots();
             Connected = true;
             Status = L.F("Spojeno na Home Assistant {0}: {1} lampi.", Version, list.Count);
             Log.Write($"HA: spojeno na {url} (HA {Version}), lampi: {list.Count}" +
@@ -248,6 +253,8 @@ public sealed class HomeAssistantManager : IDisposable
         finally
         {
             _loading = false;
+            _captured = true;   // i kad veza ne uspije: lampa koja kasnije krene pročita svoje stanje prije prve boje
+            _wake.Set();
             Raise();
         }
     }
@@ -326,6 +333,7 @@ public sealed class HomeAssistantManager : IDisposable
                         if (!l.Touched) continue;              // nikad je nismo mijenjali: ne diraj
                     }
                     else if (l.Sent == l.Want) continue;
+                    else if (!_captured && l.Snapshot == null) continue;   // prvo se pročita i zapamti stanje, pa tek onda tema
                     l.Busy = true;
                     l.SentAt = now;
                     jobs.Add((l, l.Want));
