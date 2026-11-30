@@ -1,5 +1,10 @@
 # Popis promjena
 
+## v2.11.0
+- **Novi efekt Slika (pixel art):** svaka tipka je jedan piksel slike od 23 × 6 piksela. Slika se bira u Bojama efekta: *Svitac* (krijesnica nad livadom), *Zalazak na moru*, *Šahovnica*, *Planine pod mjesecom*, *Mačka*, *Podmorje*, *Raketa* i *Duga nad oblacima*. Neke slike imaju mali pokret (zvijezde trepere, zadak svitca diše, plamen rakete treperi, mačka trepne); Brzina mijenja koliko brzo. Miš, trake i memorija uzimaju piksel s istog mjesta na slici.
+- **Tekst koji prolazi** sada ide preko svih 6 redova tipkovnice (od F tipki do razmaknice). Slova su visoka 6 piksela, podebljana i s većim razmakom.
+- Mreža tipkovnice (za tekst, zmiju, igru života i proždirača) više ne pravi zasebne redove od visokih tipki (Enter, + i Enter na numeričkoj) ni od okruglih medijskih tipki, pa je točno 6 redova.
+
 ## v2.10.0
 - **12 novih efekata** na kartici Osvjetljenje (sada ih je 32):
   - **Polarna svjetlost:** zavjese svjetlosti polako se valovito miču preko tipkovnice; boje iz palete (do 8).

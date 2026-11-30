@@ -10,7 +10,9 @@ public enum EffectType
     // efekti po uzoru na OpenRGB
     Spectrum, BassPulse, Swirl, RadialRainbow, GradientWave, Starry, Rain, Fire, Visor, Lightning, Mosaic,
     // 2.10.0
-    Aurora, Plasma, Heartbeat, Fireworks, TypingHeatmap, Timer, Police, Snake, Life, CpuTemp, Ticker, Glutton
+    Aurora, Plasma, Heartbeat, Fireworks, TypingHeatmap, Timer, Police, Snake, Life, CpuTemp, Ticker, Glutton,
+    // 2.11.0
+    Picture
 }
 
 public sealed class LightingConfig
@@ -62,6 +64,7 @@ public sealed class EffectParams
     public int Direction;           // 0 lijevo→desno, 1 desno→lijevo, 2 gore→dolje, 3 iz središta
     public bool Rainbow = true;     // kod efekata s dugom: duga ili vlastite boje (Boja 1 ↔ Boja 2)
     public string Text;             // efekt "Tekst koji prolazi"
+    public string Picture;          // efekt "Slika": Id slike iz PixelArt.All
 
     /// <summary>Zamjenske boje kad dodatna boja još nije postavljena (Boja 3 … Boja 8).</summary>
     public static readonly string[] ExtraDefaults = { "#FFD000", "#00FF88", "#FF2A6D", "#7A2BFF", "#FFFFFF", "#00C8FF" };
@@ -159,6 +162,7 @@ public sealed class EffectParams
             EffectType.Life => new() { Color1 = "#468CFF", Color2 = "#FFC83C", Background = "#030308", Speed = 50 },
             EffectType.CpuTemp => new() { Color1 = "#1446FF", Color2 = "#28E650", Color3 = "#FFDC1E", Color4 = "#FF1414", Colors = 4, Background = "#000000", Speed = 50, Rainbow = false },
             EffectType.Ticker => new() { Color1 = "#00C8FF", Color2 = "#FF2A6D", Background = "#030306", Speed = 50, Rainbow = true, Text = "SVITAC" },
+            EffectType.Picture => new() { Speed = 50, Picture = "firefly" },
             EffectType.Glutton => new() { Color1 = "#FFAA1E", Color2 = "#A096FF", Background = "#030308", Speed = 50 },
             _ => new() { Color1 = l1, Color2 = l2, Background = lb, Speed = ls }
         };

@@ -59,6 +59,8 @@ public sealed partial class MainForm : Form
     private CheckBox _rainbowChk;
     private FlowLayoutPanel _tickerRow;
     private TextBox _tickerBox;
+    private FlowLayoutPanel _pictureRow;
+    private ComboBox _pictureCombo;
 
     // makroi
     private SegmentBar _bankSeg;
@@ -158,6 +160,7 @@ public sealed partial class MainForm : Form
         [EffectType.CpuTemp] = (L.N("Hladno (40 °C)"), L.N("Toplije"), L.N("Pozadina"), false, false, false, L.N("Boje idu od 40 °C (Boja 1) do 90 °C (zadnja boja). Temperatura dolazi iz modula Ventilatori; ako je isključen, boja prati opterećenje CPU-a. Gornji red pokazuje opterećenje.")),
         [EffectType.Ticker] = (L.N("Boja teksta"), null, L.N("Pozadina"), true, true, false, null),
         [EffectType.Glutton] = (L.N("Stvorić"), L.N("Točkice"), L.N("Pozadina"), false, true, false, null),
+        [EffectType.Picture] = (null, null, null, false, true, false, L.N("Svaka tipka je jedan piksel slike. Brzina = brzina malih pokreta (zvijezde, plamen, valovi).")),
     };
 
     private static readonly (EffectType Type, string Name, string Help)[] Effects =
@@ -193,7 +196,8 @@ public sealed partial class MainForm : Form
         (EffectType.Life, L.N("Igra života"), L.N("Svaka tipka je stanica koja živi ili umire prema broju živih susjeda.")),
         (EffectType.CpuTemp, L.N("Temperatura sustava"), L.N("Boja prati temperaturu procesora, a gornji red pokazuje opterećenje.")),
         (EffectType.Ticker, L.N("Tekst koji prolazi"), L.N("Upisani tekst putuje zdesna nalijevo preko tipkovnice.")),
-        (EffectType.Glutton, L.N("Proždirač"), L.N("Svjetleći stvorić red po red jede točkice; velike kugle tipkovnicu bljesnu."))
+        (EffectType.Glutton, L.N("Proždirač"), L.N("Svjetleći stvorić red po red jede točkice; velike kugle tipkovnicu bljesnu.")),
+        (EffectType.Picture, L.N("Slika (pixel art)"), L.N("Na tipkovnici se prikazuje odabrana slika od piksela."))
     };
 
     public MainForm(AppController controller)
@@ -732,11 +736,12 @@ public sealed partial class MainForm : Form
             new[] { H("#030308"), H("#468cff"), H("#030308"), H("#ffc83c"), H("#468cff") },
             new[] { H("#1446ff"), H("#28e650"), H("#ffdc1e"), H("#ff1414") },
             new[] { H("#030306"), H("#00c8ff"), H("#8b7bff"), H("#ff2a6d"), H("#030306") },
-            new[] { H("#a096ff"), H("#a096ff"), H("#ffaa1e"), H("#030308"), H("#030308") }
+            new[] { H("#a096ff"), H("#a096ff"), H("#ffaa1e"), H("#030308"), H("#030308") },
+            new[] { H("#020414"), H("#e6ff3c"), H("#2eb42e"), H("#ff8c1e"), H("#3c9cff") }
         };
         string[] shortNames = { L.T("Statično"), L.T("Disanje"), L.T("Val duge"), L.T("Izmjena boja"), L.T("Reakcija"), L.T("Valovi"), L.T("Zvuk (VU)"), L.T("Zaslon"), L.T("Isključeno"),
                                 L.T("Spektar"), L.T("Bas puls"), L.T("Spirala"), L.T("Radijalna"), L.T("Gradijent"), L.T("Zvijezde"), L.T("Kiša"), L.T("Vatra"), L.T("Skener"), L.T("Munja"), L.T("Mozaik"),
-                                L.T("Aurora"), L.T("Plazma"), L.T("Srce"), L.T("Vatromet"), L.T("Toplinska"), L.T("Tajmer"), L.T("Rotirka"), L.T("Zmija"), L.T("Život"), L.T("Temperatura"), L.T("Tekst"), L.T("Proždirač") };
+                                L.T("Aurora"), L.T("Plazma"), L.T("Srce"), L.T("Vatromet"), L.T("Toplinska"), L.T("Tajmer"), L.T("Rotirka"), L.T("Zmija"), L.T("Život"), L.T("Temperatura"), L.T("Tekst"), L.T("Proždirač"), L.T("Slika") };
         for (int i = 0; i < Effects.Length; i++)
         {
             int idx = i;
@@ -825,6 +830,19 @@ public sealed partial class MainForm : Form
         };
         _tickerRow.Controls.Add(_tickerBox);
         cols.Controls.Add(_tickerRow);
+        _pictureRow = Ui.Flow(FlowDirection.TopDown);
+        _pictureRow.Margin = new Padding(0, 6, 0, 0);
+        _pictureRow.Controls.Add(Ui.Lbl(L.T("Slika:")));
+        _pictureCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250, Margin = new Padding(3, 3, 3, 3) };
+        foreach (var art in PixelArt.All) _pictureCombo.Items.Add(L.T(art.Name));
+        _pictureCombo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _pictureCombo.SelectedIndex < 0) return;
+            P.Lighting.Current.Picture = PixelArt.All[_pictureCombo.SelectedIndex].Id;
+            _c.LightingChanged(P);
+        };
+        _pictureRow.Controls.Add(_pictureCombo);
+        cols.Controls.Add(_pictureRow);
         cols.Controls.Add(Ui.Btn(L.T("Zadane boje ovog efekta"), (_, _) => ResetEffectColors(false), 250));
         cols.Controls.Add(Ui.Btn(L.T("Zadane boje svih efekata"), (_, _) => ResetEffectColors(true), 250));
         controls.Controls.Add(Ui.Group(L.T("Boje efekta"), cols));
@@ -2090,6 +2108,8 @@ public sealed partial class MainForm : Form
             _colorsNote.Visible = !string.IsNullOrEmpty(slot.Note);
             _tickerRow.Visible = lc.Effect == EffectType.Ticker;
             if (lc.Effect == EffectType.Ticker) _tickerBox.Text = ep.Text ?? "SVITAC";
+            _pictureRow.Visible = lc.Effect == EffectType.Picture;
+            if (lc.Effect == EffectType.Picture) _pictureCombo.SelectedIndex = Math.Max(0, Array.FindIndex(PixelArt.All, a => a.Id == ep.Picture));
         }
         finally
         {

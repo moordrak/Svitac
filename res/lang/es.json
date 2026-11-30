@@ -885,5 +885,17 @@
   "Zmija": "Serpiente",
   "Zmija sama puzi po tipkama, lovi jabuku i raste.": "Una serpiente recorre las teclas sola, persigue la manzana y crece.",
   "Živa stanica": "Célula viva",
-  "Život": "Vida"
+  "Život": "Vida",
+  "Svaka tipka je jedan piksel slike. Brzina = brzina malih pokreta (zvijezde, plamen, valovi).": "Cada tecla es un píxel de la imagen. Velocidad = rapidez de los pequeños movimientos (estrellas, llama, olas).",
+  "Slika (pixel art)": "Imagen (pixel art)",
+  "Na tipkovnici se prikazuje odabrana slika od piksela.": "El teclado muestra la imagen pixel art elegida.",
+  "Slika": "Imagen",
+  "Slika:": "Imagen:",
+  "Svitac": "Luciérnaga",
+  "Zalazak na moru": "Atardecer en el mar",
+  "Planine pod mjesecom": "Montañas bajo la luna",
+  "Mačka": "Gato",
+  "Podmorje": "Fondo marino",
+  "Raketa": "Cohete",
+  "Duga nad oblacima": "Arcoíris sobre las nubes"
 }

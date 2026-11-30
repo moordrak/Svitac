@@ -638,7 +638,7 @@ public sealed class LightingEngine : IDisposable
                 UY = k.EffectY,
                 NX = (k.EffectX - minX) / spanX,
                 NY = (k.EffectY - minY) / spanY,
-                OnKeyboard = k.Device == null && k.Shape is not ("mouse" or "pc" or "ram" or "logo")
+                OnKeyboard = k.Device == null && k.Shape is (null or "isoEnter")
             }).ToArray();
             RebuildBase();
         }
