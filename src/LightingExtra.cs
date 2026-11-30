@@ -8,7 +8,7 @@ public sealed partial class EffectRenderer
 {
     public static bool IsExtraEffect(EffectType e) => e is EffectType.Aurora or EffectType.Plasma or EffectType.Heartbeat
         or EffectType.Fireworks or EffectType.TypingHeatmap or EffectType.Timer or EffectType.Police or EffectType.Snake
-        or EffectType.Life or EffectType.CpuTemp or EffectType.Ticker or EffectType.Glutton;
+        or EffectType.Life or EffectType.CpuTemp or EffectType.Ticker or EffectType.Glutton or EffectType.Picture;
 
     /// <summary>Temperatura CPU-a u °C (null = nepoznata). Postavlja je AppController iz modula Ventilatori.</summary>
     public static Func<float?> CpuTempSource;
@@ -18,6 +18,7 @@ public sealed partial class EffectRenderer
     private int _gRows, _gCols;
     private List<int>[] _cellKeys = Array.Empty<List<int>>();
     private int[] _keyRow = Array.Empty<int>();
+    private int[] _keyCol = Array.Empty<int>();
     private int[] _path = Array.Empty<int>();        // tipke tipkovnice red po red, zmijoliko
 
     private void EnsureGrid(LightKey[] keys)
@@ -26,21 +27,33 @@ public sealed partial class EffectRenderer
         _gridFor = keys;
         var kb = Enumerable.Range(0, keys.Length).Where(i => keys[i].OnKeyboard).ToList();
         if (kb.Count == 0) kb = Enumerable.Range(0, keys.Length).ToList();
-        // redovi: grupiraj po visini (UY) s tolerancijom
+        // redovi: grupiraj po visini (UY); pravi red ima barem 4 tipke, pa visoke tipke
+        // (Enter, + i Enter na numeričkoj) ne stvaraju svoj red nego idu najbližem
         var ys = kb.Select(i => keys[i].UY).OrderBy(y => y).ToList();
-        var rowY = new List<float>();
-        foreach (var y in ys) if (rowY.Count == 0 || y - rowY[^1] > 0.45f) rowY.Add(y);
+        var groups = new List<List<float>>();
+        foreach (var y in ys)
+        {
+            if (groups.Count == 0 || y - groups[^1][^1] > 0.3f) groups.Add(new List<float>());
+            groups[^1].Add(y);
+        }
+        var rowY = groups.Where(g => g.Count >= 4).Select(g => g.Average()).ToList();
+        if (rowY.Count == 0) rowY = groups.Select(g => g.Average()).ToList();
         _gRows = rowY.Count;
-        float minX = kb.Min(i => keys[i].UX);
+        // stupac 0 = najljevija tipka prvog reda (Esc), kao na pregledu; G tipke lijevo od nje idu u stupac 0
+        float minX = kb.Where(i => Math.Abs(keys[i].UY - rowY[0]) < 0.3f).DefaultIfEmpty(kb[0]).Min(i => keys[i].UX);
+        float minAll = kb.Min(i => keys[i].UX);
+        if (minX - minAll > 3) minX = minAll;
         _gCols = (int)Math.Floor(kb.Max(i => keys[i].UX) - minX) + 1;
         _cellKeys = new List<int>[_gRows * _gCols];
         for (int c = 0; c < _cellKeys.Length; c++) _cellKeys[c] = new List<int>();
         _keyRow = Enumerable.Repeat(-1, keys.Length).ToArray();
+        _keyCol = Enumerable.Repeat(-1, keys.Length).ToArray();
         foreach (int i in kb)
         {
             int r = 0;
             for (int j = 0; j < rowY.Count; j++) if (Math.Abs(keys[i].UY - rowY[j]) < Math.Abs(keys[i].UY - rowY[r])) r = j;
             int col = Math.Clamp((int)Math.Floor(keys[i].UX - minX + 0.5f), 0, _gCols - 1);
+            _keyCol[i] = col;
             _keyRow[i] = r;
             _cellKeys[r * _gCols + col].Add(i);
         }
@@ -287,6 +300,10 @@ public sealed partial class EffectRenderer
             case EffectType.Glutton:
                 RenderGlutton(keys, t, dt, speed, c1, c2, bg, frame);
                 break;
+
+            case EffectType.Picture:
+                RenderPicture(ep, keys, t, speed, frame);
+                break;
         }
     }
 
@@ -440,27 +457,48 @@ public sealed partial class EffectRenderer
         foreach (var k in keys) frame[k.Zone] = bg;
         if (_gRows == 0) return;
         string text = string.IsNullOrWhiteSpace(ep.Text) ? "SVITAC" : ep.Text;
-        if (text != _tickerText) { _tickerText = text; _tickerCols = PixelFont.Columns(text + "   "); }
+        if (text != _tickerText) { _tickerText = text; _tickerCols = PixelFont.Columns(text + "  "); }
         if (_tickerCols.Length == 0) return;
-        // pet susjednih redova s najviše tipki (glavni dio tipkovnice)
-        int first = 0, best = -1;
-        for (int r = 0; r + 5 <= Math.Max(5, _gRows); r++)
-        {
-            int cnt = 0;
-            for (int rr = r; rr < Math.Min(_gRows, r + 5); rr++)
-                for (int c = 0; c < _gCols; c++) cnt += _cellKeys[rr * _gCols + c].Count;
-            if (cnt > best) { best = cnt; first = r; }
-        }
+        // slova su visoka 6 piksela i idu preko svih redova tipkovnice (ako ih je više od 6, preko donjih 6)
+        int first = Math.Max(0, _gRows - PixelFont.Height);
+        int rows = Math.Min(_gRows, PixelFont.Height);
         int off = (int)Math.Floor(t * 7 * speed);
         int total = _tickerCols.Length;
-        for (int r = 0; r < 5 && first + r < _gRows; r++)
+        for (int r = 0; r < rows; r++)
+        {
+            int fr = rows == PixelFont.Height ? r : (int)Math.Round(r * (PixelFont.Height - 1) / (double)Math.Max(1, rows - 1));
             for (int c = 0; c < _gCols; c++)
             {
                 var col = _tickerCols[((c + off) % total + total) % total];
-                if (!col[r]) continue;
+                if (!col[fr]) continue;
                 var color = ep.Rainbow ? ColorUtil.Hsv((c + off) / 40.0 + t * 0.05, 0.8, 1) : c1;
                 foreach (int n in _cellKeys[(first + r) * _gCols + c]) frame[keys[n].Zone] = color;
             }
+        }
+    }
+
+    // ---- slika (pixel art) ----
+    private void RenderPicture(EffectParams ep, LightKey[] keys, double t, double speed, Color[] frame)
+    {
+        EnsureGrid(keys);
+        var art = PixelArt.Find(ep.Picture);
+        double ts = t * speed;
+        for (int i = 0; i < keys.Length; i++)
+        {
+            int r, c;
+            if (_keyRow[i] >= 0)
+            {
+                r = _gRows <= 1 ? 0 : (int)Math.Round(_keyRow[i] * (PixelArt.Rows - 1) / (double)(_gRows - 1));
+                c = Math.Min(PixelArt.Cols - 1, _keyCol[i]);
+            }
+            else
+            {
+                // miš, trake, memorija: uzmu piksel s istog mjesta na slici
+                r = Math.Clamp((int)(keys[i].NY * PixelArt.Rows), 0, PixelArt.Rows - 1);
+                c = Math.Clamp((int)(keys[i].NX * PixelArt.Cols), 0, PixelArt.Cols - 1);
+            }
+            frame[keys[i].Zone] = art.Pixel(r, c, ts, keys[i].UX * 1.7 + r * 3.1);
+        }
     }
 
     // ---- opterećenje CPU-a (GetSystemTimes) ----
@@ -546,15 +584,25 @@ public static class PixelFont
         ['♥'] = new[] { "01010", "11111", "11111", "01110", "00100" },
     };
 
-    /// <summary>Stupci teksta (svaki stupac = 5 piksela odozgo prema dolje), s praznim stupcem između slova.</summary>
+    public const int Height = 6;
+
+    /// <summary>Stupci teksta (svaki stupac = 6 piksela odozgo prema dolje). Slova su podebljana
+    /// (svaki potez širi za jedan piksel udesno), visoka 6 piksela, s dva prazna stupca između slova.</summary>
     public static bool[][] Columns(string text)
     {
         var cols = new List<bool[]>();
         foreach (char ch0 in text.ToUpperInvariant())
         {
             if (!G.TryGetValue(ch0, out var g)) g = G['?'];
-            for (int x = 0; x < g[0].Length; x++) cols.Add(g.Select(row => row[x] == '1').ToArray());
-            cols.Add(new bool[5]);
+            // 5 → 6 redova: srednji red se ponovi
+            var rows = new[] { g[0], g[1], g[2], g[2], g[3], g[4] };
+            int w = g[0].Length;
+            bool bold = ch0 != ' ';
+            int bw = bold ? w + 1 : w;
+            for (int x = 0; x < bw; x++)
+                cols.Add(rows.Select(row => (x < w && row[x] == '1') || (bold && x > 0 && row[x - 1] == '1')).ToArray());
+            cols.Add(new bool[Height]);
+            if (ch0 != ' ') cols.Add(new bool[Height]);
         }
         return cols.ToArray();
     }

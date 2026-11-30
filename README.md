@@ -23,7 +23,7 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 ### Osvjetljenje
 - **Boja svake tipke posebno:** klikni ili povuci preko tipki pa ih oboji kistom. Brzi odabir: slova, WASD, F tipke, numerička, G tipke, mediji…
 - **Sve RGB tipke:** uz glavne tipke i G1–G5 tu su i logo, tipka za igre, tipka za svjetlinu i medijske tipke.
-- **32 efekta:** statično, disanje, val duge, izmjena boja, reakcija na pritisak, valovi od pritiska, VU metar, spektar zvuka, bas puls, spiralna i radijalna duga, gradijentni val, zvjezdano nebo, kiša/Matrix, vatra, skener, munja, mozaik, polarna svjetlost, plazma, otkucaj srca, vatromet, toplinska karta tipkanja, tajmer (Pomodoro), rotirka, zmija, igra života, temperatura sustava, tekst koji prolazi, proždirač, boje sa zaslona, isključeno.
+- **33 efekta:** statično, disanje, val duge, izmjena boja, reakcija na pritisak, valovi od pritiska, VU metar, spektar zvuka, bas puls, spiralna i radijalna duga, gradijentni val, zvjezdano nebo, kiša/Matrix, vatra, skener, munja, mozaik, polarna svjetlost, plazma, otkucaj srca, vatromet, toplinska karta tipkanja, tajmer (Pomodoro), rotirka, zmija, igra života, temperatura sustava, tekst koji prolazi, proždirač, slika (8 pixel art slika), boje sa zaslona, isključeno.
 - **Svaki efekt ima svoje boje, brzinu i smjer.** Efekti s dugom mogu koristiti i vlastite boje.
 - **Zvuk u stvarnom vremenu:** efekti prate glazbu sa zvučnika uz kašnjenje od oko 20 ms (WASAPI loopback + FFT).
 

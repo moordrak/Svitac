@@ -885,5 +885,17 @@
   "Zmija": "Snake",
   "Zmija sama puzi po tipkama, lovi jabuku i raste.": "A snake crawls across the keys on its own, chases the apple and grows.",
   "Živa stanica": "Live cell",
-  "Život": "Life"
+  "Život": "Life",
+  "Svaka tipka je jedan piksel slike. Brzina = brzina malih pokreta (zvijezde, plamen, valovi).": "Each key is one pixel of the picture. Speed = speed of small movements (stars, flame, waves).",
+  "Slika (pixel art)": "Picture (pixel art)",
+  "Na tipkovnici se prikazuje odabrana slika od piksela.": "The keyboard shows the chosen pixel-art picture.",
+  "Slika": "Picture",
+  "Slika:": "Picture:",
+  "Svitac": "Firefly",
+  "Zalazak na moru": "Sunset at sea",
+  "Planine pod mjesecom": "Mountains under the moon",
+  "Mačka": "Cat",
+  "Podmorje": "Under the sea",
+  "Raketa": "Rocket",
+  "Duga nad oblacima": "Rainbow over the clouds"
 }
