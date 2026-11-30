@@ -59,6 +59,9 @@ public sealed partial class MainForm : Form
     private CheckBox _rainbowChk;
     private FlowLayoutPanel _tickerRow;
     private TextBox _tickerBox;
+    private ComboBox _fontCombo;
+    private TrackBar _spacingBar;
+    private Label _spacingLbl;
     private FlowLayoutPanel _pictureRow;
     private ComboBox _pictureCombo;
 
@@ -829,6 +832,27 @@ public sealed partial class MainForm : Form
             _c.LightingChanged(P);
         };
         _tickerRow.Controls.Add(_tickerBox);
+        _tickerRow.Controls.Add(Ui.Lbl(L.T("Font:")));
+        _fontCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250, Margin = new Padding(3, 3, 3, 3) };
+        foreach (var f in PixelFont.Fonts) _fontCombo.Items.Add(L.T(f.Name));
+        _fontCombo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _fontCombo.SelectedIndex < 0) return;
+            P.Lighting.Current.Font = PixelFont.Fonts[_fontCombo.SelectedIndex].Id;
+            _c.LightingChanged(P);
+        };
+        _tickerRow.Controls.Add(_fontCombo);
+        _spacingLbl = Ui.Lbl(L.F("Razmak između slova: {0}", PixelFont.DefaultSpacing));
+        _tickerRow.Controls.Add(_spacingLbl);
+        _spacingBar = new TrackBar { Width = 250, Minimum = 0, Maximum = 6, TickFrequency = 1, SmallChange = 1, LargeChange = 1, Margin = new Padding(0, 2, 0, 2) };
+        _spacingBar.ValueChanged += (_, _) =>
+        {
+            _spacingLbl.Text = L.F("Razmak između slova: {0}", _spacingBar.Value);
+            if (_loading) return;
+            P.Lighting.Current.LetterSpacing = _spacingBar.Value;
+            _c.LightingChanged(P);
+        };
+        _tickerRow.Controls.Add(_spacingBar);
         cols.Controls.Add(_tickerRow);
         _pictureRow = Ui.Flow(FlowDirection.TopDown);
         _pictureRow.Margin = new Padding(0, 6, 0, 0);
@@ -2107,7 +2131,13 @@ public sealed partial class MainForm : Form
             _colorsNote.Text = L.T(slot.Note) ?? "";
             _colorsNote.Visible = !string.IsNullOrEmpty(slot.Note);
             _tickerRow.Visible = lc.Effect == EffectType.Ticker;
-            if (lc.Effect == EffectType.Ticker) _tickerBox.Text = ep.Text ?? "SVITAC";
+            if (lc.Effect == EffectType.Ticker)
+            {
+                _tickerBox.Text = ep.Text ?? "SVITAC";
+                _fontCombo.SelectedIndex = Math.Max(0, Array.FindIndex(PixelFont.Fonts, f => f.Id == ep.Font));
+                _spacingBar.Value = Math.Clamp(ep.LetterSpacing, _spacingBar.Minimum, _spacingBar.Maximum);
+                _spacingLbl.Text = L.F("Razmak između slova: {0}", _spacingBar.Value);
+            }
             _pictureRow.Visible = lc.Effect == EffectType.Picture;
             if (lc.Effect == EffectType.Picture) _pictureCombo.SelectedIndex = Math.Max(0, Array.FindIndex(PixelArt.All, a => a.Id == ep.Picture));
         }

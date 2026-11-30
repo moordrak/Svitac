@@ -65,6 +65,8 @@ public sealed class EffectParams
     public bool Rainbow = true;     // kod efekata s dugom: duga ili vlastite boje (Boja 1 ↔ Boja 2)
     public string Text;             // efekt "Tekst koji prolazi"
     public string Picture;          // efekt "Slika": Id slike iz PixelArt.All
+    public string Font;             // "Tekst koji prolazi": Id fonta iz PixelFont.Fonts (null = visoki tanki)
+    public int LetterSpacing = 1;   // "Tekst koji prolazi": prazni stupci između slova (0..6)
 
     /// <summary>Zamjenske boje kad dodatna boja još nije postavljena (Boja 3 … Boja 8).</summary>
     public static readonly string[] ExtraDefaults = { "#FFD000", "#00FF88", "#FF2A6D", "#7A2BFF", "#FFFFFF", "#00C8FF" };

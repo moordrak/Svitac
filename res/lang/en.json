@@ -897,5 +897,11 @@
   "Mačka": "Cat",
   "Podmorje": "Under the sea",
   "Raketa": "Rocket",
-  "Duga nad oblacima": "Rainbow over the clouds"
+  "Duga nad oblacima": "Rainbow over the clouds",
+  "Font:": "Font:",
+  "Razmak između slova: {0}": "Letter spacing: {0}",
+  "Visoki tanki (3×6)": "Tall thin (3×6)",
+  "Klasični (3×5)": "Classic (3×5)",
+  "Široki tanki (4×6)": "Wide thin (4×6)",
+  "Podebljani (4×6)": "Bold (4×6)"
 }
