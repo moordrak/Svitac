@@ -85,6 +85,12 @@ public sealed class AppController : IDisposable
         Rgb.Load(Settings.RgbDevices, Settings.RgbBrands);
         Rgb.Changed += () => _ui.Post(_ => OnRgbChanged(), null);
         Ha.Configure(Settings.HaUrl, HomeAssistantManager.UnprotectToken(Settings.HaToken));
+        ApplyHaExitSettings();
+        if (Settings.HaEnabled) Ha.LoadSnapshots(Settings.HaSnapshots);
+        // početna stanja lampi spremaju se odmah, da ih ne izgubi rušenje ili gašenje računala
+        Ha.SnapshotsChanged += () => _ui.Post(_ => { if (!_disposed) { Settings.HaSnapshots = Ha.SnapshotsCopy(); SaveSoon(); } }, null);
+        // gašenje ili odjava iz Windowsa: uredan izlaz (lampe, tipkovnica…) prije nego Windows ugasi program
+        Microsoft.Win32.SystemEvents.SessionEnding += OnSessionEnding;
         // nakon učitavanja popisa zna se koje lampe nemaju boju, pa se ciljevi ponovno izračunaju
         Ha.Changed += () => _ui.Post(_ => { if (!_disposed) { UpdateHa(); HaChanged?.Invoke(); StateChanged?.Invoke(); } }, null);
         Ram.Changed += () => _ui.Post(_ => OnRamChanged(), null);
@@ -850,11 +856,26 @@ public sealed class AppController : IDisposable
         if (Settings.HaEnabled) Task.Run(Ha.LoadAsync);
     }
 
+    /// <summary>Pozvati nakon promjene načina izlaza ili tople bijele.</summary>
+    public void ApplyHaExitSettings()
+    {
+        Ha.ExitMode = Settings.HaEnabled ? Settings.HaExit : "keep";
+        Ha.WarmKelvin = Settings.HaExitKelvin;
+        Ha.WarmBrightness = Settings.HaExitBrightness;
+    }
+
+    private void OnSessionEnding(object sender, Microsoft.Win32.SessionEndingEventArgs e)
+    {
+        Log.Write("Windows se gasi ili odjavljuje (" + e.Reason + "): vraćam uređaje i lampe.");
+        Dispose();
+    }
+
     public string HaPlainToken => HomeAssistantManager.UnprotectToken(Settings.HaToken);
 
     /// <summary>Pozvati nakon promjene postavki Home Assistanta (uključeno, lampe, boje, izlaz).</summary>
     public void HaSettingsChanged()
     {
+        ApplyHaExitSettings();
         UpdateHa();
         SaveSoon();
         HaChanged?.Invoke();
@@ -1184,8 +1205,9 @@ public sealed class AppController : IDisposable
         Hook.Dispose();
         Engine.Dispose();
         // lampe u Home Assistantu idu preko mreže (oblak ~1 s), pa usporedo s ostalim uređajima
-        string haExit = Settings.HaEnabled ? Settings.HaExit : "keep";
-        var haTask = Task.Run(() => Ha.Release(haExit));
+        Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;
+        ApplyHaExitSettings();
+        var haTask = Task.Run(Ha.Release);
         bool dark = Settings.LightsOffOnExit;
         bool kbHost = ApplyKeyboardExit();
         Keyboard.Release(stayDark: kbHost);
@@ -1196,8 +1218,9 @@ public sealed class AppController : IDisposable
         Wled.Dispose();
         Rgb.Release(dark);
         Settings.RgbDevices = Rgb.SnapshotConfigs();
-        try { haTask.Wait(3500); } catch { }
+        try { haTask.Wait(10000); } catch { }
         Ha.Dispose();
+        if (Settings.HaEnabled) Settings.HaSnapshots = Ha.SnapshotsCopy();   // što nije vraćeno, vraća se pri sljedećem izlazu
         Settings.WledDevices = Wled.SnapshotConfigs();
         Microsoft.Win32.SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         Fans.Stop();

@@ -305,7 +305,11 @@ public sealed class AppSettings
     public string HaToken = "";           // dugotrajni pristupni token, šifriran za korisnika Windowsa ("dpapi:…")
     public bool HaSpread = true;          // svaka lampa druga boja iz efekta (inače sve dobiju Boju 1)
     public bool HaOffWhenDark = true;     // ugasi lampe kad se ugase monitori ili sva rasvjeta, poslije vrati boje
-    public string HaExit = "restore";     // pri izlazu: "restore" (stanje od prije SVITCA), "off" ili "keep"
+    public string HaExit = "restore";     // pri izlazu: "restore" (stanje od prije SVITCA), "off", "keep" ili "warm" (topla bijela)
+    public int HaExitKelvin = 2200;       // "warm": temperatura bijele
+    public int HaExitBrightness = 100;    // "warm": svjetlina u %
+    /// <summary>Stanja lampi od prije SVITCA koja još nisu vraćena (entity_id → JSON iz HA); preživi rušenje i gašenje računala.</summary>
+    public Dictionary<string, string> HaSnapshots = new();
     public List<HaLampConfig> HaLamps = new();
 
     // ventilatori (2.3.1+): profil "bios" ne dira ništa
@@ -522,7 +526,10 @@ public static class SettingsStore
             if (l.Mode is not ("static" or "cycle" or "effect")) l.Mode = "static";
             l.CycleSeconds = Math.Clamp(l.CycleSeconds, 3, 120);
         }
-        if (s.HaExit is not ("restore" or "off" or "keep")) s.HaExit = "restore";
+        if (s.HaExit is not ("restore" or "off" or "keep" or "warm")) s.HaExit = "restore";
+        s.HaExitKelvin = Math.Clamp(s.HaExitKelvin, 2000, 6500);
+        s.HaExitBrightness = Math.Clamp(s.HaExitBrightness, 1, 100);
+        s.HaSnapshots ??= new();
         if (!new[] { "dark", "onboard", "color", "palette", "effect" }.Contains(s.ExitKeyboard))
             s.ExitKeyboard = s.LightsOffOnExit ? "dark" : "onboard";
         if (s.ExitEffect != "breathe") s.ExitEffect = "cycle";

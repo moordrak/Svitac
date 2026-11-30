@@ -21,7 +21,9 @@ internal sealed class HaPage : Panel
     private readonly List<LampRow> _rows = new();
     private bool _demo;
 
-    private static readonly string[] ExitIds = { "restore", "off", "keep" };
+    private static readonly string[] ExitIds = { "restore", "warm", "off", "keep" };
+    private NumericUpDown _warmK, _warmBri;
+    private Label _warmLbl, _warmBriLbl;
 
     public HaPage(AppController c)
     {
@@ -152,14 +154,23 @@ internal sealed class HaPage : Panel
         _exitCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300, Margin = new Padding(3, 6, 3, 10) };
         // HUD padajući izbornik dobije pravu visinu tek kad se nacrta, pa se pločica tada ponovno složi
         _exitCombo.SizeChanged += (_, _) => { r2.PerformLayout(); opts.PerformLayout(); opts.Parent?.PerformLayout(); };
-        _exitCombo.Items.AddRange(new object[] { L.T("vrati lampe kakve su bile prije SVITCA"), L.T("ugasi lampe"), L.T("ostavi zadnje boje") });
+        _exitCombo.Items.AddRange(new object[] { L.T("vrati lampe kakve su bile prije SVITCA"), L.T("topla bijela"), L.T("ugasi lampe"), L.T("ostavi zadnje boje") });
         _exitCombo.SelectedIndexChanged += (_, _) =>
         {
             if (_loading || _exitCombo.SelectedIndex < 0) return;
             _c.Settings.HaExit = ExitIds[_exitCombo.SelectedIndex];
-            _c.SaveSoon();
+            ShowWarm();
+            _c.HaSettingsChanged();
         };
         r2.Controls.Add(_exitCombo);
+        // topla bijela: temperatura i svjetlina (vrijedi i kad lampa prestane pratiti temu)
+        _warmLbl = new Label { AutoSize = true, ForeColor = Theme.TextSoft, Margin = new Padding(12, 10, 4, 3), Text = "K" };
+        _warmK = new NumericUpDown { Minimum = 2000, Maximum = 6500, Increment = 100, Width = 76, Margin = new Padding(3, 7, 3, 3) };
+        _warmK.ValueChanged += (_, _) => { if (!_loading) { _c.Settings.HaExitKelvin = (int)_warmK.Value; _c.HaSettingsChanged(); } };
+        _warmBriLbl = new Label { AutoSize = true, ForeColor = Theme.TextSoft, Margin = new Padding(10, 10, 4, 3), Text = L.T("Svjetlina %") };
+        _warmBri = new NumericUpDown { Minimum = 1, Maximum = 100, Width = 62, Margin = new Padding(3, 7, 3, 3) };
+        _warmBri.ValueChanged += (_, _) => { if (!_loading) { _c.Settings.HaExitBrightness = (int)_warmBri.Value; _c.HaSettingsChanged(); } };
+        r2.Controls.AddRange(new Control[] { _warmK, _warmLbl, _warmBriLbl, _warmBri });
         opts.Controls.AddRange(new Control[] { _spreadChk, _darkChk, r2 });
         flow.Controls.Add(Ui.Group(L.T("Boje teme"), opts));
 
@@ -184,6 +195,12 @@ internal sealed class HaPage : Panel
         host.Dock = DockStyle.Fill;
         Controls.Add(host);
         Controls.Add(top);
+    }
+
+    private void ShowWarm()
+    {
+        bool w = _c.Settings.HaExit == "warm";
+        foreach (Control ctl in new Control[] { _warmK, _warmLbl, _warmBriLbl, _warmBri }) ctl.Visible = w;
     }
 
     private void Connect()
@@ -223,6 +240,9 @@ internal sealed class HaPage : Panel
             _spreadChk.Checked = s.HaSpread;
             _darkChk.Checked = s.HaOffWhenDark;
             _exitCombo.SelectedIndex = Math.Max(0, Array.IndexOf(ExitIds, s.HaExit));
+            _warmK.Value = Math.Clamp(s.HaExitKelvin, 2000, 6500);
+            _warmBri.Value = Math.Clamp(s.HaExitBrightness, 1, 100);
+            ShowWarm();
             if (!_urlBox.Focused && _urlBox.Text.Length == 0) _urlBox.Text = s.HaUrl;
             if (!_tokenBox.Focused && _tokenBox.Text.Length == 0) _tokenBox.Text = _c.HaPlainToken;
         }

@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.11.3
+- **Lampe iz Home Assistanta pouzdano se vraćaju u početno stanje:**
+  - Stanje lampe od prije SVITCA sprema se u postavke čim se zapamti, i ostaje spremljeno dok ga SVITAC stvarno ne vrati. Nakon rušenja ili gašenja računala SVITAC ga više ne zamijeni bojama teme od prošlog puta, nego pri sljedećem izlazu vraća pravo početno stanje.
+  - Pri izlazu SVITAC najprije prestane slati boje i pričeka pozive koji su već krenuli (da ne stignu u HA poslije vraćanja), a onda na vraćanje čeka do 6 s po lampi (prije ~3 s). Lampa se pamti za vraćanje i kad poziv istekne.
+  - Pri gašenju ili odjavi iz Windowsa SVITAC uredno izlazi i vraća lampe (i ostale uređaje).
+- **Novi izbor pri izlazu: *topla bijela*.** Lampe se postave na zadanu temperaturu bijele (zadano 2200 K) i svjetlinu (zadano 100 %), bez obzira na zapamćeno stanje. Isto se dogodi i kad lampu odznačiš. Lampe bez temperature bijele samo se upale.
+- U `log.txt` izlaz piše koliko je lampi za vraćanje i što je svaka dobila (`HA: izlaz …`).
+
 ## v2.11.2
 - **Lampice M1–M3 mogu se ugasiti:** nova kvačica u Postavkama *Ugasi lampice M1–M3 na tipkovnici*. Banka i dalje radi normalno (vidi se u statusnoj traci i na kartici Makroi), samo lampice ne svijetle. MR svijetli samo dok se snima makro s tipkovnice. Te lampice nisu RGB, pa im se boja ne može mijenjati.
 

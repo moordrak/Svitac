@@ -28,6 +28,7 @@ public sealed class HaLight
     public string State = "";       // "on", "off", "unavailable"
     public bool SupportsColor;      // podržava boju (hs, rgb, xy…)
     public bool Dimmable;
+    public bool SupportsTemp;       // podržava temperaturu bijele (color_temp)
     public Color? Rgb;
     public int Bri = -1;            // 0..255, -1 = nepoznato
     public string Area = "";
@@ -84,6 +85,50 @@ public sealed class HomeAssistantManager : IDisposable
     private string _url = "", _token = "";
     private List<HaLight> _lights = new();
     private volatile bool _loading;
+    private bool _released;
+
+    /// <summary>Što se radi pri izlazu i kad lampa prestane pratiti temu: "restore", "off", "keep" ili "warm".</summary>
+    public volatile string ExitMode = "restore";
+    /// <summary>Za "warm": topla bijela (K) i svjetlina (%).</summary>
+    public volatile int WarmKelvin = 2200, WarmBrightness = 100;
+
+    /// <summary>Zapamćena početna stanja su se promijenila (treba ih spremiti u postavke). Poziva se s pozadinske niti.</summary>
+    public event Action SnapshotsChanged;
+
+    /// <summary>
+    /// Početna stanja iz prošlog pokretanja (settings.json). Lampa koja ih ima još nije vraćena (npr. nakon rušenja ili
+    /// gašenja računala), pa se njeno stanje ne pamti ponovno: inače bi „početno“ bile boje teme od prošlog puta.
+    /// </summary>
+    public void LoadSnapshots(IDictionary<string, string> saved)
+    {
+        if (saved == null) return;
+        lock (_lock)
+        {
+            foreach (var (id, json) in saved)
+            {
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(json)) continue;
+                try
+                {
+                    if (JsonNode.Parse(json) is not JsonObject snap) continue;
+                    if (!_lamps.TryGetValue(id, out var l)) _lamps[id] = l = new Lamp { Id = id };
+                    l.Snapshot = snap;
+                    l.Touched = true;
+                    Log.Write($"HA: {id} ima početno stanje iz prošlog pokretanja (zadnji izlaz ga nije vratio): {snap["state"]}");
+                }
+                catch { }
+            }
+        }
+    }
+
+    /// <summary>Početna stanja koja još treba vratiti (entity_id → JSON stanja iz HA).</summary>
+    public Dictionary<string, string> SnapshotsCopy()
+    {
+        lock (_lock)
+            return _lamps.Values.Where(l => l.Touched && l.Snapshot is { Count: > 0 })
+                .ToDictionary(l => l.Id, l => l.Snapshot.ToJsonString());
+    }
+
+    private void RaiseSnapshots() { try { SnapshotsChanged?.Invoke(); } catch { } }
 
     /// <summary>Popis lampi ili stanje veze se promijenilo. Poziva se s pozadinske niti.</summary>
     public event Action Changed;
@@ -217,6 +262,7 @@ public sealed class HomeAssistantManager : IDisposable
             State = n["state"]?.GetValue<string>() ?? "",
             SupportsColor = modes.Any(m => m is "hs" or "rgb" or "rgbw" or "rgbww" or "xy"),
             Dimmable = modes.Any(m => m != "onoff"),
+            SupportsTemp = modes.Contains("color_temp"),
         };
         l.Name = a?["friendly_name"]?.GetValue<string>() ?? l.EntityId;
         try { l.Effects = (a?["effect_list"] as JsonArray)?.Select(e => e?.ToString() ?? "").Where(e => e.Length > 0).ToArray() ?? Array.Empty<string>(); } catch { }
@@ -295,14 +341,19 @@ public sealed class HomeAssistantManager : IDisposable
         {
             if (want == null)
             {
-                await RestoreAsync(l).ConfigureAwait(false);
+                await RestoreAsync(l, false).ConfigureAwait(false);
                 lock (_lock) { l.Touched = false; l.Sent = null; l.Snapshot = null; }
+                RaiseSnapshots();
             }
             else
             {
-                if (l.Snapshot == null) await SnapshotAsync(l).ConfigureAwait(false);
+                bool first = false;
+                if (l.Snapshot == null) { await SnapshotAsync(l).ConfigureAwait(false); first = true; }
+                // označi prije poziva: i poziv koji istekne možda je promijenio lampu, pa je pri izlazu treba vratiti
+                lock (_lock) l.Touched = true;
+                if (first) RaiseSnapshots();
                 await ApplyAsync(l.Id, want.Value).ConfigureAwait(false);
-                lock (_lock) { l.Sent = want; l.Touched = true; }
+                lock (_lock) l.Sent = want;
             }
             if (l.Failures > 0) Log.Write($"HA: {l.Id} ponovno odgovara.");
             l.Failures = 0;
@@ -374,45 +425,70 @@ public sealed class HomeAssistantManager : IDisposable
         return ("turn_on", body.ToJsonString());
     }
 
-    private async Task RestoreAsync(Lamp l)
+    /// <summary>Topla bijela za "warm": temperatura i svjetlina, ili samo svjetlina / paljenje ako lampa to ne podržava.</summary>
+    private (string Service, string Json) WarmCall(string id)
     {
-        JsonObject snap;
-        lock (_lock) snap = l.Snapshot;
-        var (service, json) = RestoreCall(l.Id, snap);
-        if (service == null) return;
-        await SendAsync(HttpMethod.Post, "/api/services/light/" + service, json, 8000).ConfigureAwait(false);
-        Log.Write($"HA: {l.Id} vraćeno stanje ({service})");
+        HaLight hl;
+        lock (_lock) hl = _lights.FirstOrDefault(x => x.EntityId == id);
+        var body = new JsonObject { ["entity_id"] = id };
+        if (hl == null || hl.Dimmable) body["brightness_pct"] = Math.Clamp(WarmBrightness, 1, 100);
+        if (hl == null || hl.SupportsTemp) body["color_temp_kelvin"] = Math.Clamp(WarmKelvin, 1500, 9000);
+        return ("turn_on", body.ToJsonString());
+    }
+
+    /// <summary>Vrati lampu: pri izlazu prema ExitMode, a kad lampa prestane pratiti temu toplom bijelom ili zapamćenim stanjem.</summary>
+    private async Task RestoreAsync(Lamp l, bool exit, int timeoutMs = 8000)
+    {
+        string mode = ExitMode;
+        (string Service, string Json) call;
+        string what;
+        if (exit && mode == "off") { call = ("turn_off", $"{{\"entity_id\":\"{l.Id}\"}}"); what = "ugašena"; }
+        else if (mode == "warm") { call = WarmCall(l.Id); what = $"topla bijela {WarmKelvin} K, {WarmBrightness} %"; }
+        else
+        {
+            JsonObject snap;
+            lock (_lock) snap = l.Snapshot;
+            call = RestoreCall(l.Id, snap);
+            what = "stanje od prije SVITCA";
+        }
+        if (call.Service == null) { Log.Write($"HA: {l.Id} nema zapamćenog stanja, ništa se ne vraća."); return; }
+        await SendAsync(HttpMethod.Post, "/api/services/light/" + call.Service, call.Json, timeoutMs).ConfigureAwait(false);
+        Log.Write($"HA: {(exit ? "izlaz, " : "")}{l.Id} vraćeno: {what} ({call.Service} {call.Json})");
     }
 
     // ================================================================= izlaz
 
-    /// <summary>Pri izlazu: "keep" ostavi boje, "off" ugasi lampe, "restore" vrati stanje od prije SVITCA. Čeka najviše ~3 s.</summary>
-    public void Release(string mode)
+    /// <summary>
+    /// Pri izlazu (i gašenju Windowsa): prestani slati, pričekaj pozive koji su već krenuli (da ne stignu u HA poslije
+    /// vraćanja), pa lampe vrati prema ExitMode. Čeka najviše ~9 s.
+    /// </summary>
+    public void Release()
     {
+        lock (_lock) { if (_released) return; _released = true; }
         _stop = true;
         _wake.Set();
         _thread?.Join(500);
-        if (mode == "keep") return;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < 3000)
+        {
+            lock (_lock) if (!_lamps.Values.Any(l => l.Busy)) break;
+            Thread.Sleep(50);
+        }
+        string mode = ExitMode;
         List<Lamp> touched;
         lock (_lock) touched = _lamps.Values.Where(l => l.Touched).ToList();
-        if (touched.Count == 0) return;
+        Log.Write($"HA: izlaz ({mode}), lampi za vraćanje: {touched.Count}" + (touched.Count > 0 ? " – " + string.Join(", ", touched.Select(l => l.Id)) : ""));
+        if (mode == "keep" || touched.Count == 0) return;
         var tasks = touched.Select(l => Task.Run(async () =>
         {
             try
             {
-                if (mode == "off")
-                {
-                    await SendAsync(HttpMethod.Post, "/api/services/light/turn_off", $"{{\"entity_id\":\"{l.Id}\"}}", 2800).ConfigureAwait(false);
-                    Log.Write($"HA: izlaz, {l.Id} ← ugasi");
-                }
-                else
-                {
-                    await RestoreAsync(l).ConfigureAwait(false);
-                }
+                await RestoreAsync(l, true, 6000).ConfigureAwait(false);
+                lock (_lock) { l.Touched = false; l.Snapshot = null; }
             }
-            catch (Exception ex) { Log.Write($"HA: izlaz, {l.Id} nije uspjelo: {ex.Message}"); }
+            catch (Exception ex) { Log.Write($"HA: izlaz, {l.Id} nije uspjelo: {(ex is TaskCanceledException or OperationCanceledException ? "nema odgovora u 6 s" : ex.Message)}"); }
         })).ToArray();
-        try { Task.WaitAll(tasks, 3200); } catch { }
+        try { Task.WaitAll(tasks, 6500); } catch { }
     }
 
     public void Dispose()
