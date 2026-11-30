@@ -723,7 +723,7 @@ public sealed partial class MainForm : Form
         }
         fx.Controls.Add(_fxChips);
         // mreža je visoka dva reda (najveća kategorija ima osam efekata); „Sve“ se pomiče kotačićem
-        var tileGrid = _fxGrid = new FlowLayoutPanel { AutoScroll = true, WrapContents = true, Size = new Size(540, 128), Margin = new Padding(0, 4, 0, 4), BackColor = Theme.Surface };
+        var tileGrid = _fxGrid = new FlowLayoutPanel { AutoScroll = true, WrapContents = true, Size = new Size(540, 124), Margin = new Padding(0, 4, 0, 4), BackColor = Theme.Surface };
         Color H(string h) => ColorTranslator.FromHtml(h);
         var previews = new[]
         {
