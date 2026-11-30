@@ -457,7 +457,8 @@ public sealed partial class EffectRenderer
         foreach (var k in keys) frame[k.Zone] = bg;
         if (_gRows == 0) return;
         string text = string.IsNullOrWhiteSpace(ep.Text) ? "SVITAC" : ep.Text;
-        if (text != _tickerText) { _tickerText = text; _tickerCols = PixelFont.Columns(text + "  "); }
+        string key = text + "\u0001" + (ep.Font ?? "tall") + "\u0001" + ep.LetterSpacing;
+        if (key != _tickerText) { _tickerText = key; _tickerCols = PixelFont.Columns(text + "  ", ep.Font ?? "tall", ep.LetterSpacing); }
         if (_tickerCols.Length == 0) return;
         // slova su visoka 6 piksela i idu preko svih redova tipkovnice (ako ih je više od 6, preko donjih 6)
         int first = Math.Max(0, _gRows - PixelFont.Height);
@@ -586,23 +587,46 @@ public static class PixelFont
 
     public const int Height = 6;
 
-    /// <summary>Stupci teksta (svaki stupac = 6 piksela odozgo prema dolje). Slova su podebljana
-    /// (svaki potez širi za jedan piksel udesno), visoka 6 piksela, s dva prazna stupca između slova.</summary>
-    public static bool[][] Columns(string text)
+    /// <summary>Fontovi za "Tekst koji prolazi": Id i hrvatski naziv (prevodi se s L.T).</summary>
+    public static readonly (string Id, string Name)[] Fonts =
     {
+        ("tall", "Visoki tanki (3×6)"),
+        ("classic", "Klasični (3×5)"),
+        ("wide", "Široki tanki (4×6)"),
+        ("bold", "Podebljani (4×6)"),
+    };
+
+    public const int DefaultSpacing = 1;
+
+    /// <summary>Stupci teksta (svaki stupac = 6 piksela odozgo prema dolje) u odabranom fontu,
+    /// sa zadanim brojem praznih stupaca između slova.</summary>
+    public static bool[][] Columns(string text, string font = "tall", int spacing = DefaultSpacing)
+    {
+        spacing = Math.Clamp(spacing, 0, 6);
         var cols = new List<bool[]>();
         foreach (char ch0 in text.ToUpperInvariant())
         {
             if (!G.TryGetValue(ch0, out var g)) g = G['?'];
-            // 5 → 6 redova: srednji red se ponovi
-            var rows = new[] { g[0], g[1], g[2], g[2], g[3], g[4] };
-            int w = g[0].Length;
-            bool bold = ch0 != ' ';
+            // 6 redova: klasični ostavlja gornji red prazan, ostali ponove srednji red
+            string blank = new string('0', g[0].Length);
+            var rows = font == "classic" ? new[] { blank, g[0], g[1], g[2], g[3], g[4] }
+                                         : new[] { g[0], g[1], g[2], g[2], g[3], g[4] };
+            // široki: uska (3 px) slova dobiju još jedan stupac. Ponovi se srednji stupac, osim kad je
+            // on okomita crta (T, I, Y…): tada lijevi, da potezi ostanu tanki.
+            if (font == "wide" && rows[0].Length == 3)
+            {
+                int run = 0, best = 0;
+                foreach (var r in rows) { run = r[1] == '1' ? run + 1 : 0; best = Math.Max(best, run); }
+                int dup = best >= 3 ? 0 : 1;
+                rows = rows.Select(r => r.Substring(0, dup + 1) + r.Substring(dup)).ToArray();
+            }
+            int w = rows[0].Length;
+            bool bold = font == "bold" && ch0 != ' ';
             int bw = bold ? w + 1 : w;
             for (int x = 0; x < bw; x++)
                 cols.Add(rows.Select(row => (x < w && row[x] == '1') || (bold && x > 0 && row[x - 1] == '1')).ToArray());
-            cols.Add(new bool[Height]);
-            if (ch0 != ' ') cols.Add(new bool[Height]);
+            if (ch0 != ' ')
+                for (int i = 0; i < spacing; i++) cols.Add(new bool[Height]);
         }
         return cols.ToArray();
     }

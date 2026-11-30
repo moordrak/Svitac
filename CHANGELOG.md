@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.11.1
+- **Tekst koji prolazi:** slova su ponovno tanka. U Bojama efekta dodan je izbor fonta (*Visoki tanki 3×6* je zadani, *Klasični 3×5*, *Široki tanki 4×6* i *Podebljani 4×6*) i klizač *Razmak između slova* (0–6 praznih stupaca, zadano 1).
+
 ## v2.11.0
 - **Novi efekt Slika (pixel art):** svaka tipka je jedan piksel slike od 23 × 6 piksela. Slika se bira u Bojama efekta: *Svitac* (krijesnica nad livadom), *Zalazak na moru*, *Šahovnica*, *Planine pod mjesecom*, *Mačka*, *Podmorje*, *Raketa* i *Duga nad oblacima*. Neke slike imaju mali pokret (zvijezde trepere, zadak svitca diše, plamen rakete treperi, mačka trepne); Brzina mijenja koliko brzo. Miš, trake i memorija uzimaju piksel s istog mjesta na slici.
 - **Tekst koji prolazi** sada ide preko svih 6 redova tipkovnice (od F tipki do razmaknice). Slova su visoka 6 piksela, podebljana i s većim razmakom.
