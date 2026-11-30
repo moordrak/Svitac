@@ -14,6 +14,7 @@ public sealed class HidDeviceInfo
     public ushort Usage { get; init; }
     public int InputReportLength { get; init; }
     public int OutputReportLength { get; init; }
+    public int FeatureReportLength { get; init; }
 
     public override string ToString() =>
         $"{VendorId:X4}:{ProductId:X4} page=0x{UsagePage:X4} usage=0x{Usage:X4} in={InputReportLength} out={OutputReportLength}";
@@ -85,6 +86,12 @@ internal static class HidNative
 
     [DllImport("hid.dll")]
     public static extern int HidP_GetCaps(IntPtr preparsedData, out HIDP_CAPS caps);
+
+    [DllImport("hid.dll", SetLastError = true)]
+    public static extern bool HidD_SetFeature(SafeFileHandle device, byte[] buffer, int length);
+
+    [DllImport("hid.dll", SetLastError = true)]
+    public static extern bool HidD_GetFeature(SafeFileHandle device, byte[] buffer, int length);
 
     [DllImport("setupapi.dll", SetLastError = true)]
     public static extern IntPtr SetupDiGetClassDevs(ref Guid classGuid, IntPtr enumerator, IntPtr hwndParent, int flags);
@@ -176,7 +183,8 @@ public static class HidEnumerator
                 UsagePage = caps.UsagePage,
                 Usage = caps.Usage,
                 InputReportLength = caps.InputReportByteLength,
-                OutputReportLength = caps.OutputReportByteLength
+                OutputReportLength = caps.OutputReportByteLength,
+                FeatureReportLength = caps.FeatureReportByteLength
             };
         }
         finally
@@ -239,5 +247,56 @@ public sealed class HidStream : IDisposable
     public void Dispose()
     {
         try { _fs.Dispose(); } catch { /* ignoriraj */ }
+    }
+}
+
+/// <summary>
+/// HID sučelje samo za feature izvještaje (HidD_SetFeature / HidD_GetFeature). Otvara se i bez prava čitanja i pisanja,
+/// jer Windows ne da otvoriti sučelja tipkovnice i miša za čitanje (tako radi i hidapi).
+/// </summary>
+public sealed class HidFeatureDevice : IDisposable
+{
+    private readonly SafeFileHandle _h;
+    private readonly object _lock = new();
+    public int FeatureReportLength { get; }
+
+    private HidFeatureDevice(SafeFileHandle h, int len) { _h = h; FeatureReportLength = len; }
+
+    public static HidFeatureDevice Open(HidDeviceInfo info)
+    {
+        foreach (uint access in new[] { HidNative.GENERIC_READ | HidNative.GENERIC_WRITE, 0u })
+        {
+            var h = HidNative.CreateFile(info.Path, access, HidNative.FILE_SHARE_READ | HidNative.FILE_SHARE_WRITE,
+                IntPtr.Zero, HidNative.OPEN_EXISTING, 0, IntPtr.Zero);
+            if (!h.IsInvalid) return new HidFeatureDevice(h, info.FeatureReportLength);
+            int err = Marshal.GetLastWin32Error();
+            h.Dispose();
+            if (access == 0) throw new Win32Exception(err);
+        }
+        throw new IOException("HID");
+    }
+
+    /// <summary>Pošalje feature izvještaj; prvi bajt je report ID. Kraći izvještaj nadopuni se nulama.</summary>
+    public void SetFeature(byte[] report)
+    {
+        var buf = new byte[FeatureReportLength];
+        Array.Copy(report, buf, Math.Min(report.Length, buf.Length));
+        lock (_lock)
+            if (!HidNative.HidD_SetFeature(_h, buf, buf.Length)) throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    /// <summary>Pročita feature izvještaj s danim report ID-om (cijeli izvještaj, s ID-om na početku).</summary>
+    public byte[] GetFeature(byte reportId)
+    {
+        var buf = new byte[FeatureReportLength];
+        buf[0] = reportId;
+        lock (_lock)
+            if (!HidNative.HidD_GetFeature(_h, buf, buf.Length)) throw new Win32Exception(Marshal.GetLastWin32Error());
+        return buf;
+    }
+
+    public void Dispose()
+    {
+        try { _h.Dispose(); } catch { }
     }
 }

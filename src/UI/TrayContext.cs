@@ -158,6 +158,9 @@ internal sealed class TrayContext : ApplicationContext
             ("wled", "WLED", s.WledEnabled && _c.Wled.Devices.Count > 0, _c.Wled.Devices.Any(d => d.Online),
                 !s.WledEnabled ? L.T("isključeno") : _c.Wled.Devices.Count == 0 ? L.T("nema uređaja")
                     : L.F("{0} / {1} na mreži", _c.Wled.Devices.Count(d => d.Online), _c.Wled.Devices.Count)),
+            ("rgb", L.T("Ostali RGB"), s.RgbBrands.Count > 0 && _c.Rgb.Devices.Count > 0, _c.Rgb.Devices.Any(d => d.Connected),
+                s.RgbBrands.Count == 0 ? L.T("isključeno") : _c.Rgb.Devices.Count == 0 ? L.T("nema uređaja")
+                    : L.F("{0} / {1} spojeno", _c.Rgb.Devices.Count(d => d.Connected), _c.Rgb.Devices.Count)),
             ("ha", "Home Assistant", s.HaEnabled && s.HaLamps.Any(l => l.Follow), _c.Ha.Connected,
                 !s.HaEnabled ? L.T("isključeno") : !_c.Ha.Connected ? L.T("nije spojen") : L.F("{0} lampi", s.HaLamps.Count(l => l.Follow)))
         };

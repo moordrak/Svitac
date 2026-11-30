@@ -1,5 +1,17 @@
 # Popis promjena
 
+## v2.9.0
+- **Podrška za ASUS, MSI, Corsair i Razer** (nova pločica *Postavke → Ostali RGB uređaji*). Svaka marka je po zadanom isključena. Uređaji se na kartici Osvjetljenje crtaju kao trake, prate efekte i premještaju se u *Rasporedu uređaja*:
+  - **ASUS Aura (USB):** LED-ice ploče i ARGB headeri, izravni način; broj LED-ica na ARGB headeru namješta se u Postavkama.
+  - **ASUS Aura (SMBus):** ENE čipovi na ploči (0x40, 0x4E, 0x4F) i memoriji (0x70–0x77). Čip se prepoznaje samo čitanjem, a tek onda mu se pišu RGB registri. Adrese Kingston Fury memorije (0x58–0x67) i SPD (0x50–0x57) se ne diraju; upis u SPD je zabranjen i u samom SMBus sloju.
+  - **MSI Mystic Light (USB):** cijela ploča dobiva jednu boju iz efekta; pri izlazu se vraća stanje od prije programa. Ništa se ne sprema u trajnu memoriju ploče.
+  - **Corsair Lighting Node Pro / Core i Commander Pro:** ARGB kanali u softverskom načinu, broj LED-ica po kanalu namješta se u Postavkama.
+  - **Razer Chroma:** boje redak po redak (prilagođeni okvir) za poznate tipkovnice, miševe, podloge i ARGB kontroler; transakcijski ID otkriva se sam.
+- **Zaštita pri pokretanju:** ako su uređaji već od prije konfigurirani, pri pokretanju se ništa ne skenira, nego se spajaju samo spremljeni uređaji (SMBus uređaj samo na svojoj spremljenoj adresi). Skenira se jedino uključena marka bez ijednog spremljenog uređaja, i to samo USB (može se isključiti).
+- **Modul *Skeniranje novih uređaja*** u Postavkama: biraš što se skenira (ASRock, Kingston Fury, WLED, ASUS USB, ASUS SMBus, MSI, Corsair, Razer), a rezultat se piše ispod i u log. Pronađeni uređaji se spremaju; svaki se može isključiti ili *Zaboraviti*.
+- Novi uređaji imaju i stavku *Ostali RGB* u izborniku ikone u traci (isključivanje iz efekata) i gumb u brzom odabiru.
+- Ove podrške su napravljene prema javnom radu projekata OpenRGB i OpenRazer i **nisu isprobane na stvarnim uređajima**. Log retci počinju s „ASUS:“, „MSI:“, „Corsair:“, „Razer:“ i „RGB:“.
+
 ## v2.8.2
 - **Modul s oštećenim potpisom:** ako RGB čipu memorije nedostaje dio potpisa „FURY“ (npr. čita se „·U·Y“), a svi ostali tvornički registri (0x05–0x06 i 0x10–0x1F) jednaki su kao kod potvrđenog modula u istom kompletu, SVITAC ga sada prihvaća i upravlja njime kao i ostalima. Dosad je takav modul ostajao taman, iako ga Kingston FURY CTRL pali. Potpis se ne popravlja i u SPD se ništa ne upisuje. U logu piše „prihvaćen unatoč oštećenom potpisu“.
 

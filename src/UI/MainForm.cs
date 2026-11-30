@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Svitac;
 
-public sealed class MainForm : Form
+public sealed partial class MainForm : Form
 {
     private readonly AppController _c;
     private bool _loading;
@@ -190,6 +190,7 @@ public sealed class MainForm : Form
         FitHeader();
 
         _c.StateChanged += OnStateChanged;
+        _c.RgbChanged += OnRgbChanged;
         _c.EffectChangedExternally += OnEffectChangedExternally;
         _c.MacrosChanged += OnMacrosChanged;
         _c.Recorder.StepsChanged += OnRecorderSteps;
@@ -317,6 +318,7 @@ public sealed class MainForm : Form
         _zoneTimer.Stop();
         _zoneTimer.Dispose();
         _c.StateChanged -= OnStateChanged;
+        _c.RgbChanged -= OnRgbChanged;
         _c.EffectChangedExternally -= OnEffectChangedExternally;
         _c.MacrosChanged -= OnMacrosChanged;
         _c.Recorder.StepsChanged -= OnRecorderSteps;
@@ -823,6 +825,7 @@ public sealed class MainForm : Form
         Q("Računalo", k => k.Group == "pc");
         Q("Memorija", k => k.Group == "ram");
         Q("WLED", k => k.Group == "wled");
+        Q(L.T("Ostali RGB"), k => k.Group == "rgb");
         quick.Controls.Add(Ui.Btn(L.T("Poništi odabir"), (_, _) => _kbView.ClearSelection(), 200));
         controls.Controls.Add(Ui.Group(L.T("Brzi odabir (Ctrl = dodaj)"), quick));
 
@@ -1653,6 +1656,7 @@ public sealed class MainForm : Form
         });
         flow.Controls.Add(Ui.Group(L.T("Računalo (ASRock RGB)"), pc));
         flow.Controls.Add(Ui.Group(L.T("Memorija (Kingston Fury)"), ram));
+        BuildRgbCards(flow);
 
         // sve pločice iste širine (najšira određuje širinu ostalih)
         CardLayout.Attach(flow);
@@ -1755,7 +1759,7 @@ public sealed class MainForm : Form
     private void LoadDevicePlacement()
     {
         var item = _devCombo.SelectedItem as DeviceItem;
-        bool pc = item != null && item.Id.StartsWith("pc:", StringComparison.Ordinal);
+        bool pc = item != null && (item.Id.StartsWith("pc:", StringComparison.Ordinal) || item.Id.StartsWith("rgb:", StringComparison.Ordinal));
         bool was = _loading;
         _loading = true;
         try
@@ -1780,7 +1784,7 @@ public sealed class MainForm : Form
     {
         if (_loading || _devCombo.SelectedItem is not DeviceItem item) return;
         var p = _c.GetPlacement(item.Id);
-        if (!item.Id.StartsWith("pc:", StringComparison.Ordinal))
+        if (!item.Id.StartsWith("pc:", StringComparison.Ordinal) && !item.Id.StartsWith("rgb:", StringComparison.Ordinal))
         {
             p.Reverse = _devReverse.Checked;    // miš i memorija: smjer, zrcalo (i položaj povlačenjem)
             p.Mirror = _devMirror.Checked;
@@ -1938,6 +1942,7 @@ public sealed class MainForm : Form
         _pcStatus.Text = !_c.Settings.PcEnabled ? L.T("Isključeno.") : L.T(_c.Pc.Status);
         _ramStatus.Text = L.T(_c.RamStatus);
         RefreshPcChannels();
+        RefreshRgbStatus();
 
         string fg = _c.ForegroundApp ?? "?";
         _effLabel.Text = L.F("Sada aktivan: {0}   (zadnja aplikacija u fokusu: {1})", _c.EffectiveProfile?.Name, fg);

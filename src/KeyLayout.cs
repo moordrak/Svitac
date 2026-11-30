@@ -254,6 +254,7 @@ public static class KeyLayouts
                 if (leds <= 0) continue;
                 var p = Place(ch.Id);
                 bool wled = ch.Id.StartsWith("wled:", StringComparison.Ordinal);   // WLED traka na mreži (ista slika kao izlaz računala)
+                bool other = ch.Id.StartsWith("rgb:", StringComparison.Ordinal);   // ASUS, MSI, Corsair, Razer
                 string shape = p?.Shape == "ring" ? "ring" : "line";
                 bool vertical = shape == "line" && p?.Vertical == true;
                 bool reverse = p?.Reverse == true;
@@ -295,8 +296,8 @@ public static class KeyLayouts
                     keys.Add(new KeyDef
                     {
                         SampleX = sx, SampleY = sy,
-                        Id = wled ? ch.Id + "#" + i : "PC" + zi, Label = leds == 1 ? ch.Name : $"{ch.Name} · {i + 1}", DefaultZone = z, Zone = z,
-                        X = cx - w / 2, Y = cy - h / 2, W = w, H = h, Group = wled ? "wled" : "pc", Shape = "pc",
+                        Id = wled || other ? ch.Id + "#" + i : "PC" + zi, Label = leds == 1 ? ch.Name : $"{ch.Name} · {i + 1}", DefaultZone = z, Zone = z,
+                        X = cx - w / 2, Y = cy - h / 2, W = w, H = h, Group = wled ? "wled" : other ? "rgb" : "pc", Shape = "pc",
                         Device = ch.Id, DeviceName = ch.Name, DevX = dx, DevY = dy, DevW = dw, DevH = dh,
                         DevShape = shape, DevVertical = vertical
                     });
