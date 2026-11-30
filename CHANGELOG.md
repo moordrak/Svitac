@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.11.2
+- **Lampice M1–M3 mogu se ugasiti:** nova kvačica u Postavkama *Ugasi lampice M1–M3 na tipkovnici*. Banka i dalje radi normalno (vidi se u statusnoj traci i na kartici Makroi), samo lampice ne svijetle. MR svijetli samo dok se snima makro s tipkovnice. Te lampice nisu RGB, pa im se boja ne može mijenjati.
+
 ## v2.11.1
 - **Tekst koji prolazi:** slova su ponovno tanka. U Bojama efekta dodan je izbor fonta (*Visoki tanki 3×6* je zadani, *Klasični 3×5*, *Široki tanki 4×6* i *Podebljani 4×6*) i klizač *Razmak između slova* (0–6 praznih stupaca, zadano 1).
 

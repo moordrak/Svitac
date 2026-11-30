@@ -275,6 +275,7 @@
  "Pokreni s Windowsima (u trayu)": "Mit Windows starten (im Infobereich)",
  "Pri izlazu ugasi sve LED-ice (tipkovnica, miš, računalo)": "Beim Beenden alle LEDs ausschalten (Tastatur, Maus, PC)",
  "Ugasi rasvjetu kad se monitori ugase (štednja energije) i upali je kad se upale": "Beleuchtung ausschalten, wenn die Monitore ausgehen (Energiesparen), und wieder einschalten, wenn sie angehen",
+ "Ugasi lampice M1–M3 na tipkovnici (MR svijetli samo dok se snima makro)": "M1–M3-Lämpchen auf der Tastatur ausschalten (MR leuchtet nur während der Makroaufnahme)",
  "Jezik / Language:": "Jezik / Language:",
  "Prema Windowsima": "Wie Windows",
  "Raspored tipkovnice:": "Tastaturlayout:",

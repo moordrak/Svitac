@@ -275,6 +275,7 @@
  "Pokreni s Windowsima (u trayu)": "Start with Windows (in the tray)",
  "Pri izlazu ugasi sve LED-ice (tipkovnica, miš, računalo)": "Turn off all LEDs on exit (keyboard, mouse, PC)",
  "Ugasi rasvjetu kad se monitori ugase (štednja energije) i upali je kad se upale": "Turn the lighting off when the monitors turn off (power saving) and back on when they turn on",
+ "Ugasi lampice M1–M3 na tipkovnici (MR svijetli samo dok se snima makro)": "Turn off the M1–M3 lights on the keyboard (MR lights only while recording a macro)",
  "Jezik / Language:": "Jezik / Language:",
  "Prema Windowsima": "Same as Windows",
  "Raspored tipkovnice:": "Keyboard layout:",

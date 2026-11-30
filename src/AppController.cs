@@ -166,7 +166,7 @@ public sealed class AppController : IDisposable
             LastConnectError = ok ? null : err;
             if (ok)
             {
-                Keyboard.SetMLeds(1 << (Bank - 1));
+                ApplyBankLeds();
                 Engine.ForceResend();
                 NotifyConnected("kb", L.T("Tipkovnica spojena: "), L.T("Tipkovnica"), Keyboard.DeviceName);
             }
@@ -368,9 +368,12 @@ public sealed class AppController : IDisposable
     {
         if (bank < 1 || bank > 3) return;
         Bank = bank;
-        Keyboard.SetMLeds(1 << (bank - 1));
+        ApplyBankLeds();
         StateChanged?.Invoke();
     }
+
+    /// <summary>Lampice M1–M3: svijetli lampica odabrane banke, ili nijedna ako je to uključeno u Postavkama.</summary>
+    public void ApplyBankLeds() => Keyboard.SetMLeds(Settings.BankLedsOff ? 0 : 1 << (Bank - 1));
 
     private void OnGKeyDown(int g)
     {
