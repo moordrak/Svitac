@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.11.5
+- **Lampe iz Home Assistanta koje su bile ugašene sljedeći put se pale u toploj bijeloj:** kad je SVITAC upaljen, ugašenoj lampi HA ne zna boju, a lampa pamti zadnju boju koju je dobila (boju teme). Zato je SVITAC pri izlazu (uz *vrati stanje*) prvo nakratko postavi na toplu bijelu iz postavke *topla bijela* (zadano 2200 K), pa je ugasi. Lampa ostaje ugašena, a kad je sljedeći put upališ prekidačem ili iz aplikacije, svijetli toplom bijelom umjesto bojom teme. Upaljene lampe i dalje dobivaju točno stanje od prije SVITCA.
+
 ## v2.11.4
 - **Vraćanje lampi iz Home Assistanta u stanje od prije SVITCA:** redoslijed je sada uvijek isti:
   1. SVITAC se otvori i pročita stanje svih lampi koje prate temu (upaljena/ugašena, svjetlina, temperatura bijele ili boja).
