@@ -275,6 +275,7 @@
  "Pokreni s Windowsima (u trayu)": "Démarrer avec Windows (dans la zone de notification)",
  "Pri izlazu ugasi sve LED-ice (tipkovnica, miš, računalo)": "Éteindre toutes les LED en quittant (clavier, souris, PC)",
  "Ugasi rasvjetu kad se monitori ugase (štednja energije) i upali je kad se upale": "Éteindre l'éclairage quand les écrans s'éteignent (économie d'énergie) et le rallumer quand ils se rallument",
+ "Ugasi lampice M1–M3 na tipkovnici (MR svijetli samo dok se snima makro)": "Éteindre les voyants M1–M3 du clavier (MR ne s'allume que pendant l'enregistrement d'une macro)",
  "Jezik / Language:": "Jezik / Language :",
  "Prema Windowsima": "Comme Windows",
  "Raspored tipkovnice:": "Disposition du clavier :",

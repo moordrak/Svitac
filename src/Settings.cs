@@ -267,6 +267,7 @@ public sealed class AppSettings
     public string ExitPalette = "aurora";
     public string ExitEffect = "cycle";   // "cycle" (izmjena boja) ili "breathe" (disanje bojom ExitColor)
     public int ExitEffectSeconds = 6;
+    public bool BankLedsOff;              // lampice M1–M3 ne svijetle (MR svijetli samo dok se snima)
     public bool LightsOffWithDisplays = true; // kad se monitori ugase (štednja energije), ugasi svu rasvjetu; kad se upale, vrati je
     public bool PcEnabled = true;
     public bool RamEnabled;               // Kingston Fury memorija (treba PawnIO i administratorska prava)

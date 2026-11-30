@@ -89,7 +89,7 @@ public sealed partial class MainForm : Form
     private Label _effLabel;
 
     // postavke
-    private CheckBox _autostart, _zoneTest, _lightsOffOnExit, _lightsOffWithDisplays;
+    private CheckBox _autostart, _zoneTest, _lightsOffOnExit, _lightsOffWithDisplays, _bankLedsOff;
     private List<KeyDef> _shownKeys;
     private ComboBox _layoutCombo, _zoneKey, _langCombo, _themeCombo;
     private Label _themeHelp;
@@ -1414,6 +1414,15 @@ public sealed partial class MainForm : Form
             _c.DisplaySettingsChanged();
         };
         general.Controls.Add(_lightsOffWithDisplays);
+        _bankLedsOff = new CheckBox { Text = L.T("Ugasi lampice M1–M3 na tipkovnici (MR svijetli samo dok se snima makro)"), AutoSize = true };
+        _bankLedsOff.CheckedChanged += (_, _) =>
+        {
+            if (_loading) return;
+            _c.Settings.BankLedsOff = _bankLedsOff.Checked;
+            _c.ApplyBankLeds();
+            _c.SaveSoon();
+        };
+        general.Controls.Add(_bankLedsOff);
 
         var langRow = Ui.Flow();
         langRow.Margin = new Padding(0, 4, 0, 4);
@@ -1787,6 +1796,7 @@ public sealed partial class MainForm : Form
             _lightsOffOnExit.Checked = _c.Settings.LightsOffOnExit;
             LoadExitKeyboard();
             _lightsOffWithDisplays.Checked = _c.Settings.LightsOffWithDisplays;
+            _bankLedsOff.Checked = _c.Settings.BankLedsOff;
             _mouseEnable.Checked = _c.Settings.MouseEnabled;
             _mouseHost.Checked = _c.Settings.MouseHostMode;
             _mouseFollow.Checked = _c.Settings.MouseFollow;

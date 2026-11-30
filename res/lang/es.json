@@ -275,6 +275,7 @@
  "Pokreni s Windowsima (u trayu)": "Iniciar con Windows (en la bandeja)",
  "Pri izlazu ugasi sve LED-ice (tipkovnica, miš, računalo)": "Apagar todos los LED al salir (teclado, ratón, PC)",
  "Ugasi rasvjetu kad se monitori ugase (štednja energije) i upali je kad se upale": "Apagar la iluminación cuando se apagan los monitores (ahorro de energía) y encenderla cuando se encienden",
+ "Ugasi lampice M1–M3 na tipkovnici (MR svijetli samo dok se snima makro)": "Apagar las luces M1–M3 del teclado (MR solo se enciende mientras se graba una macro)",
  "Jezik / Language:": "Jezik / Language:",
  "Prema Windowsima": "Igual que Windows",
  "Raspored tipkovnice:": "Distribución del teclado:",
