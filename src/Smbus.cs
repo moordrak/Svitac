@@ -111,14 +111,23 @@ public sealed class PawnIoSmbus : IDisposable
         }
     }
 
+    /// <summary>SPD (podaci o memoriji, 0x50–0x57): u te adrese program nikad ništa ne upisuje.</summary>
+    public static bool IsSpd(byte addr) => addr >= 0x50 && addr <= 0x57;
+
     /// <summary>Upis jednog bajta u registar uređaja (SMBus write byte data). Vraća true ako je uređaj potvrdio.</summary>
-    public bool WriteByteData(byte addr, byte reg, byte value)
+    public bool WriteByteData(byte addr, byte reg, byte value) => Write(addr, reg, SizeByteData, value);
+
+    /// <summary>Upis riječi u registar uređaja (SMBus write word data). Vraća true ako je uređaj potvrdio.</summary>
+    public bool WriteWordData(byte addr, byte reg, ushort value) => Write(addr, reg, SizeWordData, value);
+
+    private bool Write(byte addr, byte reg, ulong size, ulong value)
     {
+        if (IsSpd(addr)) throw new InvalidOperationException($"Upis u SPD (0x{addr:X2}) nije dopušten.");
         var input = new ulong[9];
         input[0] = addr;
         input[1] = 0;            // I2C_SMBUS_WRITE
         input[2] = reg;
-        input[3] = SizeByteData;
+        input[3] = size;
         input[4] = value;
         var output = new ulong[5];
         bool locked = false;

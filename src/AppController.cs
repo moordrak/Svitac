@@ -28,6 +28,10 @@ public sealed class AppController : IDisposable
     public KingstonFury Ram { get; } = new();
     public FanMonitor Fans { get; } = new();
     public WledManager Wled { get; } = new();
+    /// <summary>RGB uređaji drugih proizvođača: ASUS Aura, MSI Mystic Light, Corsair, Razer (2.9.0+).</summary>
+    public RgbDeviceManager Rgb { get; } = new();
+    /// <summary>Popis ili stanje RGB uređaja drugih proizvođača se promijenilo.</summary>
+    public event Action RgbChanged;
     /// <summary>WLED uređaji su se promijenili (na UI niti).</summary>
     public event Action WledChanged;
     public HomeAssistantManager Ha { get; } = new();
@@ -72,11 +76,13 @@ public sealed class AppController : IDisposable
     {
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         Settings = SettingsStore.Load();
-        Engine = new LightingEngine(Keyboard) { Fps = Settings.Fps, Mouse = Mouse, Pc = Pc, Ram = Ram, Wled = Wled };
+        Engine = new LightingEngine(Keyboard) { Fps = Settings.Fps, Mouse = Mouse, Pc = Pc, Ram = Ram, Wled = Wled, Rgb = Rgb };
         Wled.Load(Settings.WledDevices);
         Wled.Enabled = Settings.WledEnabled;
         Wled.AutoDiscover = Settings.WledAutoDiscover;
         Wled.Changed += () => _ui.Post(_ => OnWledChanged(), null);
+        Rgb.Load(Settings.RgbDevices, Settings.RgbBrands);
+        Rgb.Changed += () => _ui.Post(_ => OnRgbChanged(), null);
         Ha.Configure(Settings.HaUrl, HomeAssistantManager.UnprotectToken(Settings.HaToken));
         // nakon učitavanja popisa zna se koje lampe nemaju boju, pa se ciljevi ponovno izračunaju
         Ha.Changed += () => _ui.Post(_ => { if (!_disposed) { UpdateHa(); HaChanged?.Invoke(); StateChanged?.Invoke(); } }, null);
@@ -111,7 +117,7 @@ public sealed class AppController : IDisposable
         _display.Changed += _ => UpdateLightsOff();
 
         _connectTimer = new System.Windows.Forms.Timer { Interval = 3000 };
-        _connectTimer.Tick += (_, _) => { TryConnect(); TryConnectMouse(); TryConnectPc(); PollMouseLive(); Wled.Tick(); };
+        _connectTimer.Tick += (_, _) => { TryConnect(); TryConnectMouse(); TryConnectPc(); PollMouseLive(); Wled.Tick(); Rgb.Tick(); };
         _connectTimer.Start();
 
         _watchTimer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -130,6 +136,8 @@ public sealed class AppController : IDisposable
         TryConnectRam();
         StartFans();
         Wled.Start();
+        // zaštita: spremljeni uređaji spajaju se bez skeniranja; skenira se samo marka bez ijednog spremljenog uređaja
+        Rgb.Start(Settings.RgbScanWhenEmpty);
         Ha.Start();
         if (Settings.HaEnabled) Task.Run(Ha.LoadAsync);
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -478,6 +486,7 @@ public sealed class AppController : IDisposable
         Engine.PcExcluded = IsExcluded("pc");
         Engine.RamExcluded = IsExcluded("ram");
         Engine.WledExcluded = IsExcluded("wled");
+        Engine.RgbExcluded = IsExcluded("rgb");
         Engine.ForceResend();
         ApplySolidModes();
     }
@@ -630,6 +639,9 @@ public sealed class AppController : IDisposable
             if (wled.Count == 0 && PreviewWledChannels != null) wled = PreviewWledChannels;
             list.AddRange(wled);
         }
+        // ASUS, MSI, Corsair i Razer idu na kraj, pa zone ASRocka i WLED-a ostaju iste
+        list.AddRange(Rgb.Devices.Where(d => d.Connected && d.TotalSegments > 0)
+            .Select(d => new PcChannelLayout(d.LayoutId, d.DisplayName, d.TotalSegments)));
         return list.Count == 0 ? null : list;
     }
 
@@ -711,6 +723,82 @@ public sealed class AppController : IDisposable
         ApplyPcMode();
         if (Pc.IsConnected) NotifyConnected("pc", L.T("Računalo spojeno: "), L.T("Računalo"), Pc.Name);
         StateChanged?.Invoke();
+    }
+
+    // ------------------------------------------------------------ ASUS, MSI, Corsair, Razer
+
+    private string _rgbKey = "";
+
+    private void OnRgbChanged()
+    {
+        if (_disposed) return;
+        if (PcLayoutKey(PcChannelsForLayout()) != _pcLayoutKey) RebuildKeys();
+        string key = string.Join("|", Rgb.Devices.Select(d => $"{d.Config.Id},{d.Config.Enabled},{d.Config.LedsPerChannel},{d.Connected}"));
+        if (key != _rgbKey)
+        {
+            _rgbKey = key;
+            Settings.RgbDevices = Rgb.SnapshotConfigs();
+            SaveSoon();
+        }
+        RgbChanged?.Invoke();
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>Pozvati nakon uključivanja ili isključivanja podrške za neku marku.</summary>
+    public void RgbSettingsChanged()
+    {
+        Rgb.SetBrands(Settings.RgbBrands);
+        Rgb.Tick();
+        SaveSoon();
+        StateChanged?.Invoke();
+    }
+
+    /// <summary>Izvori u modulu „Skeniranje novih uređaja“: postojeći uređaji programa i nove marke.</summary>
+    public static readonly (string Id, string Name)[] BuiltinScanSources =
+    {
+        ("asrock", "ASRock Polychrome (USB)"), ("fury", "Kingston Fury memorija (SMBus)"), ("wled", "WLED trake (mreža)")
+    };
+
+    /// <summary>Modul „Skeniranje novih uređaja“: traži samo odabrane izvore. Vraća opis rezultata.</summary>
+    public async Task<string> ScanNewDevicesAsync(IReadOnlyCollection<string> sources)
+    {
+        Log.Write("Skeniranje: " + string.Join(", ", sources));
+        var parts = new List<string>();
+        if (sources.Contains("asrock"))
+        {
+            if (!Settings.PcEnabled) parts.Add("ASRock: " + L.T("isključeno"));
+            else if (Pc.IsConnected) parts.Add("ASRock: " + L.T("već spojen"));
+            else
+            {
+                bool ok = await Task.Run(() => Pc.TryConnect());
+                parts.Add("ASRock: " + (ok ? L.T("spojen") : L.T("nije pronađen")));
+            }
+        }
+        if (sources.Contains("fury"))
+        {
+            if (!Settings.RamEnabled) parts.Add("Kingston Fury: " + L.T("isključeno"));
+            else if (Ram.IsConnected) parts.Add("Kingston Fury: " + L.F("{0} modula", Ram.StickCount));
+            else if (!PawnIoHost.IsElevated) parts.Add("Kingston Fury: " + L.T("treba administrator"));
+            else
+            {
+                bool ok = await Task.Run(() => Ram.TryConnect());
+                parts.Add("Kingston Fury: " + (ok ? L.F("{0} modula", Ram.StickCount) : L.T("nije pronađena")));
+                OnRamChanged();
+            }
+        }
+        if (sources.Contains("wled"))
+        {
+            if (!Settings.WledEnabled) parts.Add("WLED: " + L.T("isključeno"));
+            else
+            {
+                int n = await Wled.DiscoverAsync();
+                parts.Add("WLED: " + L.F("pronađeno {0}", n));
+            }
+        }
+        var rgb = sources.Where(s => RgbDeviceManager.Sources.Any(x => x.Id == s)).ToList();
+        if (rgb.Count > 0) parts.Add(await Rgb.ScanAsync(rgb));
+        StateChanged?.Invoke();
+        return parts.Count == 0 ? L.T("Ništa nije odabrano.") : string.Join("  ·  ", parts);
     }
 
     // ------------------------------------------------------------ WLED (LED trake na mreži)
@@ -1102,6 +1190,8 @@ public sealed class AppController : IDisposable
         Ram.Release(dark);
         Wled.Release(dark);
         Wled.Dispose();
+        Rgb.Release(dark);
+        Settings.RgbDevices = Rgb.SnapshotConfigs();
         try { haTask.Wait(3500); } catch { }
         Ha.Dispose();
         Settings.WledDevices = Wled.SnapshotConfigs();

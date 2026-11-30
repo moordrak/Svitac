@@ -570,17 +570,20 @@ public sealed class LightingEngine : IDisposable
     /// <summary>WLED uređaji na mreži (null = nema). Svaki ima svoje zone iz raspona računala (0x100+).</summary>
     public WledManager Wled { get; set; }
     private (string Device, int[] Zones)[] _wledGroups = Array.Empty<(string, int[])>();
+    /// <summary>RGB uređaji drugih proizvođača (ASUS, MSI, Corsair, Razer); zone iz raspona računala (0x100+).</summary>
+    public RgbDeviceManager Rgb { get; set; }
+    private (string Device, int[] Zones)[] _rgbGroups = Array.Empty<(string, int[])>();
     /// <summary>Zone od ove naviše su virtualne (računalo, miš) i nikad ne idu tipkovnici.</summary>
     public const int FirstVirtualZone = 0xE0;
 
     /// <summary>Uređaji isključeni iz efekata (izbornik ikone u traci): njihove LED-ice ostaju ugašene.</summary>
-    public volatile bool KbExcluded, MouseExcluded, PcExcluded, RamExcluded, WledExcluded;
+    public volatile bool KbExcluded, MouseExcluded, PcExcluded, RamExcluded, WledExcluded, RgbExcluded;
 
     private void ApplyExclusions()
     {
         int[] mz, pz, rz;
-        (string Device, int[] Zones)[] wz;
-        lock (_lock) { mz = _mouseZones; pz = _pcZones; rz = _ramZones; wz = _wledGroups; }
+        (string Device, int[] Zones)[] wz, gz;
+        lock (_lock) { mz = _mouseZones; pz = _pcZones; rz = _ramZones; wz = _wledGroups; gz = _rgbGroups; }
         if (KbExcluded)
             for (int z = 0; z < FirstVirtualZone && z < _frame.Length; z++)
                 if (!_mouseZone[z]) _frame[z] = Color.Black;
@@ -588,13 +591,17 @@ public sealed class LightingEngine : IDisposable
         if (PcExcluded) foreach (int z in pz) _frame[z] = Color.Black;
         if (RamExcluded) foreach (int z in rz) _frame[z] = Color.Black;
         if (WledExcluded) foreach (var g in wz) foreach (int z in g.Zones) _frame[z] = Color.Black;
+        if (RgbExcluded) foreach (var g in gz) foreach (int z in g.Zones) _frame[z] = Color.Black;
     }
 
     public void SetKeys(IEnumerable<KeyDef> defs)
     {
         var mz = defs.Where(k => k.Shape == "mouse").Select(k => (int)k.Zone).ToArray();
         static bool IsWled(KeyDef k) => k.Device != null && k.Device.StartsWith("wled:", StringComparison.Ordinal);
-        var pz = defs.Where(k => k.Shape == "pc" && !IsWled(k)).Select(k => (int)k.Zone).ToArray();
+        static bool IsRgb(KeyDef k) => k.Device != null && k.Device.StartsWith("rgb:", StringComparison.Ordinal);
+        var pz = defs.Where(k => k.Shape == "pc" && !IsWled(k) && !IsRgb(k)).Select(k => (int)k.Zone).ToArray();
+        var gz = defs.Where(k => k.Shape == "pc" && IsRgb(k)).GroupBy(k => k.Device)
+                     .Select(g => (g.Key, g.Select(k => (int)k.Zone).ToArray())).ToArray();
         var wz = defs.Where(k => k.Shape == "pc" && IsWled(k)).GroupBy(k => k.Device)
                      .Select(g => (g.Key, g.Select(k => (int)k.Zone).ToArray())).ToArray();
         var rz = defs.Where(k => k.Shape == "ram").Select(k => (int)k.Zone).ToArray();
@@ -605,7 +612,9 @@ public sealed class LightingEngine : IDisposable
             foreach (int z in pz) _mouseZone[z] = true;
             foreach (int z in rz) _mouseZone[z] = true;
             foreach (var g in wz) foreach (int z in g.Item2) _mouseZone[z] = true;
+            foreach (var g in gz) foreach (int z in g.Item2) _mouseZone[z] = true;
             _wledGroups = wz;
+            _rgbGroups = gz;
             _ramZones = rz;
             _mouseZones = mz;
             _pcZones = pz;
@@ -712,6 +721,7 @@ public sealed class LightingEngine : IDisposable
             PushPc();
             PushRam();
             PushWled();
+            PushRgb();
 
             int fps = Math.Clamp(Fps, 5, 60);
             if (EffectRenderer.IsAudioEffect(cfg.Effect)) fps = Math.Max(fps, 60);
@@ -783,6 +793,20 @@ public sealed class LightingEngine : IDisposable
             var cols = new Color[g.Zones.Length];
             for (int i = 0; i < cols.Length; i++) cols[i] = _frame[g.Zones[i]];
             w.SetFrame(g.Device, cols);
+        }
+    }
+
+    private void PushRgb()
+    {
+        var m = Rgb;
+        if (m == null) return;
+        (string Device, int[] Zones)[] groups;
+        lock (_lock) groups = _rgbGroups;
+        foreach (var g in groups)
+        {
+            var cols = new Color[g.Zones.Length];
+            for (int i = 0; i < cols.Length; i++) cols[i] = _frame[g.Zones[i]];
+            m.SetFrame(g.Device, cols);
         }
     }
 

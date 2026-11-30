@@ -258,13 +258,23 @@ public sealed class AppSettings
     public List<CustomPalette> CustomPalettes = new();
     /// <summary>Napredne postavke miša (DPI, odziv, tipke) – zadnje upisane u ugrađenu memoriju miša.</summary>
     public MouseConfig MouseSetup = new();
-    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram", "wled", "ha".</summary>
+    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram", "wled", "ha", "rgb".</summary>
     public List<string> ExcludedDevices = new();
 
     // WLED uređaji na mreži (2.4.0+)
     public bool WledEnabled = true;
     public bool WledAutoDiscover = true;  // mDNS pri pokretanju i svake minute dok neki uređaj nedostaje
     public List<WledDeviceConfig> WledDevices = new();
+
+    // RGB uređaji drugih proizvođača (2.9.0+): podrške su po zadanom isključene
+    /// <summary>Uključene podrške: "asus", "msi", "corsair", "razer".</summary>
+    public List<string> RgbBrands = new();
+    /// <summary>Spremljeni (konfigurirani) uređaji: pri pokretanju se spajaju samo oni, bez skeniranja.</summary>
+    public List<RgbDeviceConfig> RgbDevices = new();
+    /// <summary>Ako uključena marka nema nijednog spremljenog uređaja, pri pokretanju jednom potraži njene USB uređaje.</summary>
+    public bool RgbScanWhenEmpty = true;
+    /// <summary>Zadnji izbor u modulu „Skeniranje novih uređaja“.</summary>
+    public List<string> ScanSources = new();
 
     // Home Assistant (2.5.0+): lampe preko REST API-ja, statične boje teme
     public bool HaEnabled;
@@ -471,6 +481,10 @@ public static class SettingsStore
         s.MouseSetup ??= new();
         s.ExcludedDevices ??= new();
         s.WledDevices ??= new();
+        s.RgbBrands ??= new();
+        s.RgbDevices ??= new();
+        s.RgbDevices.RemoveAll(d => d == null || string.IsNullOrWhiteSpace(d.Id) || string.IsNullOrWhiteSpace(d.Kind));
+        s.ScanSources ??= new();
         s.WledDevices.RemoveAll(w => w == null || string.IsNullOrWhiteSpace(w.Id));
         s.HaUrl ??= "";
         s.HaToken ??= "";

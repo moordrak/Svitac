@@ -2,7 +2,7 @@
 
 # SVITAC
 
-Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**. Svi uređaji prate iste efekte.
+Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury**, uređajima **ASUS Aura, MSI Mystic Light, Corsair i Razer Chroma** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**. Svi uređaji prate iste efekte.
 
 SVITAC upravlja osvjetljenjem svake tipke, efektima, makroima na G tipkama i profilima. Živi kao mala ikona u trayu, bez servisa u pozadini i bez telemetrije. Nema vanjskih ovisnosti: uređajima upravlja izravno preko USB-a (Logitechov HID++ 2.0 protokol) i SMBus-a, na isti način kao OpenRGB.
 
@@ -63,6 +63,15 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 - Pri izlazu se lampe vraćaju u stanje od prije SVITCA (ili gase), a gase se i kad se ugase monitori.
 
 ![Lampe](docs/screenshots/lampe.png)
+
+### ASUS, MSI, Corsair i Razer (nije isprobano na uređajima)
+- **ASUS Aura:** USB kontroler na ploči (LED-ice ploče i ARGB headeri) i ENE čipovi na SMBus-u (ploča i memorija).
+- **MSI Mystic Light:** cijela ploča dobiva jednu boju iz efekta (USB feature izvještaj, bez trajnog spremanja).
+- **Corsair:** Lighting Node Pro / Core i Commander Pro (ARGB kanali s ventilatorima i trakama).
+- **Razer Chroma:** tipkovnice, miševi, podloge i ARGB kontroler po retcima matrice.
+- Svaka podrška je **po zadanom isključena** (*Postavke → Ostali RGB uređaji*). Nove uređaje traži modul *Postavke → Skeniranje novih uređaja*, gdje biraš što se skenira. **Pri pokretanju se ne skenira ništa ako su uređaji već konfigurirani:** spajaju se samo spremljeni uređaji.
+- SMBus se skenira samo na zahtjev i samo na adresama 0x40, 0x4E, 0x4F i 0x70–0x77. Adrese Kingston Fury memorije (0x58–0x67) i SPD (0x50–0x57) se ne diraju, a u SPD se nikad ništa ne upisuje.
+- Protokoli su napravljeni prema javnom radu projekata OpenRGB i OpenRazer, ali nisu isprobani na stvarnom hardveru.
 
 ### Makroi
 - **G1–G5 u tri banke (M1/M2/M3):** 15 makroa po profilu.
