@@ -1,5 +1,21 @@
 # Popis promjena
 
+## v2.10.0
+- **12 novih efekata** na kartici Osvjetljenje (sada ih je 32):
+  - **Polarna svjetlost:** zavjese svjetlosti polako se valovito miču preko tipkovnice; boje iz palete (do 8).
+  - **Plazma:** mekane mrlje boja stapaju se i razdvajaju kao u lava lampi; duga ili vlastite boje.
+  - **Otkucaj srca:** dvostruki puls kreće iz središta prema rubovima; Brzina 50 = 60 otkucaja u minuti.
+  - **Vatromet:** rakete polijeću odozdo i rasprsnu se u iskre koje padaju i gase se.
+  - **Toplinska karta tipkanja:** tipke koje češće pritišćeš postaju toplije boje i s vremenom se ohlade.
+  - **Tajmer (Pomodoro):** tipkovnica se puni slijeva nadesno kroz zadano vrijeme (Brzina = minute, 25 = 25 min) i na kraju tri puta bljesne.
+  - **Rotirka:** lijeva strana dvaput bljesne Bojom 1, zatim desna dvaput Bojom 2.
+  - **Zmija:** zmija sama puzi po tipkama, lovi jabuku i raste.
+  - **Igra života:** Conwayeva pravila, svaka tipka je jedna stanica.
+  - **Temperatura sustava:** boja prati temperaturu CPU-a (40–90 °C, iz modula Ventilatori), a gornji red pokazuje opterećenje. Ako je modul Ventilatori isključen, boja prati opterećenje CPU-a.
+  - **Tekst koji prolazi:** upisani tekst (polje *Tekst* u Bojama efekta) putuje zdesna nalijevo, slova visoka pet redova tipki. Podržana su slova A–Ž (i Č, Ć, Š, Ž, Đ), brojke i osnovni znakovi.
+  - **Proždirač:** svjetleći stvorić red po red jede točkice na tipkama; četiri velike kugle tipkovnicu bljesnu, a kad pojede sve, točkice ponovno izrastu.
+- Ostali uređaji (miš, trake, memorija) prate nove efekte kao i dosad. Zmija, igra života i tekst crtaju se samo po tipkovnici, a ostali uređaji tada svijetle bojom pozadine.
+
 ## v2.9.1
 - **Postavke se više ne vraćaju same na vrh** dok ih pomičeš (u svim izgledima). Stranica ostaje na mjestu i kad se prozor ponovno aktivira, kad se osvježi stanje uređaja ili kad kontrola s fokusom postane nedostupna. Isto vrijedi za stranice Osvjetljenje, Miš, Lampe i Profili.
 
