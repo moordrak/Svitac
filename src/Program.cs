@@ -5,17 +5,18 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        using var mutex = new Mutex(true, @"Local\SVITAC_SingleInstance", out bool created);
-        using var showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SVITAC_Show");
-        if (!created && args.Any(a => a.Equals("--restart", StringComparison.OrdinalIgnoreCase)))
+        // samo jedan SVITAC: novo pokretanje (prečac, exe, autostart) samo otvori prozor postojećeg
+        using var instance = new SingleInstance();
+        if (!instance.IsFirst && args.Any(a => a.Equals("--restart", StringComparison.OrdinalIgnoreCase)))
         {
             // ponovno pokretanje (npr. kao administrator): pričekaj da se stari primjerak zatvori
-            try { created = mutex.WaitOne(20_000); } catch (AbandonedMutexException) { created = true; }
+            instance.WaitForPrevious(20_000);
         }
-        if (!created)
+        if (!instance.IsFirst)
         {
             // već radi – samo mu javi da otvori prozor
-            showEvent.Set();
+            bool sent = instance.SignalFirst();
+            Log.Write($"Drugo pokretanje SVITCA ({instance.Reason}) – {(sent ? "otvaram prozor postojećeg" : "postojećem se ne može javiti")}, ovo se zatvara.");
             return;
         }
 
@@ -45,12 +46,40 @@ internal static class Program
 
         bool startHidden = args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
         Log.Write("Pokretanje SVITAC " + typeof(Program).Assembly.GetName().Version);
+        LogOtherProcesses();
 
         var ctx = new TrayContext(startHidden);
-        var wait = ThreadPool.RegisterWaitForSingleObject(showEvent, (_, _) => ctx.PostShow(), null, -1, false);
+        var wait = instance.ShowSignal == null ? null
+            : ThreadPool.RegisterWaitForSingleObject(instance.ShowSignal, (_, _) => ctx.PostShow(), null, -1, false);
         Application.Run(ctx);
-        wait.Unregister(null);
-        GC.KeepAlive(mutex);
+        wait?.Unregister(null);
+        Log.Write("Izlaz iz SVITCA – proces se gasi.");
+
+        // ako nešto zapne pri gašenju procesa, ne smije ostati "duh" SVITCA bez ikone u trayu
+        // (uređaji su već vraćeni u _c.Dispose, pa je nakon 10 s sigurno prekinuti proces)
+        new Thread(() =>
+        {
+            Thread.Sleep(10_000);
+            Log.Write("Proces se nije ugasio 10 s nakon izlaza – prekidam ga.");
+            try { System.Diagnostics.Process.GetCurrentProcess().Kill(); } catch { }
+        }) { IsBackground = true, Name = "Izlaz (čuvar)" }.Start();
+        GC.KeepAlive(instance);
+    }
+
+    /// <summary>Za dijagnostiku: zapiše ako uz ovaj prvi primjerak već radi još neki SVITAC proces.</summary>
+    private static void LogOtherProcesses()
+    {
+        try
+        {
+            using var me = System.Diagnostics.Process.GetCurrentProcess();
+            var others = System.Diagnostics.Process.GetProcessesByName(me.ProcessName).Where(p => p.Id != me.Id).ToList();
+            if (others.Count > 0)
+                Log.Write($"Upozorenje: uz ovaj radi još {others.Count} SVITAC proces(a) (PID {string.Join(", ", others.Select(p => p.Id))}).");
+            foreach (var p in others) p.Dispose();
+        }
+        catch
+        {
+        }
     }
 
     private static void ReportError(Exception ex)

@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.12.1
+- **SVITAC se više ne može otvoriti više puta.** Ako već radi, novo pokretanje (prečac, exe, ikona na traci zadataka) ne stvara novi primjerak, nego otvori i dovede naprijed prozor postojećeg, pa se samo zatvori.
+  - Zaštita sada radi i kad jedan primjerak radi kao administrator (npr. nakon ponovnog pokretanja zbog ventilatora), a drugi se pokreće obično. Prije se to dvoje nije moglo dogovoriti.
+  - Prozor postojećeg primjerka sada stvarno dođe u prvi plan, umjesto da samo zatreperi na traci zadataka.
+- **Klik, dvoklik ili više brzih klikova na ikonu u trayu** uvijek otvore samo jedan prozor.
+- Ako se proces nakon *Izlaz* ne ugasi u 10 sekundi, prekine se sam, pa u pozadini ne ostaje „duh“ SVITCA bez ikone u trayu.
+- U `log.txt` se vidi svako drugo pokretanje (`Drugo pokretanje SVITCA …`) i upozorenje ako uz SVITAC već radi još neki SVITAC proces.
+
 ## v2.12.0
 - **Efekti su grupirani u kategorije**, kao palete boja. Iznad pločica u kartici *Efekt* su čipovi: *Sve*, *Osnovno*, *Pokret*, *Tipkanje*, *Zvuk i zaslon*, *Priroda*, *Igre* i *Korisno*.
   - *Osnovno:* Statično, Disanje, Izmjena boja, Gradijent, Slika, Isključeno
