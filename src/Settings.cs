@@ -321,6 +321,9 @@ public sealed class AppSettings
     public int FanCriticalTemp = 90;
     /// <summary>Na stranici Ventilatori sakrij kanale koji se od pokretanja nisu okrenuli (0 o/min ili bez očitanja).</summary>
     public bool FansHideIdle;
+
+    // video pozadina radne površine (2.13.0+)
+    public WallpaperSettings Wallpaper = new();
 }
 
 public enum FanMode { Bios, Fixed, Curve }
@@ -513,6 +516,13 @@ public static class SettingsStore
         s.RgbDevices.RemoveAll(d => d == null || string.IsNullOrWhiteSpace(d.Id) || string.IsNullOrWhiteSpace(d.Kind));
         s.ScanSources ??= new();
         s.WledDevices.RemoveAll(w => w == null || string.IsNullOrWhiteSpace(w.Id));
+        s.Wallpaper ??= new();
+        s.Wallpaper.Video ??= "";
+        s.Wallpaper.Layout ??= "span";
+        s.Wallpaper.Fit ??= "fill";
+        s.Wallpaper.Embed ??= "auto";
+        s.Wallpaper.ScreenVideos ??= new();
+        s.Wallpaper.OffScreens ??= new();
         s.HaUrl ??= "";
         s.HaToken ??= "";
         s.HaLamps ??= new();

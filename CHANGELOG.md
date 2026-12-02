@@ -1,5 +1,17 @@
 # Popis promjena
 
+## v2.13.0
+- **Nova stranica *Video pozadina*: video kao pozadina radne površine**, iza ikona, kao u Livelyju ili Wallpaper Engineu.
+  - **Jedan video preko svih ekrana** (isti video i efekt protežu se s jednog ekrana na drugi) ili **svaki ekran zasebno**, po želji sa svojim videom za svaki ekran ili bez pozadine na nekom ekranu.
+  - Prikaz videa: *Popuni* (reže rubove), *Rastegni*, *Cijeli video* (crni rubovi) ili *Ručno* (povećanje do 400 % i pomak lijevo–desno i gore–dolje). Korisno kad ekrani nisu iste veličine ili nisu poravnati.
+  - **Boje videa prate odabrani efekt uživo:** nijansa se okreće tako da glavna boja videa (SVITAC je prepoznaje sam ili je odabereš) postane boja efekta, zasićenje prati koliko je efekt šaren, svjetlina prati svjetlinu efekta (npr. *Disanje* diše i pozadinom), a kontrast njegovu raznolikost. Jačina praćenja se podešava, a svako svojstvo može se isključiti.
+  - **Obojenje bojom efekta** i ručne korekcije (nijansa, zasićenje, svjetlina, kontrast).
+  - Sve korekcije radi pixel shader na grafičkoj kartici; video se ne kodira iznova i nema zvuka.
+  - **Pauza** dok je igra ili aplikacija preko cijelog zaslona (po želji i kad je prozor maksimiziran) te kad se ugase monitori ili sva rasvjeta. Kad je jedan video preko svih ekrana pauzira se cijeli, a kad je svaki ekran zaseban, samo taj ekran.
+  - Pozadina se sama ponovno ugradi nakon ponovnog pokretanja Explorera i promjene ekrana ili rezolucije. Kad se isključi (ili SVITAC zatvori), vraća se obična slika radne površine.
+  - Ako se video ne vidi, u *Štednja i ugradnja* može se odabrati drugi način ugradnje (za Windows 11 24H2). U `log.txt` su retci `Pozadina: …`.
+- Nazivi i opisi nove stranice prevedeni su na svih šest jezika.
+
 ## v2.12.1
 - **SVITAC se više ne može otvoriti više puta.** Ako već radi, novo pokretanje (prečac, exe, ikona na traci zadataka) ne stvara novi primjerak, nego otvori i dovede naprijed prozor postojećeg, pa se samo zatvori.
   - Zaštita sada radi i kad jedan primjerak radi kao administrator (npr. nakon ponovnog pokretanja zbog ventilatora), a drugi se pokreće obično. Prije se to dvoje nije moglo dogovoriti.

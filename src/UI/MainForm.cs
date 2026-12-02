@@ -38,6 +38,8 @@ public sealed partial class MainForm : Form
     internal WledPage WledPageForScreenshots => _wledPage;
     private HaPage _haPage;
     internal HaPage HaPageForScreenshots => _haPage;
+    private WallpaperPage _wallPage;
+    internal WallpaperPage WallpaperPageForScreenshots => _wallPage;
 
     // osvjetljenje
     private KeyboardView _kbView;
@@ -614,6 +616,8 @@ public sealed partial class MainForm : Form
         AddPage(nav, "WLED", "\uE701", L.T("LED trake s WLED kontrolerom na mreži: otkrivanje, efekti SVITCA ili vlastiti efekti."), _wledPage);
         _haPage = new HaPage(_c);
         AddPage(nav, L.T("Lampe"), "\uE82F", L.T("Lampe iz Home Assistanta u bojama teme SVITCA."), _haPage);
+        _wallPage = new WallpaperPage(_c);
+        AddPage(nav, L.T("Video pozadina"), "\uE7F4", L.T("Video kao pozadina radne površine, u bojama efekta SVITCA, preko jednog ili svih ekrana."), _wallPage);
         AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());

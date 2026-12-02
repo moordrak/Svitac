@@ -4,6 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
+    <!-- WPF samo za video pozadinu (MediaElement + pixel shader na GPU-u) -->
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -11,7 +13,7 @@
     <RootNamespace>Svitac</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
-    <Version>2.12.1</Version>
+    <Version>2.13.0</Version>
     <Product>SVITAC</Product>
     <AssemblyTitle>SVITAC</AssemblyTitle>
     <Company>moordrak</Company>

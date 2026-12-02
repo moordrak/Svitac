@@ -1,0 +1,924 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using W = System.Windows;
+using WC = System.Windows.Controls;
+using WM = System.Windows.Media;
+using WE = System.Windows.Media.Effects;
+using WI = System.Windows.Interop;
+using WT = System.Windows.Threading;
+using M3 = System.Windows.Media.Media3D;
+
+namespace Svitac;
+
+/// <summary>Postavke video pozadine radne površine (2.13.0+).</summary>
+public sealed class WallpaperSettings
+{
+    public bool Enabled;
+    /// <summary>Glavni video (puna putanja).</summary>
+    public string Video = "";
+    /// <summary>"span" = jedan video preko svih ekrana, "each" = svaki ekran svoj prozor (i po želji svoj video).</summary>
+    public string Layout = "span";
+    /// <summary>"fill" = popuni (reže rubove), "stretch" = rastegni, "fit" = cijeli video (crni rubovi), "manual" = ručno.</summary>
+    public string Fit = "fill";
+    /// <summary>Ručno: povećanje u % (100..400) i pomak u % pola širine/visine (-100..100).</summary>
+    public int Zoom = 100;
+    public int OffsetX, OffsetY;
+    /// <summary>"each": uređaj zaslona (npr. \\.\DISPLAY2) → vlastiti video (prazno = glavni video).</summary>
+    public Dictionary<string, string> ScreenVideos = new();
+    /// <summary>"each": ekrani na kojima nema video pozadine.</summary>
+    public List<string> OffScreens = new();
+
+    /// <summary>Boje videa prate efekt SVITCA.</summary>
+    public bool Follow = true;
+    public int FollowStrength = 70;          // 0..100 %
+    public bool FollowHue = true, FollowSaturation = true, FollowBrightness = true, FollowContrast = true;
+    /// <summary>Glavnu nijansu videa SVITAC prepoznaje sam (inače vrijedi VideoHue).</summary>
+    public bool AutoVideoHue = true;
+    public int VideoHue = 200;               // 0..359
+    /// <summary>Obojenje videa bojom efekta, 0..100 %.</summary>
+    public int Tint;
+
+    // ručne korekcije (vrijede uvijek, efekt ih dodatno pomiče)
+    public int Hue;                          // -180..180 °
+    public int Saturation = 100;             // 0..200 %
+    public int Brightness = 100;             // 0..200 %
+    public int Contrast = 100;               // 0..200 %
+
+    public bool PauseFullscreen = true;
+    public bool PauseMaximized;
+    public bool PauseWhenDark = true;
+    /// <summary>"auto", "workerw" (prozor iza ikona) ili "progman" (sloj unutar Progmana, za Windows 11 24H2+).</summary>
+    public string Embed = "auto";
+}
+
+/// <summary>
+/// Video pozadina radne površine: prozor iza ikona (isti trik kao Lively i Wallpaper Engine), video preko WPF-a
+/// (MediaElement), a nijansa, zasićenje, svjetlina, kontrast i obojenje rade se u GPU shaderu prema efektu SVITCA.
+/// Sve živi na vlastitoj STA niti, da zastoj sučelja ne zaustavi radnu površinu i obrnuto.
+/// </summary>
+public sealed class VideoWallpaper : IDisposable
+{
+    private readonly LightingEngine _engine;
+    private readonly object _lock = new();
+    private Thread _thread;
+    private WT.Dispatcher _dispatcher;
+    private WallpaperSettings _cfg = new();
+    private readonly List<Surface> _surfaces = new();
+    private WT.DispatcherTimer _colorTimer, _watchTimer, _probeTimer;
+    private IntPtr _parent;
+    private string _embedUsed = "";
+    private string _builtKey = "";
+    private bool _paused;
+    private bool _disposed;
+    private DateTime _lastColor = DateTime.UtcNow;
+    private bool _displayEventHooked;
+
+    // zaglađene vrijednosti (efekti poput munje ne smiju treperiti cijelom radnom površinom)
+    private double _hx = 1, _hy, _sat = 1, _bri = 1, _con = 1;
+    private double _vhx = Math.Cos(200 * Math.PI / 180), _vhy = Math.Sin(200 * Math.PI / 180);
+    private bool _videoHueKnown;
+    private double _tr = 1, _tg = 1, _tb = 1;
+
+    public VideoWallpaper(LightingEngine engine)
+    {
+        _engine = engine;
+    }
+
+    // ------------------------------------------------------------------ stanje za sučelje
+
+    /// <summary>Promijenilo se stanje (s niti pozadine; sučelje neka se prebaci na svoju nit).</summary>
+    public event Action Changed;
+    public bool Running { get; private set; }
+    public bool Paused => _paused;
+    public int Screens { get; private set; }
+    public string LastError { get; private set; }
+    public string EmbedInfo => _embedUsed;
+    public bool ShaderOk { get; private set; } = true;
+    /// <summary>Trenutni pomak nijanse u stupnjevima (za prikaz).</summary>
+    public double CurrentHueShift { get; private set; }
+    public Color CurrentTint { get; private set; } = Color.White;
+    public double? DetectedVideoHue { get; private set; }
+
+    /// <summary>Primijeni postavke (kopija); po potrebi pokrene ili ugasi pozadinu.</summary>
+    public void Apply(WallpaperSettings s)
+    {
+        if (_disposed) return;
+        var copy = SettingsStore.Clone(s ?? new WallpaperSettings());
+        lock (_lock) _cfg = copy;
+        _engine.MoodWanted = copy.Enabled && copy.Follow || copy.Enabled && copy.Tint > 0;
+        if (!copy.Enabled)
+        {
+            if (_dispatcher != null) Post(Teardown);
+            return;
+        }
+        EnsureThread();
+        Post(Rebuild);
+    }
+
+    private void EnsureThread()
+    {
+        if (_thread != null) return;
+        using var ready = new ManualResetEventSlim();
+        _thread = new Thread(() =>
+        {
+            _dispatcher = WT.Dispatcher.CurrentDispatcher;
+            _dispatcher.UnhandledException += (_, e) =>
+            {
+                Log.Write("Pozadina: greška – " + e.Exception);
+                LastError = e.Exception.Message;
+                e.Handled = true;
+            };
+            ready.Set();
+            WT.Dispatcher.Run();
+        }) { IsBackground = true, Name = "Video pozadina" };
+        _thread.SetApartmentState(ApartmentState.STA);
+        _thread.Start();
+        ready.Wait(5000);
+    }
+
+    private void Post(Action a)
+    {
+        var d = _dispatcher;
+        if (d == null || d.HasShutdownStarted) return;
+        d.BeginInvoke(a);
+    }
+
+    private WallpaperSettings Cfg
+    {
+        get { lock (_lock) return _cfg; }
+    }
+
+    private void RaiseChanged()
+    {
+        try { Changed?.Invoke(); } catch { }
+    }
+
+    // ------------------------------------------------------------------ izgradnja prozora
+
+    private sealed class Surface
+    {
+        public string Device;
+        public Rectangle Bounds;          // zaslonske koordinate (fizički pikseli)
+        public string Video;
+        public WI.HwndSource Source;
+        public WC.MediaElement Media;
+        public ColorShaderEffect Effect;
+        public WM.ScaleTransform Scale;
+        public WM.TranslateTransform Shift;
+        public bool Failed;
+    }
+
+    private static string Key(WallpaperSettings c)
+    {
+        var sb = new StringBuilder();
+        sb.Append(c.Layout).Append('|').Append(c.Video).Append('|').Append(c.Embed).Append('|');
+        foreach (var s in Screen.AllScreens.OrderBy(x => x.DeviceName))
+        {
+            sb.Append(s.DeviceName).Append('@').Append(s.Bounds).Append(';');
+            if (c.Layout == "each")
+            {
+                c.ScreenVideos.TryGetValue(s.DeviceName, out var v);
+                sb.Append(v).Append(c.OffScreens.Contains(s.DeviceName) ? "-off" : "").Append(';');
+            }
+        }
+        return sb.ToString();
+    }
+
+    private void Rebuild()
+    {
+        if (_disposed) return;
+        var c = Cfg;
+        if (!c.Enabled) { Teardown(); return; }
+        string key = Key(c);
+        bool parentOk = _parent != IntPtr.Zero && IsWindow(_parent) && _surfaces.All(s => s.Source == null || GetParent(s.Source.Handle) == _parent);
+        if (key == _builtKey && parentOk && _surfaces.Count > 0)
+        {
+            ApplyLayout();
+            UpdateColors(true);
+            return;
+        }
+        Teardown(keepTimers: true);
+
+        if (string.IsNullOrWhiteSpace(c.Video) || !File.Exists(c.Video))
+        {
+            LastError = string.IsNullOrWhiteSpace(c.Video) ? L.T("Odaberi video.") : L.F("Video ne postoji: {0}", c.Video);
+            Running = false;
+            RaiseChanged();
+            return;
+        }
+
+        _parent = DesktopHost.Find(c.Embed, out _embedUsed, out var insertAfter);
+        if (_parent == IntPtr.Zero)
+        {
+            LastError = L.T("Radna površina nije pronađena (Explorer ne radi?). Pokušavam ponovno.");
+            Log.Write("Pozadina: prozor radne površine nije pronađen.");
+            Running = false;
+            StartTimers();
+            RaiseChanged();
+            return;
+        }
+
+        var screens = Screen.AllScreens;
+        if (c.Layout == "each")
+        {
+            foreach (var s in screens.OrderBy(x => x.Bounds.X).ThenBy(x => x.Bounds.Y))
+            {
+                if (c.OffScreens.Contains(s.DeviceName)) continue;
+                c.ScreenVideos.TryGetValue(s.DeviceName, out var v);
+                if (string.IsNullOrWhiteSpace(v) || !File.Exists(v)) v = c.Video;
+                _surfaces.Add(new Surface { Device = s.DeviceName, Bounds = s.Bounds, Video = v });
+            }
+        }
+        else
+        {
+            var all = screens.Select(s => s.Bounds).Aggregate(Rectangle.Union);
+            _surfaces.Add(new Surface { Device = "*", Bounds = all, Video = c.Video });
+        }
+
+        var shader = ColorShaderEffect.LoadShader(out string shaderErr);
+        ShaderOk = shader != null;
+        if (shader == null) Log.Write("Pozadina: shader nije preveden, video ide bez korekcija boja – " + shaderErr);
+
+        foreach (var s in _surfaces)
+        {
+            try { CreateSurface(s, shader, insertAfter); }
+            catch (Exception ex)
+            {
+                s.Failed = true;
+                LastError = ex.Message;
+                Log.Write($"Pozadina: prozor za {s.Device} nije stvoren – {ex}");
+            }
+        }
+        _builtKey = key;
+        Running = _surfaces.Any(s => !s.Failed);
+        Screens = c.Layout == "each" ? _surfaces.Count(s => !s.Failed) : screens.Length;
+        if (Running) LastError = null;
+        Log.Write($"Pozadina: pokrenuta ({_embedUsed}, {(c.Layout == "each" ? "svaki ekran zasebno" : "preko svih ekrana")}, {_surfaces.Count} prozor(a), " +
+                  $"ekrani: {string.Join(", ", screens.Select(x => x.DeviceName + " " + x.Bounds))}, shader: {(ShaderOk ? "da" : "ne")}).");
+        ApplyLayout();
+        _paused = false;
+        UpdateColors(true);
+        StartTimers();
+        RaiseChanged();
+    }
+
+    private void CreateSurface(Surface s, WE.PixelShader shader, IntPtr insertAfter)
+    {
+        var p = new WI.HwndSourceParameters("SVITAC pozadina")
+        {
+            ParentWindow = _parent,
+            WindowStyle = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_DISABLED,
+            ExtendedWindowStyle = WS_EX_NOACTIVATE,
+        };
+        var pt = new POINT { X = s.Bounds.X, Y = s.Bounds.Y };
+        ScreenToClient(_parent, ref pt);
+        p.PositionX = pt.X;
+        p.PositionY = pt.Y;
+        p.Width = s.Bounds.Width;
+        p.Height = s.Bounds.Height;
+        s.Source = new WI.HwndSource(p) { SizeToContent = W.SizeToContent.Manual };
+
+        s.Scale = new WM.ScaleTransform(1, 1);
+        s.Shift = new WM.TranslateTransform(0, 0);
+        var tg = new WM.TransformGroup();
+        tg.Children.Add(s.Scale);
+        tg.Children.Add(s.Shift);
+        s.Media = new WC.MediaElement
+        {
+            LoadedBehavior = WC.MediaState.Manual,
+            UnloadedBehavior = WC.MediaState.Manual,
+            IsMuted = true,
+            Volume = 0,
+            HorizontalAlignment = W.HorizontalAlignment.Center,
+            VerticalAlignment = W.VerticalAlignment.Center,
+            RenderTransformOrigin = new W.Point(0.5, 0.5),
+            RenderTransform = tg,
+            Source = new Uri(s.Video, UriKind.Absolute)
+        };
+        var media = s.Media;
+        media.MediaEnded += (_, _) =>
+        {
+            media.Position = TimeSpan.Zero;
+            if (!_paused) media.Play();
+        };
+        media.MediaOpened += (_, _) =>
+        {
+            Log.Write($"Pozadina: video otvoren na {s.Device} – {media.NaturalVideoWidth}×{media.NaturalVideoHeight}, {Path.GetFileName(s.Video)}.");
+        };
+        media.MediaFailed += (_, e) =>
+        {
+            LastError = L.F("Video se ne može pustiti: {0}", e.ErrorException?.Message);
+            Log.Write($"Pozadina: video se ne može pustiti ({s.Video}) – {e.ErrorException}");
+            RaiseChanged();
+        };
+
+        var holder = new WC.Border { Child = media, ClipToBounds = true };
+        if (shader != null)
+        {
+            s.Effect = new ColorShaderEffect(shader);
+            holder.Effect = s.Effect;
+        }
+        var root = new WC.Grid { Background = WM.Brushes.Black, ClipToBounds = true };
+        root.Children.Add(holder);
+        s.Source.RootVisual = root;
+
+        IntPtr h = s.Source.Handle;
+        if (_embedUsed == "progman")
+        {
+            // Windows 11 24H2+: Progman nema vlastitu sliku prozora, pa prozor mora biti sloj (layered)
+            long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
+            SetWindowLongPtr(h, GWL_EXSTYLE, new IntPtr(ex | WS_EX_LAYERED));
+            SetLayeredWindowAttributes(h, 0, 255, LWA_ALPHA);
+        }
+        SetWindowPos(h, insertAfter != IntPtr.Zero ? insertAfter : HWND_BOTTOM, pt.X, pt.Y, s.Bounds.Width, s.Bounds.Height,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        media.Play();
+    }
+
+    /// <summary>Način prikaza videa u prozoru (rastegni, popuni, cijeli, ručno).</summary>
+    private void ApplyLayout()
+    {
+        var c = Cfg;
+        foreach (var s in _surfaces)
+        {
+            if (s.Media == null) continue;
+            s.Media.Stretch = c.Fit switch
+            {
+                "stretch" => WM.Stretch.Fill,
+                "fit" => WM.Stretch.Uniform,
+                _ => WM.Stretch.UniformToFill
+            };
+            bool manual = c.Fit == "manual";
+            double z = manual ? Math.Clamp(c.Zoom, 100, 400) / 100.0 : 1;
+            s.Scale.ScaleX = z;
+            s.Scale.ScaleY = z;
+            var root = s.Source?.RootVisual as W.FrameworkElement;
+            double w = root?.ActualWidth > 0 ? root.ActualWidth : s.Bounds.Width;
+            double hh = root?.ActualHeight > 0 ? root.ActualHeight : s.Bounds.Height;
+            s.Shift.X = manual ? Math.Clamp(c.OffsetX, -100, 100) / 100.0 * w / 2 : 0;
+            s.Shift.Y = manual ? Math.Clamp(c.OffsetY, -100, 100) / 100.0 * hh / 2 : 0;
+        }
+    }
+
+    private void StartTimers()
+    {
+        if (_colorTimer == null)
+        {
+            _colorTimer = new WT.DispatcherTimer(WT.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
+            _colorTimer.Tick += (_, _) => UpdateColors(false);
+            _watchTimer = new WT.DispatcherTimer(WT.DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
+            _watchTimer.Tick += (_, _) => Watch();
+            _probeTimer = new WT.DispatcherTimer(WT.DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1.5) };
+            _probeTimer.Tick += (_, _) => ProbeVideoHue();
+        }
+        _colorTimer.Start();
+        _watchTimer.Start();
+        _probeTimer.Start();
+        if (!_displayEventHooked)
+        {
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
+            _displayEventHooked = true;
+        }
+    }
+
+    private void OnDisplayChanged(object sender, EventArgs e)
+    {
+        // raspored ili rezolucija ekrana se promijenila: složi prozore iznova
+        Post(() => { _builtKey = ""; Rebuild(); });
+    }
+
+    private void Teardown() => Teardown(false);
+
+    private void Teardown(bool keepTimers)
+    {
+        bool had = _surfaces.Count > 0;
+        foreach (var s in _surfaces)
+        {
+            try
+            {
+                s.Media?.Stop();
+                s.Media?.Close();
+                s.Source?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Pozadina: zatvaranje prozora – " + ex.Message);
+            }
+        }
+        _surfaces.Clear();
+        _builtKey = "";
+        if (!keepTimers)
+        {
+            _colorTimer?.Stop();
+            _watchTimer?.Stop();
+            _probeTimer?.Stop();
+            if (_displayEventHooked)
+            {
+                Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+                _displayEventHooked = false;
+            }
+        }
+        if (had)
+        {
+            DesktopHost.RefreshWallpaper();
+            Log.Write("Pozadina: ugašena, vraćena slika radne površine.");
+        }
+        Running = false;
+        Screens = 0;
+        RaiseChanged();
+    }
+
+    // ------------------------------------------------------------------ nadzor (Explorer, cijeli zaslon)
+
+    private void Watch()
+    {
+        var c = Cfg;
+        if (!c.Enabled) return;
+        // Explorer se ponovno pokrenuo ili je nestao prozor: izgradi iznova
+        if (_parent == IntPtr.Zero || !IsWindow(_parent) || _surfaces.Any(s => s.Source != null && GetParent(s.Source.Handle) != _parent))
+        {
+            Log.Write("Pozadina: radna površina se promijenila (Explorer ponovno pokrenut?) – ponovno ugrađujem.");
+            _builtKey = "";
+            Rebuild();
+            return;
+        }
+        bool dark = c.PauseWhenDark && _engine.LightsOff;
+        var covered = c.PauseFullscreen || c.PauseMaximized ? CoveredScreens(c.PauseMaximized) : new HashSet<string>();
+        bool anyChange = false;
+        foreach (var s in _surfaces)
+        {
+            if (s.Media == null) continue;
+            bool pause = dark || (s.Device == "*" ? covered.Count > 0 : covered.Contains(s.Device));
+            bool was = s.Media.Tag is true;
+            if (pause == was) continue;
+            s.Media.Tag = pause;
+            if (pause) s.Media.Pause(); else s.Media.Play();
+            anyChange = true;
+        }
+        bool p = _surfaces.Count > 0 && _surfaces.All(s => s.Media == null || s.Media.Tag is true);
+        if (p != _paused || anyChange)
+        {
+            if (p != _paused) Log.Write(p ? "Pozadina: pauza (" + (dark ? "rasvjeta ugašena" : "aplikacija preko cijelog zaslona") + ")." : "Pozadina: nastavlja.");
+            _paused = p;
+            RaiseChanged();
+        }
+    }
+
+    /// <summary>Ekrani (DeviceName) koje prekriva prozor u prvom planu preko cijelog zaslona (ili maksimiziran).</summary>
+    private static HashSet<string> CoveredScreens(bool maximizedToo)
+    {
+        var set = new HashSet<string>();
+        IntPtr fg = GetForegroundWindow();
+        if (fg == IntPtr.Zero || !IsWindowVisible(fg) || IsIconic(fg)) return set;
+        string cls = ClassOf(fg);
+        if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "SHELLDLL_DefView") return set;
+        if (!GetWindowRect(fg, out var r)) return set;
+        IntPtr mon = MonitorFromWindow(fg, 2 /* MONITOR_DEFAULTTONEAREST */);
+        var mi = new MONITORINFOEX { cbSize = Marshal.SizeOf<MONITORINFOEX>() };
+        if (!GetMonitorInfo(mon, ref mi)) return set;
+        var m = mi.rcMonitor;
+        bool full = r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom;
+        if (full || (maximizedToo && IsZoomed(fg))) set.Add(mi.szDevice);
+        return set;
+    }
+
+    private static string ClassOf(IntPtr h)
+    {
+        var sb = new StringBuilder(128);
+        GetClassName(h, sb, sb.Capacity);
+        return sb.ToString();
+    }
+
+    // ------------------------------------------------------------------ boje
+
+    private static double AngleDiff(double a, double b)
+    {
+        double d = (a - b) % 360;
+        if (d > 180) d -= 360;
+        if (d < -180) d += 360;
+        return d;
+    }
+
+    private void UpdateColors(bool snap)
+    {
+        if (_surfaces.Count == 0) return;
+        var c = Cfg;
+        var now = DateTime.UtcNow;
+        double dt = Math.Clamp((now - _lastColor).TotalSeconds, 0, 1);
+        _lastColor = now;
+        double k = snap ? 1 : 1 - Math.Exp(-dt / 0.25);
+
+        var mood = _engine.Mood;
+        double f = c.Follow && mood.Valid ? Math.Clamp(c.FollowStrength, 0, 100) / 100.0 : 0;
+
+        // ciljevi
+        double satT = 1, briT = 1, conT = 1;
+        if (f > 0)
+        {
+            if (c.FollowSaturation)
+            {
+                double q = mood.Saturation * (0.4 + 0.6 * mood.Coherence);
+                satT = 1 + f * (0.35 + 1.0 * Math.Clamp(q, 0, 1) - 1);
+            }
+            if (c.FollowBrightness)
+            {
+                double v = 0.25 + 0.75 * Math.Sqrt(Math.Clamp(mood.Value * 1.25, 0, 1));
+                briT = 1 + f * (v - 1);
+            }
+            if (c.FollowContrast)
+                conT = 1 + f * (0.85 + 1.2 * Math.Min(0.4, mood.Spread) - 1);
+        }
+        // nijansa: zaglađuje se kao vektor, da prijelaz preko 0°/360° ne skače
+        double effHue = mood.Valid ? mood.Hue : 0;
+        double hxT = Math.Cos(effHue * Math.PI / 180), hyT = Math.Sin(effHue * Math.PI / 180);
+        _hx += (hxT - _hx) * k;
+        _hy += (hyT - _hy) * k;
+        _sat += (satT - _sat) * k;
+        _bri += (briT - _bri) * k;
+        _con += (conT - _con) * k;
+        var dom = mood.Valid ? mood.Dominant : Color.White;
+        _tr += (dom.R / 255.0 - _tr) * k;
+        _tg += (dom.G / 255.0 - _tg) * k;
+        _tb += (dom.B / 255.0 - _tb) * k;
+
+        double hueShift = Math.Clamp(c.Hue, -180, 180);
+        if (f > 0 && c.FollowHue && mood.Coherence > 0.05)
+        {
+            double videoHue = c.AutoVideoHue && _videoHueKnown ? Math.Atan2(_vhy, _vhx) * 180 / Math.PI : c.VideoHue;
+            double smoothedEff = Math.Atan2(_hy, _hx) * 180 / Math.PI;
+            hueShift += f * AngleDiff(smoothedEff, videoHue);
+        }
+        CurrentHueShift = hueShift;
+        CurrentTint = Color.FromArgb((int)Math.Round(Math.Clamp(_tr, 0, 1) * 255), (int)Math.Round(Math.Clamp(_tg, 0, 1) * 255), (int)Math.Round(Math.Clamp(_tb, 0, 1) * 255));
+
+        var m = ColorMatrix.Build(hueShift,
+            Math.Clamp(c.Saturation, 0, 200) / 100.0 * _sat,
+            Math.Clamp(c.Brightness, 0, 200) / 100.0 * _bri,
+            Math.Clamp(c.Contrast, 0, 200) / 100.0 * _con);
+        double tint = Math.Clamp(c.Tint, 0, 100) / 100.0;
+        foreach (var s in _surfaces) s.Effect?.Set(m, _tr, _tg, _tb, tint);
+    }
+
+    /// <summary>
+    /// Svakih 1,5 s umanjena slika trenutnog okvira videa (bez korekcija): iz nje glavna nijansa videa,
+    /// da se pomak nijanse računa od boje videa prema boji efekta.
+    /// </summary>
+    private void ProbeVideoHue()
+    {
+        var c = Cfg;
+        if (!c.AutoVideoHue || !(c.Follow && c.FollowHue) || _paused) return;
+        var s = _surfaces.FirstOrDefault(x => x.Media != null && x.Media.NaturalVideoWidth > 0);
+        if (s == null) return;
+        try
+        {
+            const int w = 48, h = 27;
+            var dv = new WM.DrawingVisual();
+            using (var dc = dv.RenderOpen())
+                dc.DrawRectangle(new WM.VisualBrush(s.Media) { Stretch = WM.Stretch.Fill }, null, new W.Rect(0, 0, w, h));
+            var rtb = new WM.Imaging.RenderTargetBitmap(w, h, 96, 96, WM.PixelFormats.Pbgra32);
+            rtb.Render(dv);
+            var px = new byte[w * h * 4];
+            rtb.CopyPixels(px, w * 4, 0);
+            double sx = 0, sy = 0, sw = 0;
+            for (int i = 0; i < px.Length; i += 4)
+            {
+                double b = px[i] / 255.0, g = px[i + 1] / 255.0, r = px[i + 2] / 255.0;
+                double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+                if (max <= min) continue;
+                double hue = max == r ? (g - b) / (max - min) : max == g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min);
+                hue *= Math.PI / 3;
+                double wgt = (max - min) * max;
+                sx += Math.Cos(hue) * wgt;
+                sy += Math.Sin(hue) * wgt;
+                sw += wgt;
+            }
+            if (sw < 2) return;   // video je siv ili crn: nijansa se ne mijenja
+            double len = Math.Sqrt(sx * sx + sy * sy);
+            if (len < 1e-6) return;
+            sx /= len; sy /= len;
+            if (!_videoHueKnown) { _vhx = sx; _vhy = sy; _videoHueKnown = true; }
+            else { _vhx += (sx - _vhx) * 0.25; _vhy += (sy - _vhy) * 0.25; }
+            double deg = Math.Atan2(_vhy, _vhx) * 180 / Math.PI;
+            DetectedVideoHue = deg < 0 ? deg + 360 : deg;
+        }
+        catch (Exception ex)
+        {
+            _probeTimer?.Stop();
+            Log.Write("Pozadina: nijansa videa se ne može očitati – " + ex.Message);
+        }
+    }
+
+    // ------------------------------------------------------------------ gašenje
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        var d = _dispatcher;
+        if (d != null && !d.HasShutdownStarted)
+        {
+            try { d.Invoke(() => Teardown(false), WT.DispatcherPriority.Send, CancellationToken.None, TimeSpan.FromSeconds(5)); }
+            catch (Exception ex) { Log.Write("Pozadina: gašenje – " + ex.Message); }
+            try { d.InvokeShutdown(); } catch { }
+        }
+        _disposed = true;
+        _engine.MoodWanted = false;
+    }
+
+    // ------------------------------------------------------------------ Win32
+
+    private const int WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, WS_CLIPSIBLINGS = 0x04000000, WS_CLIPCHILDREN = 0x02000000, WS_DISABLED = 0x08000000;
+    private const int WS_EX_NOACTIVATE = 0x08000000, WS_EX_LAYERED = 0x00080000;
+    private const int GWL_EXSTYLE = -20;
+    private const uint LWA_ALPHA = 0x2;
+    private const uint SWP_NOACTIVATE = 0x0010, SWP_SHOWWINDOW = 0x0040;
+    private static readonly IntPtr HWND_BOTTOM = new(1);
+
+    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] internal struct RECT { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct MONITORINFOEX
+    {
+        public int cbSize;
+        public RECT rcMonitor, rcWork;
+        public uint dwFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string szDevice;
+    }
+
+    [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr h);
+    [DllImport("user32.dll")] private static extern IntPtr GetParent(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool ScreenToClient(IntPtr h, ref POINT p);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+    [DllImport("user32.dll")] private static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr mon, ref MONITORINFOEX mi);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder sb, int max);
+}
+
+/// <summary>Traženje prozora iza ikona radne površine (WorkerW / Progman).</summary>
+internal static class DesktopHost
+{
+    /// <summary>
+    /// Pronađe roditelja za video pozadinu. Progmanu se pošalje 0x052C, pa Explorer stvori WorkerW iza ikona:
+    /// do Windowsa 11 23H2 to je zaseban prozor iza onoga s ikonama (SHELLDLL_DefView), a od 24H2 je dijete Progmana.
+    /// </summary>
+    public static IntPtr Find(string mode, out string used, out IntPtr insertAfter)
+    {
+        used = "";
+        insertAfter = IntPtr.Zero;
+        IntPtr progman = FindWindow("Progman", null);
+        if (progman == IntPtr.Zero) return IntPtr.Zero;
+        SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0x0002 /* SMTO_ABORTIFHUNG */, 1000, out _);
+        SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0x0002, 1000, out _);
+
+        IntPtr defView = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
+        IntPtr childWorker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+        IntPtr topWorker = IntPtr.Zero;
+        EnumWindows((h, _) =>
+        {
+            if (FindWindowEx(h, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
+            {
+                IntPtr w = FindWindowEx(IntPtr.Zero, h, "WorkerW", null);
+                if (w != IntPtr.Zero) topWorker = w;
+            }
+            return true;
+        }, IntPtr.Zero);
+
+        Log.Write($"Pozadina: Progman 0x{progman.ToInt64():X} (ex 0x{ExStyle(progman):X}), DefView u Progmanu: {(defView != IntPtr.Zero ? "da" : "ne")}, " +
+                  $"WorkerW dijete Progmana: {Hex(childWorker)} (ex 0x{ExStyle(childWorker):X}), WorkerW iza ikona: {Hex(topWorker)}, način: {mode}.");
+
+        if (mode == "progman")
+        {
+            used = "progman";
+            insertAfter = defView;
+            return progman;
+        }
+        if (topWorker != IntPtr.Zero)
+        {
+            used = "workerw";
+            return topWorker;
+        }
+        if (childWorker != IntPtr.Zero)
+        {
+            // Windows 11 24H2+: WorkerW je dijete Progmana, ispod ikona
+            used = "workerw-24h2";
+            return childWorker;
+        }
+        used = "progman";
+        insertAfter = defView;
+        return progman;
+    }
+
+    /// <summary>Nakon gašenja pozadine Windows ponovno nacrta svoju sliku radne površine.</summary>
+    public static void RefreshWallpaper()
+    {
+        try
+        {
+            var sb = new StringBuilder(520);
+            SystemParametersInfo(0x0073 /* SPI_GETDESKWALLPAPER */, (uint)sb.Capacity, sb, 0);
+            SystemParametersInfo(0x0014 /* SPI_SETDESKWALLPAPER */, 0, sb, 0);
+        }
+        catch
+        {
+        }
+    }
+
+    private static string Hex(IntPtr h) => h == IntPtr.Zero ? "nema" : "0x" + h.ToInt64().ToString("X");
+    private static long ExStyle(IntPtr h) => h == IntPtr.Zero ? 0 : GetWindowLongPtr(h, -20).ToInt64();
+
+    private delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string name);
+    [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint timeout, out IntPtr result);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool SystemParametersInfo(uint action, uint param, StringBuilder v, uint flags);
+}
+
+/// <summary>Afina matrica boja 3×4 (redovi R, G, B; zadnji stupac je pomak).</summary>
+internal readonly struct ColorMatrix
+{
+    public readonly double[] M;   // 12 vrijednosti, red po red: m0 m1 m2 t
+    private ColorMatrix(double[] m) { M = m; }
+
+    private static ColorMatrix Rows(double a, double b, double c, double d, double e, double f, double g, double h, double i) =>
+        new(new[] { a, b, c, 0, d, e, f, 0, g, h, i, 0 });
+
+    /// <summary>(A∘B)(x) = A(Bx + tB) + tA</summary>
+    private static ColorMatrix Mul(ColorMatrix a, ColorMatrix b)
+    {
+        var r = new double[12];
+        for (int row = 0; row < 3; row++)
+        {
+            for (int col = 0; col < 3; col++)
+            {
+                double s = 0;
+                for (int k = 0; k < 3; k++) s += a.M[row * 4 + k] * b.M[k * 4 + col];
+                r[row * 4 + col] = s;
+            }
+            double t = a.M[row * 4 + 3];
+            for (int k = 0; k < 3; k++) t += a.M[row * 4 + k] * b.M[k * 4 + 3];
+            r[row * 4 + 3] = t;
+        }
+        return new ColorMatrix(r);
+    }
+
+    /// <summary>Okret nijanse oko osi svjetline (kao feColorMatrix hueRotate), zasićenje, svjetlina, kontrast oko sive 0,5.</summary>
+    public static ColorMatrix Build(double hueDeg, double saturation, double brightness, double contrast)
+    {
+        double a = Math.Cos(hueDeg * Math.PI / 180), b = Math.Sin(hueDeg * Math.PI / 180);
+        var hue = Rows(
+            0.213 + a * 0.787 - b * 0.213, 0.715 - a * 0.715 - b * 0.715, 0.072 - a * 0.072 + b * 0.928,
+            0.213 - a * 0.213 + b * 0.143, 0.715 + a * 0.285 + b * 0.140, 0.072 - a * 0.072 - b * 0.283,
+            0.213 - a * 0.213 - b * 0.787, 0.715 - a * 0.715 + b * 0.715, 0.072 + a * 0.928 + b * 0.072);
+        double s = saturation;
+        var sat = Rows(
+            0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
+            0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s,
+            0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s);
+        var bri = Rows(brightness, 0, 0, 0, brightness, 0, 0, 0, brightness);
+        double c = contrast, o = 0.5 - 0.5 * c;
+        var con = new ColorMatrix(new[] { c, 0, 0, o, 0, c, 0, o, 0, 0, c, o });
+        return Mul(con, Mul(bri, Mul(sat, hue)));
+    }
+}
+
+/// <summary>WPF pixel shader (GPU): matrica boja + obojenje bojom efekta. HLSL se prevodi pri pokretanju (d3dcompiler_47.dll iz Windowsa).</summary>
+internal sealed class ColorShaderEffect : WE.ShaderEffect
+{
+    private const string Hlsl = @"
+sampler2D input : register(s0);
+float4 r0 : register(c0);
+float4 r1 : register(c1);
+float4 r2 : register(c2);
+float4 tint : register(c3);
+float4 main(float2 uv : TEXCOORD) : COLOR
+{
+    float4 c = tex2D(input, uv);
+    float a = max(c.a, 0.0001);
+    float3 x = c.rgb / a;
+    float3 o = saturate(float3(dot(r0.xyz, x) + r0.w, dot(r1.xyz, x) + r1.w, dot(r2.xyz, x) + r2.w));
+    float l = dot(o, float3(0.2126, 0.7152, 0.0722));
+    float3 lo = 2.0 * l * tint.rgb;
+    float3 hi = 1.0 - 2.0 * (1.0 - l) * (1.0 - tint.rgb);
+    float3 t = lerp(lo, hi, step(0.5, l));
+    o = lerp(o, t, tint.a);
+    return float4(o * c.a, c.a);
+}";
+
+    private static WE.PixelShader _shader;
+    private static string _shaderError;
+    private static bool _tried;
+
+    /// <summary>Prevedeni shader (dijeli se među prozorima iste niti) ili null ako prevođenje nije uspjelo.</summary>
+    public static WE.PixelShader LoadShader(out string error)
+    {
+        if (!_tried)
+        {
+            _tried = true;
+            try
+            {
+                byte[] code = ShaderCompiler.Compile(Hlsl, "main", "ps_2_0");
+                var ps = new WE.PixelShader();
+                ps.SetStreamSource(new MemoryStream(code));
+                _shader = ps;
+            }
+            catch (Exception ex)
+            {
+                _shaderError = ex.Message;
+            }
+        }
+        error = _shaderError;
+        return _shader;
+    }
+
+    public static readonly W.DependencyProperty InputProperty =
+        RegisterPixelShaderSamplerProperty("Input", typeof(ColorShaderEffect), 0);
+    public static readonly W.DependencyProperty Row0Property = Reg("Row0", 0, new M3.Point4D(1, 0, 0, 0));
+    public static readonly W.DependencyProperty Row1Property = Reg("Row1", 1, new M3.Point4D(0, 1, 0, 0));
+    public static readonly W.DependencyProperty Row2Property = Reg("Row2", 2, new M3.Point4D(0, 0, 1, 0));
+    public static readonly W.DependencyProperty TintProperty = Reg("Tint", 3, new M3.Point4D(1, 1, 1, 0));
+
+    private static W.DependencyProperty Reg(string name, int reg, M3.Point4D def) =>
+        W.DependencyProperty.Register(name, typeof(M3.Point4D), typeof(ColorShaderEffect),
+            new W.UIPropertyMetadata(def, PixelShaderConstantCallback(reg)));
+
+    public ColorShaderEffect(WE.PixelShader shader)
+    {
+        PixelShader = shader;
+        UpdateShaderValue(InputProperty);
+        UpdateShaderValue(Row0Property);
+        UpdateShaderValue(Row1Property);
+        UpdateShaderValue(Row2Property);
+        UpdateShaderValue(TintProperty);
+    }
+
+    public WM.Brush Input
+    {
+        get => (WM.Brush)GetValue(InputProperty);
+        set => SetValue(InputProperty, value);
+    }
+
+    private static bool Near(M3.Point4D a, M3.Point4D b) =>
+        Math.Abs(a.X - b.X) < 0.002 && Math.Abs(a.Y - b.Y) < 0.002 && Math.Abs(a.Z - b.Z) < 0.002 && Math.Abs(a.W - b.W) < 0.002;
+
+    private void SetIfChanged(W.DependencyProperty p, M3.Point4D v)
+    {
+        if (!Near((M3.Point4D)GetValue(p), v)) SetValue(p, v);
+    }
+
+    public void Set(ColorMatrix m, double tr, double tg, double tb, double tint)
+    {
+        var a = m.M;
+        SetIfChanged(Row0Property, new M3.Point4D(a[0], a[1], a[2], a[3]));
+        SetIfChanged(Row1Property, new M3.Point4D(a[4], a[5], a[6], a[7]));
+        SetIfChanged(Row2Property, new M3.Point4D(a[8], a[9], a[10], a[11]));
+        SetIfChanged(TintProperty, new M3.Point4D(tr, tg, tb, tint));
+    }
+}
+
+/// <summary>Prevođenje HLSL-a preko d3dcompiler_47.dll (dio Windowsa 10 i 11).</summary>
+internal static class ShaderCompiler
+{
+    [ComImport, Guid("8BA5FB08-5195-40e2-AC58-0D989C3A0102"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface ID3DBlob
+    {
+        [PreserveSig] IntPtr GetBufferPointer();
+        [PreserveSig] IntPtr GetBufferSize();
+    }
+
+    [DllImport("d3dcompiler_47.dll", CharSet = CharSet.Ansi)]
+    private static extern int D3DCompile(
+        [MarshalAs(UnmanagedType.LPStr)] string src, IntPtr srcLen,
+        [MarshalAs(UnmanagedType.LPStr)] string sourceName, IntPtr defines, IntPtr include,
+        [MarshalAs(UnmanagedType.LPStr)] string entry, [MarshalAs(UnmanagedType.LPStr)] string target,
+        uint flags1, uint flags2, out ID3DBlob code, out ID3DBlob errors);
+
+    public static byte[] Compile(string hlsl, string entry, string target)
+    {
+        int hr = D3DCompile(hlsl, new IntPtr(Encoding.ASCII.GetByteCount(hlsl)), "svitac", IntPtr.Zero, IntPtr.Zero, entry, target,
+            1u << 15 /* D3DCOMPILE_OPTIMIZATION_LEVEL3 */, 0, out var code, out var errors);
+        try
+        {
+            if (hr < 0 || code == null)
+            {
+                string msg = errors != null ? Marshal.PtrToStringAnsi(errors.GetBufferPointer(), (int)errors.GetBufferSize()) : "";
+                throw new InvalidOperationException($"D3DCompile 0x{hr:X8}: {msg}");
+            }
+            var bytes = new byte[(int)code.GetBufferSize()];
+            Marshal.Copy(code.GetBufferPointer(), bytes, 0, bytes.Length);
+            return bytes;
+        }
+        finally
+        {
+            if (code != null) Marshal.ReleaseComObject(code);
+            if (errors != null) Marshal.ReleaseComObject(errors);
+        }
+    }
+}
