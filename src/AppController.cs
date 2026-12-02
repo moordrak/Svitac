@@ -50,6 +50,10 @@ public sealed class AppController : IDisposable
     private string _pcLayoutKey = "";
     private int _mouseZonesInLayout = -1;
     public LightingEngine Engine { get; }
+    /// <summary>Video pozadina radne površine (2.13.0+).</summary>
+    public VideoWallpaper Wallpaper { get; }
+    /// <summary>Stanje video pozadine se promijenilo (na UI niti).</summary>
+    public event Action WallpaperChanged;
     private readonly DisplayPowerWatcher _display;
     private bool _userLightsOff;
     public KeyboardHook Hook { get; } = new();
@@ -119,6 +123,9 @@ public sealed class AppController : IDisposable
         RebuildKeys();
         Apply(ManualProfile);
         Engine.Start();
+        Wallpaper = new VideoWallpaper(Engine);
+        Wallpaper.Changed += () => _ui.Post(_ => { if (!_disposed) WallpaperChanged?.Invoke(); }, null);
+        if (Settings.Wallpaper.Enabled) Wallpaper.Apply(Settings.Wallpaper);
 
         _display = new DisplayPowerWatcher();
         _display.Changed += _ => UpdateLightsOff();
@@ -827,6 +834,14 @@ public sealed class AppController : IDisposable
     private string _wledSavedKey;
 
     /// <summary>Pozvati nakon uključivanja ili isključivanja WLED-a ili automatskog traženja.</summary>
+    /// <summary>Pozvati nakon promjene postavki video pozadine.</summary>
+    public void WallpaperSettingsChanged()
+    {
+        Wallpaper.Apply(Settings.Wallpaper);
+        SaveSoon();
+        WallpaperChanged?.Invoke();
+    }
+
     public void WledSettingsChanged()
     {
         Wled.AutoDiscover = Settings.WledAutoDiscover;
@@ -1203,6 +1218,7 @@ public sealed class AppController : IDisposable
         Player.StopAll();
         if (Recorder.IsRecording) Recorder.Stop();
         Hook.Dispose();
+        Wallpaper.Dispose();
         Engine.Dispose();
         // lampe u Home Assistantu idu preko mreže (oblak ~1 s), pa usporedo s ostalim uređajima
         Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;

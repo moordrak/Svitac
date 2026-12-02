@@ -903,11 +903,16 @@ internal sealed class NavButton : Control
         AccessibleName = text;
     }
 
+    /// <summary>Gustoća pilule na vrhu: 0 = obično, 1 = zbijeno, 2 = samo ikona (kad stavke ne stanu u širinu).</summary>
+    public int Density { get; set; }
+
     /// <summary>Širina pilule (Aurora): ikona + tekst.</summary>
     public int PillWidth()
     {
+        if (Density >= 2) return 40;
         using var f = Theme.UiFont(10f, FontStyle.Bold);
-        return 16 + 18 + 8 + TextRenderer.MeasureText(Text, f).Width + 12;
+        int w = TextRenderer.MeasureText(Text, f).Width;
+        return Density == 1 ? 10 + 18 + 4 + w + 8 : 16 + 18 + 8 + w + 12;
     }
 
     protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
@@ -992,15 +997,16 @@ internal sealed class NavButton : Control
             using (var ind = new SolidBrush(Theme.Accent)) g.FillPath(ind, Theme.Rounded(new RectangleF(3, Height / 2f - 8, 3, 16), 1.5f));
 
         using var icon2 = new Font("Segoe MDL2 Assets", pill ? 10.5f : 12f);
-        if (rail)
+        if (rail || (pill && Density >= 2))
         {
             TextRenderer.DrawText(g, Glyph, icon2, r, text, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
             return;
         }
-        int ix = pill ? 14 : 14;
+        int ix = pill && Density == 1 ? 10 : 14;
+        int tx = pill && Density == 1 ? ix + 22 : ix + 26;
         TextRenderer.DrawText(g, Glyph, icon2, new Rectangle(ix, 0, 20, Height), text, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
         using var tf = Theme.UiFont(pill ? 10f : 10.5f, Active ? FontStyle.Bold : FontStyle.Regular);
-        TextRenderer.DrawText(g, Text, tf, new Rectangle(ix + 26, 0, Width - ix - 28, Height), text,
+        TextRenderer.DrawText(g, Text, tf, new Rectangle(tx, 0, Width - tx - 2, Height), text,
             TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 }

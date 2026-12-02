@@ -64,6 +64,14 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 
 ![Lampe](docs/screenshots/lampe.png)
 
+### Video pozadina radne površine (Windows 10 i 11)
+- **Video iza ikona:** SVITAC vrti odabrani video (MP4 i drugi formati koje Windows zna pustiti) kao pozadinu radne površine, bez zvuka i u krug.
+- **Preko svih ekrana ili svaki zasebno:** jedan video i efekt protežu se preko oba (ili svih) ekrana, ili svaki ekran ima svoj prozor i po želji svoj video. Prikaz: *Popuni* (reže rubove), *Rastegni*, *Cijeli video* ili *Ručno* (povećanje i pomak).
+- **Boje prema efektu, uživo:** nijansa, zasićenje, svjetlina i kontrast videa prate odabrani efekt (glavna boja videa postaje boja efekta, disanje diše i pozadinom…), uz obojenje bojom efekta i ručne korekcije. Sve radi pixel shader na grafičkoj kartici, video se ne kodira iznova.
+- **Štednja:** pauza dok je igra ili aplikacija preko cijelog zaslona (po želji i kad je prozor maksimiziran) te kad se ugase monitori ili sva rasvjeta.
+
+![Video pozadina](docs/screenshots/pozadina.png)
+
 ### ASUS, MSI, Corsair i Razer (nije isprobano na uređajima)
 - **ASUS Aura:** USB kontroler na ploči (LED-ice ploče i ARGB headeri) i ENE čipovi na SMBus-u (ploča i memorija).
 - **MSI Mystic Light:** cijela ploča dobiva jednu boju iz efekta (USB feature izvještaj, bez trajnog spremanja).
@@ -138,6 +146,7 @@ Workflow `build.yml` izradi exe na svaki push. Kad se objavi release, sam ga dod
 - Miš: ugrađeni profili 0x8100 (čitanje i upis sektora s CRC-CCITT, format profila kao u libratbagu), DPI senzora 0x2201, brzine izvještavanja 0x8060 i baterija 0x1004/0x1000.
 - Ventilatori i temperature: [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 (MPL-2.0) s drajverom PawnIO. Uključeni su samo ploča, procesor i grafička, a memoriju (SMBus) i dalje drži SVITAC. Pri prvom očitanju svi kanali idu u `log.txt`, a puni izvještaj u `ventilatori-izvjestaj.txt`.
 - WLED: otkrivanje mDNS PTR upitom za `_wled._tcp.local` na svim mrežnim karticama i provjerom `/json/info`, upravljanje preko `/json/state`, efekti u stvarnom vremenu UDP protokolom DNRGB (do 489 LED-ica po paketu, istek 2 s). Sve ide u `log.txt` s oznakom `WLED:`.
+- Video pozadina: prozor iza ikona (Progmanu se pošalje `0x052C`, pa se video smjesti u `WorkerW` iza `SHELLDLL_DefView`; na Windowsu 11 24H2 `WorkerW` je dijete Progmana). Video pušta WPF `MediaElement` na vlastitoj niti, a boje mijenja `ShaderEffect` (ps_2_0, preveden pri pokretanju s `d3dcompiler_47.dll`). Sve ide u `log.txt` s oznakom `Pozadina:`.
 - Boje se šalju kao u OpenRGB-u: samo promijenjene tipke, grupirane po boji (do 13 tipki po paketu), bez čekanja potvrde, s commitom na kraju.
 - Reaktivni efekti i snimanje koriste globalni hook tipkovnice. On je aktivan samo dok je potreban.
 - Makroi šalju scan kodove (SendInput) pa rade i u većini igara. Neke igre s anti-cheatom blokiraju umjetni unos.

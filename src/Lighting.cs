@@ -483,6 +483,9 @@ public sealed partial class EffectRenderer : IDisposable
 }
 
 /// <summary>Pozadinska petlja koja računa efekte i šalje samo promijenjene boje tipkovnici.</summary>
+/// <summary>Sažetak trenutnog okvira efekta (za video pozadinu).</summary>
+public readonly record struct EffectMood(float Hue, float Coherence, float Saturation, float Value, float Spread, Color Dominant, bool Valid);
+
 public sealed class LightingEngine : IDisposable
 {
     private readonly G815Keyboard _kb;
@@ -666,6 +669,59 @@ public sealed class LightingEngine : IDisposable
         if (key != null) _renderer.AddPress(key, _clock.Elapsed.TotalSeconds);
     }
 
+    /// <summary>Netko (video pozadina) prati „raspoloženje“ efekta; samo tada se računa.</summary>
+    public volatile bool MoodWanted;
+    private EffectMood _mood;
+    private readonly object _moodLock = new();
+
+    /// <summary>Zadnje „raspoloženje“ efekta: glavna nijansa, zasićenje, svjetlina i raznolikost svih LED-ica.</summary>
+    public EffectMood Mood
+    {
+        get { lock (_moodLock) return _mood; }
+    }
+
+    /// <summary>
+    /// Iz okvira efekta (prije isključivanja uređaja) izračuna glavnu nijansu (kružni prosjek nijansi,
+    /// težina = zasićenje × svjetlina), koliko se boje slažu, prosječnu svjetlinu i njeno raspršenje.
+    /// </summary>
+    private void UpdateMood(LightKey[] keys)
+    {
+        if (keys.Length == 0) return;
+        double sx = 0, sy = 0, sw = 0, sv = 0, sv2 = 0, ss = 0, sr = 0, sg = 0, sb = 0;
+        int n = 0;
+        foreach (var k in keys)
+        {
+            if (k.Zone < 0 || k.Zone >= _frame.Length) continue;
+            var c = _frame[k.Zone];
+            double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0;
+            double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+            double v = max, s = max <= 0 ? 0 : (max - min) / max;
+            if (max > min)
+            {
+                double h = max == r ? (g - b) / (max - min) : max == g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min);
+                h = h * Math.PI / 3;
+                double w = s * v;
+                sx += Math.Cos(h) * w;
+                sy += Math.Sin(h) * w;
+                sw += w;
+            }
+            sv += v; sv2 += v * v; ss += s;
+            sr += r; sg += g; sb += b;
+            n++;
+        }
+        if (n == 0) return;
+        double mv = sv / n;
+        double hue = Math.Atan2(sy, sx) * 180 / Math.PI;
+        if (hue < 0) hue += 360;
+        double coh = sw > 1e-6 ? Math.Sqrt(sx * sx + sy * sy) / sw : 0;
+        double sat = ss / n;
+        double spread = Math.Sqrt(Math.Max(0, sv2 / n - mv * mv));
+        Color dom = sw > 1e-6 ? ColorUtil.Hsv(hue / 360, Math.Clamp(sat * Math.Max(0.35, coh), 0, 1), 1)
+            : Color.FromArgb(255, 255, 255);
+        var m = new EffectMood((float)hue, (float)coh, (float)sat, (float)mv, (float)spread, dom, true);
+        lock (_moodLock) _mood = m;
+    }
+
     public void CopySnapshot(Color[] dst)
     {
         lock (_snapshot) Array.Copy(_snapshot, dst, Math.Min(dst.Length, _snapshot.Length));
@@ -706,6 +762,7 @@ public sealed class LightingEngine : IDisposable
                 else if (!LightsOff)
                 {
                     _renderer.Render(cfg, keys, bas, _clock.Elapsed.TotalSeconds, _frame);
+                    if (MoodWanted) UpdateMood(keys);
                     ApplyExclusions();
                 }
             }

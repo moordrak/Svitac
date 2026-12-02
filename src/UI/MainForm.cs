@@ -38,6 +38,8 @@ public sealed partial class MainForm : Form
     internal WledPage WledPageForScreenshots => _wledPage;
     private HaPage _haPage;
     internal HaPage HaPageForScreenshots => _haPage;
+    private WallpaperPage _wallPage;
+    internal WallpaperPage WallpaperPageForScreenshots => _wallPage;
 
     // osvjetljenje
     private KeyboardView _kbView;
@@ -499,8 +501,31 @@ public sealed partial class MainForm : Form
             _navBand.Controls.Add(nav);
             _navBand.Controls.Add(brand);
             _navBand.Controls.Add(bankCard);
+            bool fitting = false;
             void PlaceNav()
             {
+                if (fitting) return;
+                fitting = true;
+                try
+                {
+                    // ako sve stavke ne stanu između naziva i banki, pilule se zbiju, a na kraju ostanu samo ikone
+                    var btns = nav.Controls.OfType<NavButton>().ToList();
+                    int room = bankCard.Left - 12 - (brand.Right + 12);
+                    int extra = nav.Padding.Horizontal + btns.Sum(b => b.Margin.Horizontal);
+                    for (int d = 0; d <= 2; d++)
+                    {
+                        int total = extra + btns.Sum(b => { b.Density = d; return b.PillWidth(); });
+                        if (total <= room || d == 2) break;
+                    }
+                    foreach (var b in btns)
+                    {
+                        int w = b.PillWidth();
+                        if (b.Width != w) { b.Width = w; b.Invalidate(); }
+                        _railTip.SetToolTip(b, b.Density >= 2 ? b.Text : null);
+                    }
+                    nav.PerformLayout();
+                }
+                finally { fitting = false; }
                 int avail = _navBand.ClientSize.Width;
                 int x = Math.Max(brand.Right + 12, (avail - nav.Width) / 2);
                 if (x + nav.Width > bankCard.Left - 12) x = Math.Max(brand.Right + 12, bankCard.Left - 12 - nav.Width);
@@ -614,6 +639,8 @@ public sealed partial class MainForm : Form
         AddPage(nav, "WLED", "\uE701", L.T("LED trake s WLED kontrolerom na mreži: otkrivanje, efekti SVITCA ili vlastiti efekti."), _wledPage);
         _haPage = new HaPage(_c);
         AddPage(nav, L.T("Lampe"), "\uE82F", L.T("Lampe iz Home Assistanta u bojama teme SVITCA."), _haPage);
+        _wallPage = new WallpaperPage(_c);
+        AddPage(nav, L.T("Video pozadina"), "\uE7F4", L.T("Video kao pozadina radne površine, u bojama efekta SVITCA, preko jednog ili svih ekrana."), _wallPage);
         AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());
