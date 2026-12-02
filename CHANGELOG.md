@@ -1,5 +1,11 @@
 # Popis promjena
 
+## v2.13.1
+- **Video pozadina se sada vidi na Windowsu 11 24H2.** Na 24H2 Explorer više nema zasebnog prozora iza ikona, a Progman nema vlastitu sliku prozora, pa se video crtao, ali se nije vidio. Sada je video u sloju (layered) unutar Progmana, odmah ispod ikona i iznad Explorerove slike radne površine. SVITAC svake sekunde provjerava da sloj ostane na tom mjestu.
+- U *Štednja i ugradnja* → *Ugradnja u radnu površinu*: *Automatski* na 24H2 sada bira sloj u Progmanu; *Iza ikona (WorkerW)* je stari način.
+- SVITAC sada ima manifest s oznakom podrške za Windows 8, 10 i 11 (potrebno za slojeve kao podprozore).
+- U `log.txt` se za svaki prozor pozadine vidi položaj, je li vidljiv i je li odmah ispod ikona (`Pozadina: prozor …`).
+
 ## v2.13.0
 - **Nova stranica *Video pozadina*: video kao pozadina radne površine**, iza ikona, kao u Livelyju ili Wallpaper Engineu.
   - **Jedan video preko svih ekrana** (isti video i efekt protežu se s jednog ekrana na drugi) ili **svaki ekran zasebno**, po želji sa svojim videom za svaki ekran ili bez pozadine na nekom ekranu.
