@@ -91,7 +91,7 @@ internal sealed class TrayContext : ApplicationContext
         int page = _form.CurrentPage;
         _form.Close();
         _form = new MainForm(_c) { StartPosition = FormStartPosition.Manual, Bounds = bounds };
-        _form.FormClosed += (_, _) => _form = null;
+        _form.FormClosed += (s, _) => { if (ReferenceEquals(_form, s)) _form = null; };
         _form.ShowPage(page);
         _form.Show();
         if (state == FormWindowState.Maximized) _form.WindowState = state;
@@ -226,12 +226,28 @@ internal sealed class TrayContext : ApplicationContext
             + (kb.IsConnected ? "" : " · " + L.T("tipkovnica nije spojena"));
     }
 
+    private bool _creatingForm;
+
+    /// <summary>
+    /// Otvara glavni prozor. Uvijek postoji najviše jedan: klik, dvoklik ili više brzih klikova na ikonu
+    /// u trayu (i signal iz drugog pokretanja) samo aktiviraju postojeći prozor.
+    /// </summary>
     private void ShowForm()
     {
+        if (_creatingForm) return;   // prozor se upravo stvara (npr. drugi klik dok se prvi još obrađuje)
         if (_form == null || _form.IsDisposed)
         {
-            _form = new MainForm(_c);
-            _form.FormClosed += (_, _) => _form = null;
+            _creatingForm = true;
+            try
+            {
+                var form = new MainForm(_c);
+                form.FormClosed += (s, _) => { if (ReferenceEquals(_form, s)) _form = null; };
+                _form = form;
+            }
+            finally
+            {
+                _creatingForm = false;
+            }
         }
         _form.Show();
         if (_form.WindowState == FormWindowState.Minimized) _form.WindowState = FormWindowState.Normal;
