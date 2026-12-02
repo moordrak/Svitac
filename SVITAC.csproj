@@ -24,6 +24,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- UseWPF izbacuje System.IO iz implicitnih usinga (sukob s System.Windows.Shapes.Path); kod ga koristi posvuda -->
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- ventilatori i temperature (LibreHardwareMonitorLib, licenca MPL-2.0) -->
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
   </ItemGroup>
