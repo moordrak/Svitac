@@ -1,5 +1,8 @@
 # Popis promjena
 
+## v2.13.2
+- **Stranica *Video pozadina* se pomiče:** kad je prozor SVITCA manji, desno je traka za pomicanje u stilu odabrane teme (HUD, Staklo, Grafit, Aurora, Studio), pa se vide sve pločice do dna. Pomiče se i kotačićem miša.
+
 ## v2.13.1
 - **Video pozadina se sada vidi na Windowsu 11 24H2.** Na 24H2 Explorer više nema zasebnog prozora iza ikona, a Progman nema vlastitu sliku prozora, pa se video crtao, ali se nije vidio. Sada je video u sloju (layered) unutar Progmana, odmah ispod ikona i iznad Explorerove slike radne površine. SVITAC svake sekunde provjerava da sloj ostane na tom mjestu.
 - U *Štednja i ugradnja* → *Ugradnja u radnu površinu*: *Automatski* na 24H2 sada bira sloj u Progmanu; *Iza ikona (WorkerW)* je stari način.
