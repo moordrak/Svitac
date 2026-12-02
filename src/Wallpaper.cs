@@ -65,7 +65,7 @@ public sealed class VideoWallpaper : IDisposable
     private WallpaperSettings _cfg = new();
     private readonly List<Surface> _surfaces = new();
     private WT.DispatcherTimer _colorTimer, _watchTimer, _probeTimer;
-    private IntPtr _parent;
+    private IntPtr _parent, _insertAfter;
     private string _embedUsed = "";
     private string _builtKey = "";
     private bool _paused;
@@ -161,6 +161,9 @@ public sealed class VideoWallpaper : IDisposable
         public Rectangle Bounds;          // zaslonske koordinate (fizički pikseli)
         public string Video;
         public WI.HwndSource Source;
+        /// <summary>Sloj (layered) u Progmanu za Windows 11 24H2; WPF prozor je njegovo dijete.</summary>
+        public HostWindow Host;
+        public IntPtr Top => Host != null ? Host.Handle : Source?.Handle ?? IntPtr.Zero;
         public WC.MediaElement Media;
         public ColorShaderEffect Effect;
         public WM.ScaleTransform Scale;
@@ -190,7 +193,7 @@ public sealed class VideoWallpaper : IDisposable
         var c = Cfg;
         if (!c.Enabled) { Teardown(); return; }
         string key = Key(c);
-        bool parentOk = _parent != IntPtr.Zero && IsWindow(_parent) && _surfaces.All(s => s.Source == null || GetParent(s.Source.Handle) == _parent);
+        bool parentOk = _parent != IntPtr.Zero && IsWindow(_parent) && _surfaces.All(s => s.Top == IntPtr.Zero || GetParent(s.Top) == _parent);
         if (key == _builtKey && parentOk && _surfaces.Count > 0)
         {
             ApplyLayout();
@@ -208,6 +211,7 @@ public sealed class VideoWallpaper : IDisposable
         }
 
         _parent = DesktopHost.Find(c.Embed, out _embedUsed, out var insertAfter);
+        _insertAfter = insertAfter;
         if (_parent == IntPtr.Zero)
         {
             LastError = L.T("Radna površina nije pronađena (Explorer ne radi?). Pokušavam ponovno.");
@@ -264,16 +268,23 @@ public sealed class VideoWallpaper : IDisposable
 
     private void CreateSurface(Surface s, WE.PixelShader shader, IntPtr insertAfter)
     {
+        var pt = new POINT { X = s.Bounds.X, Y = s.Bounds.Y };
+        ScreenToClient(_parent, ref pt);
+        bool layer = _embedUsed == "progman";
+        if (layer)
+        {
+            // Windows 11 24H2: Progman nema svoju sliku prozora (WS_EX_NOREDIRECTIONBITMAP), pa se obično dijete ne vidi.
+            // Sloj (WS_EX_LAYERED + puna neprozirnost) ima vlastitu površinu; WPF crta u njegovo dijete.
+            s.Host = new HostWindow(_parent, pt.X, pt.Y, s.Bounds.Width, s.Bounds.Height);
+        }
         var p = new WI.HwndSourceParameters("SVITAC pozadina")
         {
-            ParentWindow = _parent,
+            ParentWindow = layer ? s.Host.Handle : _parent,
             WindowStyle = WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_DISABLED,
             ExtendedWindowStyle = WS_EX_NOACTIVATE,
         };
-        var pt = new POINT { X = s.Bounds.X, Y = s.Bounds.Y };
-        ScreenToClient(_parent, ref pt);
-        p.PositionX = pt.X;
-        p.PositionY = pt.Y;
+        p.PositionX = layer ? 0 : pt.X;
+        p.PositionY = layer ? 0 : pt.Y;
         p.Width = s.Bounds.Width;
         p.Height = s.Bounds.Height;
         s.Source = new WI.HwndSource(p) { SizeToContent = W.SizeToContent.Manual };
@@ -323,15 +334,20 @@ public sealed class VideoWallpaper : IDisposable
         s.Source.RootVisual = root;
 
         IntPtr h = s.Source.Handle;
-        if (_embedUsed == "progman")
+        if (layer)
         {
-            // Windows 11 24H2+: Progman nema vlastitu sliku prozora, pa prozor mora biti sloj (layered)
-            long ex = GetWindowLongPtr(h, GWL_EXSTYLE).ToInt64();
-            SetWindowLongPtr(h, GWL_EXSTYLE, new IntPtr(ex | WS_EX_LAYERED));
-            SetLayeredWindowAttributes(h, 0, 255, LWA_ALPHA);
+            SetWindowPos(h, IntPtr.Zero, 0, 0, s.Bounds.Width, s.Bounds.Height, SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOZORDER);
+            // odmah ispod ikona (SHELLDLL_DefView), iznad Explorerove slike (WorkerW)
+            SetWindowPos(s.Host.Handle, insertAfter != IntPtr.Zero ? insertAfter : HWND_BOTTOM, pt.X, pt.Y, s.Bounds.Width, s.Bounds.Height,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW);
         }
-        SetWindowPos(h, insertAfter != IntPtr.Zero ? insertAfter : HWND_BOTTOM, pt.X, pt.Y, s.Bounds.Width, s.Bounds.Height,
-            SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        else
+            SetWindowPos(h, insertAfter != IntPtr.Zero ? insertAfter : HWND_BOTTOM, pt.X, pt.Y, s.Bounds.Width, s.Bounds.Height,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        IntPtr top = s.Top;
+        GetWindowRect(top, out var wr);
+        Log.Write($"Pozadina: prozor {s.Device} 0x{top.ToInt64():X} (ex 0x{GetWindowLongPtr(top, GWL_EXSTYLE).ToInt64():X}) u 0x{_parent.ToInt64():X} na " +
+                  $"{wr.Left},{wr.Top}–{wr.Right},{wr.Bottom}, vidljiv: {(IsWindowVisible(top) ? "da" : "ne")}, ispod ikona: {(insertAfter == IntPtr.Zero ? "—" : GetWindow(insertAfter, GW_HWNDNEXT) == top ? "da" : "ne")}.");
         media.Play();
     }
 
@@ -399,6 +415,7 @@ public sealed class VideoWallpaper : IDisposable
                 s.Media?.Stop();
                 s.Media?.Close();
                 s.Source?.Dispose();
+                s.Host?.DestroyHandle();
             }
             catch (Exception ex)
             {
@@ -435,13 +452,18 @@ public sealed class VideoWallpaper : IDisposable
         var c = Cfg;
         if (!c.Enabled) return;
         // Explorer se ponovno pokrenuo ili je nestao prozor: izgradi iznova
-        if (_parent == IntPtr.Zero || !IsWindow(_parent) || _surfaces.Any(s => s.Source != null && GetParent(s.Source.Handle) != _parent))
+        if (_parent == IntPtr.Zero || !IsWindow(_parent) || _surfaces.Any(s => s.Top != IntPtr.Zero && GetParent(s.Top) != _parent))
         {
             Log.Write("Pozadina: radna površina se promijenila (Explorer ponovno pokrenut?) – ponovno ugrađujem.");
             _builtKey = "";
             Rebuild();
             return;
         }
+        // Explorer zna prerasporediti prozore: sloj mora ostati odmah ispod ikona
+        if (_embedUsed == "progman" && _insertAfter != IntPtr.Zero && IsWindow(_insertAfter))
+            foreach (var s in _surfaces.Where(x => x.Host != null))
+                if (GetWindow(_insertAfter, GW_HWNDNEXT) != s.Host.Handle && _surfaces.Count(x => x.Host != null) == 1)
+                    SetWindowPos(s.Host.Handle, _insertAfter, 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
         bool dark = c.PauseWhenDark && _engine.LightsOff;
         var covered = c.PauseFullscreen || c.PauseMaximized ? CoveredScreens(c.PauseMaximized) : new HashSet<string>();
         bool anyChange = false;
@@ -630,7 +652,9 @@ public sealed class VideoWallpaper : IDisposable
     private const int WS_EX_NOACTIVATE = 0x08000000, WS_EX_LAYERED = 0x00080000;
     private const int GWL_EXSTYLE = -20;
     private const uint LWA_ALPHA = 0x2;
-    private const uint SWP_NOACTIVATE = 0x0010, SWP_SHOWWINDOW = 0x0040;
+    private const uint SWP_NOACTIVATE = 0x0010, SWP_SHOWWINDOW = 0x0040, SWP_NOZORDER = 0x0004, SWP_NOMOVE = 0x0002, SWP_NOSIZE = 0x0001;
+    private const uint GW_HWNDNEXT = 2;
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
     private static readonly IntPtr HWND_BOTTOM = new(1);
 
     [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X, Y; }
@@ -659,6 +683,34 @@ public sealed class VideoWallpaper : IDisposable
     [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(IntPtr mon, ref MONITORINFOEX mi);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder sb, int max);
+}
+
+/// <summary>Prazan sloj (WS_EX_LAYERED, potpuno neproziran) u Progmanu; u njemu je WPF prozor s videom.</summary>
+internal sealed class HostWindow : NativeWindow
+{
+    [DllImport("user32.dll")] private static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+
+    public HostWindow(IntPtr parent, int x, int y, int w, int h)
+    {
+        CreateHandle(new CreateParams
+        {
+            Caption = "SVITAC pozadina (sloj)",
+            ClassName = null,
+            Parent = parent,
+            X = x, Y = y, Width = w, Height = h,
+            Style = 0x40000000 /* WS_CHILD */ | 0x10000000 /* WS_VISIBLE */ | 0x04000000 /* WS_CLIPSIBLINGS */ | 0x02000000 /* WS_CLIPCHILDREN */ | 0x08000000 /* WS_DISABLED */,
+            ExStyle = 0x00080000 /* WS_EX_LAYERED */ | 0x08000000 /* WS_EX_NOACTIVATE */
+        });
+        SetLayeredWindowAttributes(Handle, 0, 255, 0x2 /* LWA_ALPHA */);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        const int WM_ERASEBKGND = 0x0014, WM_NCHITTEST = 0x0084;
+        if (m.Msg == WM_ERASEBKGND) { m.Result = new IntPtr(1); return; }
+        if (m.Msg == WM_NCHITTEST) { m.Result = new IntPtr(-1); return; }   // HTTRANSPARENT
+        base.WndProc(ref m);
+    }
 }
 
 /// <summary>Traženje prozora iza ikona radne površine (WorkerW / Progman).</summary>
@@ -693,23 +745,19 @@ internal static class DesktopHost
         Log.Write($"Pozadina: Progman 0x{progman.ToInt64():X} (ex 0x{ExStyle(progman):X}), DefView u Progmanu: {(defView != IntPtr.Zero ? "da" : "ne")}, " +
                   $"WorkerW dijete Progmana: {Hex(childWorker)} (ex 0x{ExStyle(childWorker):X}), WorkerW iza ikona: {Hex(topWorker)}, način: {mode}.");
 
-        if (mode == "progman")
+        if (mode != "progman" && topWorker != IntPtr.Zero)
         {
-            used = "progman";
-            insertAfter = defView;
-            return progman;
-        }
-        if (topWorker != IntPtr.Zero)
-        {
+            // do Windowsa 11 23H2: zaseban WorkerW iza prozora s ikonama
             used = "workerw";
             return topWorker;
         }
-        if (childWorker != IntPtr.Zero)
+        if (mode == "workerw" && childWorker != IntPtr.Zero)
         {
-            // Windows 11 24H2+: WorkerW je dijete Progmana, ispod ikona
+            // ručno odabrano: dijete WorkerW-a u Progmanu (na 24H2 se obično ne vidi)
             used = "workerw-24h2";
             return childWorker;
         }
+        // Windows 11 24H2+: sloj u Progmanu, odmah ispod ikona (SHELLDLL_DefView), iznad Explorerove slike (WorkerW)
         used = "progman";
         insertAfter = defView;
         return progman;
