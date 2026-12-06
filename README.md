@@ -2,7 +2,7 @@
 
 # SVITAC
 
-Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury**, uređajima **ASUS Aura, MSI Mystic Light, Corsair i Razer Chroma** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**. Svi uređaji prate iste efekte.
+Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury**, uređajima **ASUS Aura, MSI Mystic Light, Corsair i Razer Chroma** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**, a u **Google Homeu** se pojavi kao Matter svjetlo. Svi uređaji prate iste efekte.
 
 SVITAC upravlja osvjetljenjem svake tipke, efektima, makroima na G tipkama i profilima. Živi kao mala ikona u trayu, bez servisa u pozadini i bez telemetrije. Nema vanjskih ovisnosti: uređajima upravlja izravno preko USB-a (Logitechov HID++ 2.0 protokol) i SMBus-a, na isti način kao OpenRGB.
 
@@ -63,6 +63,13 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 - Pri izlazu se lampe vraćaju u stanje od prije SVITCA (ili gase), a gase se i kad se ugase monitori.
 
 ![Lampe](docs/screenshots/lampe.png)
+
+### Google Home (Matter, nije isprobano na uređajima)
+- **SVITAC kao Matter uređaj:** stranica *Google Home* pokrene mali most (`svitac-matter.exe`, [matter.js](https://github.com/matter-js/matter.js)) koji se Google Homeu predstavi preko Wi-Fi mreže, bez Home Assistanta i bez Threada.
+- **Svjetlo u boji:** paljenje i gašenje sve rasvjete, svjetlina profila i boja („Hey Google, set Svitac to red“). Boja privremeno oboji sve jednom bojom; promjena u SVITCU vraća efekt profila.
+- **Efekti kao prekidači:** odabrani efekti (zadano Duga, Disanje, Izmjena boja, Vatra, Aurora, Spektar) su zasebni uređaji s imenom po želji („Hey Google, turn on Vatra“).
+- **Uparivanje:** QR kod i ručni kod na stranici, uz gumb za pravilo u vatrozidu. Za testni uređaj treba Matter integracija u [Google Home Developer Consoleu](https://console.home.google.com/) s Vendor ID `0xFFF1` i Product ID `0x8000`.
+- U `log.txt` su retci `Matter: …`.
 
 ### Video pozadina radne površine (Windows 10 i 11)
 - **Video iza ikona:** SVITAC vrti odabrani video (MP4 i drugi formati koje Windows zna pustiti) kao pozadinu radne površine, bez zvuka i u krug.
@@ -135,6 +142,8 @@ Ako neka tipka ne reagira, idi u **Postavke → Ispitivač i ispravak zona**:
 1. Instaliraj [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 2. Pokreni `build.bat`.
 3. Gotov program je `publish\SVITAC.exe`.
+
+Za Google Home most treba još [Node.js 22](https://nodejs.org/): u mapi `matter` pokreni `npm ci` i `node build.mjs` prije `build.bat` (bez toga SVITAC radi, samo bez stranice Google Home). Vidi [matter/README.md](matter/README.md).
 
 Workflow `build.yml` izradi exe na svaki push. Kad se objavi release, sam ga doda releaseu. Workflow `screenshots.yml` osvježava slike u ovom README-u.
 

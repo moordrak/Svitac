@@ -1,0 +1,20 @@
+{
+  "name": "svitac-matter",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SVITAC Matter most (Google Home i ostali Matter kontroleri), pomoćni proces uz SVITAC.exe",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/run-test.mjs"
+  },
+  "dependencies": {
+    "@matter/main": "0.18.1",
+    "@matter/nodejs": "0.18.1"
+  },
+  "devDependencies": {
+    "@project-chip/matter.js": "0.18.1",
+    "esbuild": "0.25.12",
+    "postject": "1.0.0-alpha.6"
+  }
+}

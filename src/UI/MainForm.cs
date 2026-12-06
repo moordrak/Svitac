@@ -40,6 +40,8 @@ public sealed partial class MainForm : Form
     internal HaPage HaPageForScreenshots => _haPage;
     private WallpaperPage _wallPage;
     internal WallpaperPage WallpaperPageForScreenshots => _wallPage;
+    private MatterPage _matterPage;
+    internal MatterPage MatterPageForScreenshots => _matterPage;
 
     // osvjetljenje
     private KeyboardView _kbView;
@@ -169,6 +171,9 @@ public sealed partial class MainForm : Form
         [EffectType.Glutton] = (L.N("Stvorić"), L.N("Točkice"), L.N("Pozadina"), false, true, false, null),
         [EffectType.Picture] = (null, null, null, false, true, false, L.N("Svaka tipka je jedan piksel slike. Brzina = brzina malih pokreta (zvijezde, plamen, valovi).")),
     };
+
+    /// <summary>Efekti s prevedenim imenima, redom kao u izborniku (za druge stranice).</summary>
+    internal static IEnumerable<(EffectType Type, string Name)> EffectList => Effects.Select(e => (e.Type, L.T(e.Name)));
 
     private static readonly (EffectType Type, string Name, string Help)[] Effects =
     {
@@ -641,6 +646,8 @@ public sealed partial class MainForm : Form
         AddPage(nav, L.T("Lampe"), "\uE82F", L.T("Lampe iz Home Assistanta u bojama teme SVITCA."), _haPage);
         _wallPage = new WallpaperPage(_c);
         AddPage(nav, L.T("Video pozadina"), "\uE7F4", L.T("Video kao pozadina radne površine, u bojama efekta SVITCA, preko jednog ili svih ekrana."), _wallPage);
+        _matterPage = new MatterPage(_c);
+        AddPage(nav, "Google Home", "\uE80F", L.T("SVITAC kao Matter uređaj u Google Homeu: svjetlo u boji i prekidači za efekte, glasom ili iz aplikacije."), _matterPage);
         AddPage(nav, L.T("Makroi"), "\uE765", L.T("G1–G5 tipkovnice u tri banke (M1, M2, M3) i vlastiti makro za svaku tipku miša."), BuildMacroTab());
         AddPage(nav, L.T("Profili"), "\uE8FD", L.T("Svaki profil ima svoje boje i makroe; može se paliti sam prema aplikaciji."), BuildProfilesTab());
         AddPage(nav, L.T("Postavke"), "\uE713", L.T("Pokretanje, jezik, raspored, uređaji i ispravak zona."), BuildSettingsTab());
