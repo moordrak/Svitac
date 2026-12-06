@@ -1,5 +1,16 @@
 # Popis promjena
 
+## v2.14.0
+- **Nova stranica *Google Home*: SVITAC kao Matter uređaj.** Uz SVITAC radi mali most (matter.js) koji se Google Homeu predstavi preko Wi-Fi mreže, bez Home Assistanta. Radi s Google Home zvučnicima i ekranima koji su Matter hubovi (i s Google Home Mini).
+  - **Svjetlo „Svitac“ u boji:** paljenje i gašenje sve rasvjete (isto kao *Ugasi osvjetljenje* u traci), svjetlina profila i boja. Boja iz Google Homea privremeno oboji sve uređaje jednom bojom; čim u SVITCU promijeniš efekt, boju ili profil, vraća se efekt profila (ili klikni *Vrati efekt profila*).
+  - **Efekti kao prekidači:** svaki odabrani efekt je zaseban uređaj u Google Homeu („Hey Google, turn on Vatra“). Upaljen prekidač prebaci profil na taj efekt (ostali se sami ugase), ugašen vraća efekt od prije. Popis i imena se biraju na stranici (zadano: Duga, Disanje, Izmjena boja, Vatra, Aurora, Spektar).
+  - Google Home pokazuje stvarno stanje SVITCA: kad promijeniš efekt, svjetlinu ili ugasiš rasvjetu u SVITCU, to se vidi i u aplikaciji.
+  - **Uparivanje:** QR kod i ručni kod na stranici. Kod je nasumičan i stvara se pri prvom uključivanju; *Novo uparivanje…* briše sva uparivanja i daje novi kod. Gumb *Dopusti u vatrozidu* doda pravilo za most (privatne mreže).
+  - Za testni Matter uređaj u Google Home Developer Consoleu treba Matter integracija s Vendor ID 0xFFF1 i Product ID 0x8000 (istim Google računom kao u aplikaciji Google Home).
+  - Most je ugrađen u SVITAC.exe i pri prvom pokretanju se raspakira u `%LOCALAPPDATA%\SVITAC\matter`. Ako se sruši, SVITAC ga sam ponovno pokrene.
+  - U `log.txt` su retci `Matter: …` (naredbe iz Google Homea, stanje poslano Google Homeu, uparivanja, greške mosta). Za više detalja uključi *Detaljan log mosta*.
+- Kvačica *Ugasi osvjetljenje* u traci prati i gašenje iz Google Homea.
+
 ## v2.13.2
 - **Stranica *Video pozadina* se pomiče:** kad je prozor SVITCA manji, desno je traka za pomicanje u stilu odabrane teme (HUD, Staklo, Grafit, Aurora, Studio), pa se vide sve pločice do dna. Pomiče se i kotačićem miša.
 

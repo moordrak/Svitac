@@ -13,13 +13,13 @@
     <RootNamespace>Svitac</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationVisualStyles>true</ApplicationVisualStyles>
-    <Version>2.13.2</Version>
+    <Version>2.14.0</Version>
     <Product>SVITAC</Product>
     <AssemblyTitle>SVITAC</AssemblyTitle>
     <Company>moordrak</Company>
     <ApplicationIcon>res\svitac.ico</ApplicationIcon>
     <ApplicationManifest>res\app.manifest</ApplicationManifest>
-    <Description>SVITAC – upravljanje RGB rasvjetom (Logitech G815, G502 X PLUS, ASRock Polychrome, Kingston Fury, ASUS, MSI, Corsair, Razer, WLED, Home Assistant)</Description>
+    <Description>SVITAC – upravljanje RGB rasvjetom (Logitech G815, G502 X PLUS, ASRock Polychrome, Kingston Fury, ASUS, MSI, Corsair, Razer, WLED, Home Assistant, Google Home)</Description>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <NoWarn>CA1416;CS8632</NoWarn>
   </PropertyGroup>
@@ -38,6 +38,11 @@
     <!-- PawnIO (službeni instalacijski program i SMBus modul), vidi third_party/pawnio/README.md -->
     <EmbeddedResource Include="third_party\pawnio\PawnIO_setup.exe" LogicalName="PawnIO_setup.exe" />
     <EmbeddedResource Include="third_party\pawnio\SmbusI801.bin" LogicalName="SmbusI801.bin" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('third_party\matter\svitac-matter.exe.br')">
+    <!-- Matter most za Google Home (matter.js u jednoj Node exe datoteci, Brotli), izrađuje ga matter\build.mjs; vidi matter/README.md -->
+    <EmbeddedResource Include="third_party\matter\svitac-matter.exe.br" LogicalName="svitac-matter.exe.br" />
   </ItemGroup>
 
   <ItemGroup>

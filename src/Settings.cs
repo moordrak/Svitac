@@ -324,6 +324,23 @@ public sealed class AppSettings
 
     // video pozadina radne površine (2.13.0+)
     public WallpaperSettings Wallpaper = new();
+
+    // Google Home preko Matter mosta (2.14.0+)
+    public bool MatterEnabled;
+    /// <summary>Kod za uparivanje (8 znamenki), diskriminator i serijski broj; stvaraju se pri prvom uključivanju.</summary>
+    public int MatterPasscode;
+    public int MatterDiscriminator = -1;
+    public string MatterSerial = "";
+    public int MatterPort = 5540;
+    /// <summary>Testni Vendor ID i Product ID (isti moraju biti u Google Home Developer Consoleu).</summary>
+    public int MatterVendorId = 0xFFF1;
+    public int MatterProductId = 0x8000;
+    /// <summary>Ime svjetla u Google Homeu.</summary>
+    public string MatterLightName = "Svitac";
+    /// <summary>Efekti koji su u Google Homeu zasebni prekidači (null = zadani popis).</summary>
+    public List<MatterEffectConfig> MatterEffects;
+    /// <summary>U log.txt piši sve poruke matter.js (za traženje grešaka).</summary>
+    public bool MatterDebugLog;
 }
 
 public enum FanMode { Bios, Fixed, Curve }
@@ -540,6 +557,22 @@ public static class SettingsStore
         s.HaExitKelvin = Math.Clamp(s.HaExitKelvin, 2000, 6500);
         s.HaExitBrightness = Math.Clamp(s.HaExitBrightness, 1, 100);
         s.HaSnapshots ??= new();
+        s.MatterEffects ??= new()
+        {
+            new() { Effect = nameof(EffectType.Wave), Name = "Duga" },
+            new() { Effect = nameof(EffectType.Breathing), Name = "Disanje" },
+            new() { Effect = nameof(EffectType.ColorCycle), Name = "Izmjena boja" },
+            new() { Effect = nameof(EffectType.Fire), Name = "Vatra" },
+            new() { Effect = nameof(EffectType.Aurora), Name = "Aurora" },
+            new() { Effect = nameof(EffectType.Spectrum), Name = "Spektar" },
+        };
+        s.MatterEffects.RemoveAll(e => e == null || !Enum.TryParse<EffectType>(e.Effect, out var et) || et == EffectType.Off);
+        foreach (var e in s.MatterEffects) e.Name ??= "";
+        s.MatterSerial ??= "";
+        s.MatterLightName ??= "Svitac";
+        if (s.MatterPort is < 1024 or > 65535) s.MatterPort = 5540;
+        if (s.MatterVendorId is <= 0 or > 0xFFFF) s.MatterVendorId = 0xFFF1;
+        if (s.MatterProductId is <= 0 or > 0xFFFF) s.MatterProductId = 0x8000;
         if (!new[] { "dark", "onboard", "color", "palette", "effect" }.Contains(s.ExitKeyboard))
             s.ExitKeyboard = s.LightsOffOnExit ? "dark" : "onboard";
         if (s.ExitEffect != "breathe") s.ExitEffect = "cycle";

@@ -86,10 +86,15 @@ internal sealed class ScreenshotRunner : ApplicationContext
             await Task.Delay(1200);
             Save(form, dir, "pozadina.png");
 
+            form.MatterPageForScreenshots.ShowDemo();
+            form.ShowPage(6);
+            await Task.Delay(1200);
+            Save(form, dir, "google-home.png");
+
             string[] pages = { "makroi.png", "profili.png", "postavke.png" };
             for (int i = 0; i < pages.Length; i++)
             {
-                form.ShowPage(i + 6);
+                form.ShowPage(i + 7);
                 await Task.Delay(1200);
                 Save(form, dir, pages[i]);
             }
@@ -117,10 +122,10 @@ internal sealed class ScreenshotRunner : ApplicationContext
                 form.ShowPage(1);
                 await Task.Delay(1200);
                 Save(form, dir, $"tema-{id}-mis.png");
-                form.ShowPage(7);
+                form.ShowPage(8);
                 await Task.Delay(1000);
                 Save(form, dir, $"tema-{id}-profili.png");
-                form.ShowPage(8);
+                form.ShowPage(9);
                 await Task.Delay(1000);
                 Save(form, dir, $"tema-{id}-postavke.png");
             }

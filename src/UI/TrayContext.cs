@@ -106,6 +106,8 @@ internal sealed class TrayContext : ApplicationContext
         _open.Text = L.T("Otvori SVITAC");
         _profilesMenu.Text = L.T("Profil");
         _lightsOff.Text = L.T("Ugasi osvjetljenje");
+        // rasvjetu može ugasiti i Google Home, pa kvačica prati stvarno stanje
+        if (_lightsOff.Checked != _c.UserLightsOff) _lightsOff.Checked = _c.UserLightsOff;
         _reconnect.Text = L.T("Ponovno spoji uređaje");
         _exit.Text = L.T("Izlaz");
         _status.Text = L.T("Uređaji u efektima");

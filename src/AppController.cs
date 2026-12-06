@@ -35,6 +35,10 @@ public sealed class AppController : IDisposable
     /// <summary>WLED uređaji su se promijenili (na UI niti).</summary>
     public event Action WledChanged;
     public HomeAssistantManager Ha { get; } = new();
+    /// <summary>Google Home preko Matter mosta (2.14.0+).</summary>
+    public MatterBridge Matter { get; } = new();
+    /// <summary>Stanje Matter mosta se promijenilo (na UI niti).</summary>
+    public event Action MatterChanged;
     /// <summary>Home Assistant: veza ili popis lampi su se promijenili (na UI niti).</summary>
     public event Action HaChanged;
     /// <summary>Nove boje za lampe u Home Assistantu (na UI niti).</summary>
@@ -98,6 +102,11 @@ public sealed class AppController : IDisposable
         // nakon učitavanja popisa zna se koje lampe nemaju boju, pa se ciljevi ponovno izračunaju
         Ha.Changed += () => _ui.Post(_ => { if (!_disposed) { UpdateHa(); HaChanged?.Invoke(); StateChanged?.Invoke(); } }, null);
         Ram.Changed += () => _ui.Post(_ => OnRamChanged(), null);
+        Matter.Changed += () => _ui.Post(_ => { if (!_disposed) MatterChanged?.Invoke(); }, null);
+        Matter.LightCommand += on => _ui.Post(_ => { if (!_disposed) OnMatterLight(on); }, null);
+        Matter.LevelCommand += v => _ui.Post(_ => { if (!_disposed) OnMatterLevel(v); }, null);
+        Matter.ColorCommand += c => _ui.Post(_ => { if (!_disposed) OnMatterColor(c); }, null);
+        Matter.EffectCommand += (id, on) => _ui.Post(_ => { if (!_disposed) OnMatterEffect(id, on); }, null);
         Pc.SwapRG = Settings.PcSwapRG;
         Pc.Changed += () => _ui.Post(_ => OnPcChanged(), null);
         Mouse.HostMode = Settings.MouseHostMode;
@@ -135,7 +144,7 @@ public sealed class AppController : IDisposable
         _connectTimer.Start();
 
         _watchTimer = new System.Windows.Forms.Timer { Interval = 1000 };
-        _watchTimer.Tick += (_, _) => { WatchForeground(); if (_haCycling) UpdateHa(); };
+        _watchTimer.Tick += (_, _) => { WatchForeground(); if (_haCycling) UpdateHa(); PushMatterState(); };
         _watchTimer.Start();
 
         _saveTimer = new System.Windows.Forms.Timer { Interval = 1500 };
@@ -157,6 +166,7 @@ public sealed class AppController : IDisposable
         Microsoft.Win32.SystemEvents.PowerModeChanged += OnPowerModeChanged;
         UpdateHook();
         ApplyExclusions();
+        if (Settings.MatterEnabled) MatterSettingsChanged();
     }
 
     // ------------------------------------------------------------ spajanje
@@ -226,7 +236,7 @@ public sealed class AppController : IDisposable
     private void Apply(Profile p)
     {
         EffectiveProfile = p;
-        Engine.SetConfig(SettingsStore.Clone(p.Lighting));
+        Engine.SetConfig(BuildActiveLighting(p));
         UpdateHook();
         ApplySolidModes();
         StateChanged?.Invoke();
@@ -235,6 +245,7 @@ public sealed class AppController : IDisposable
     public void SetActiveProfile(string name)
     {
         if (Settings.Profiles.All(p => p.Name != name)) return;
+        ClearMatterColor();
         Settings.ActiveProfile = name;
         Apply(ManualProfile);
         SaveSoon();
@@ -243,22 +254,154 @@ public sealed class AppController : IDisposable
     /// <summary>Pozvati nakon svake izmjene osvjetljenja u nekom profilu.</summary>
     public void LightingChanged(Profile p)
     {
+        // promjena u sučelju (ili tipkom miša) poništava boju iz Google Homea
+        if (p == EffectiveProfile) ClearMatterColor(apply: false);
+        ApplyLighting(p);
+    }
+
+    private void ApplyLighting(Profile p)
+    {
         if (p == EffectiveProfile)
         {
-            Engine.SetConfig(SettingsStore.Clone(p.Lighting));
+            Engine.SetConfig(BuildActiveLighting(p));
             UpdateHook();
             ApplySolidModes();
         }
         SaveSoon();
+        PushMatterState();
+    }
+
+    // ------------------------------------------------------------ Google Home (Matter)
+
+    /// <summary>Boja iz Google Homea: dok je postavljena, sve svijetli tom bojom (statično), a profil ostaje netaknut.</summary>
+    public Color? MatterColor { get; private set; }
+    /// <summary>Osvjetljenje koje stvarno svijetli: profil, ili profil s bojom iz Google Homea.</summary>
+    public LightingConfig ActiveLighting { get; private set; } = new();
+    private EffectType? _matterPrevEffect;
+
+    private LightingConfig BuildActiveLighting(Profile p)
+    {
+        var l = SettingsStore.Clone(p.Lighting);
+        if (MatterColor is Color c)
+        {
+            l.Effect = EffectType.Static;
+            l.KeyColors = new();
+            l.For(EffectType.Static).Color1 = ColorUtil.ToHex(c);
+        }
+        ActiveLighting = SettingsStore.Clone(l);
+        return l;
+    }
+
+    public void ClearMatterColor(bool apply = true)
+    {
+        if (MatterColor == null) return;
+        MatterColor = null;
+        Log.Write("Matter: boja iz Google Homea poništena, vraćen efekt profila");
+        if (apply && EffectiveProfile != null) ApplyLighting(EffectiveProfile);
+        MatterChanged?.Invoke();
+    }
+
+    /// <summary>Uključi, isključi ili ponovno pokreni most nakon promjene postavki na stranici Google Home.</summary>
+    public void MatterSettingsChanged(bool restart = true)
+    {
+        SaveSoon();
+        if (!Settings.MatterEnabled)
+        {
+            Task.Run(Matter.Stop);
+            return;
+        }
+        if (Settings.MatterPasscode == 0 || !MatterBridge.IsValidPasscode(Settings.MatterPasscode)
+            || Settings.MatterDiscriminator is < 0 or > 4095 || string.IsNullOrEmpty(Settings.MatterSerial))
+            MatterBridge.NewIdentity(Settings);
+        if (restart || !Matter.Running) Task.Run(() => Matter.Start(Settings));
+        PushMatterState();
+    }
+
+    public void ResetMatterPairing()
+    {
+        Task.Run(() => Matter.ResetPairing(Settings));
+        SaveSoon();
+    }
+
+    /// <summary>Javi mostu što SVITAC trenutno radi (most šalje dalje samo promjene).</summary>
+    private void PushMatterState()
+    {
+        if (!Settings.MatterEnabled || _disposed || EffectiveProfile == null) return;
+        var l = ActiveLighting;
+        bool on = !_userLightsOff && l.Effect != EffectType.Off;
+        int level = (int)Math.Round(Math.Clamp(l.Brightness, 1, 100) * 254 / 100.0);
+        var color = MatterColor ?? HaThemeColors()[0];
+        string fx = Settings.MatterEffects.Any(e => e.Effect == l.Effect.ToString()) && MatterColor == null ? l.Effect.ToString() : "";
+        Matter.PushState(on, level, color, fx);
+    }
+
+    private void OnMatterLight(bool on)
+    {
+        var p = EffectiveProfile;
+        if (on && p != null && p.Lighting.Effect == EffectType.Off)
+        {
+            p.Lighting.Effect = EffectType.Static;
+            ApplyLighting(p);
+            EffectChangedExternally?.Invoke();
+        }
+        SetLightsOff(!on);
+        PushMatterState();
+    }
+
+    private void OnMatterLevel(int level)
+    {
+        var p = EffectiveProfile;
+        if (p == null) return;
+        int pct = Math.Clamp((int)Math.Round(level * 100 / 254.0), 1, 100);
+        if (p.Lighting.Brightness == pct) return;
+        p.Lighting.Brightness = pct;
+        ApplyLighting(p);
+        EffectChangedExternally?.Invoke();
+    }
+
+    private void OnMatterColor(Color c)
+    {
+        var p = EffectiveProfile;
+        if (p == null) return;
+        MatterColor = c;
+        ApplyLighting(p);
+        MatterChanged?.Invoke();
+    }
+
+    private void OnMatterEffect(string id, bool on)
+    {
+        var p = EffectiveProfile;
+        if (p == null || !Enum.TryParse<EffectType>(id, out var fx)) return;
+        if (on)
+        {
+            if (Settings.MatterEffects.All(e => e.Effect != p.Lighting.Effect.ToString())) _matterPrevEffect = p.Lighting.Effect;
+            MatterColor = null;
+            p.Lighting.Effect = fx;
+            ApplyLighting(p);
+            if (_userLightsOff) SetLightsOff(false);
+        }
+        else
+        {
+            if (p.Lighting.Effect != fx) { PushMatterState(); return; }
+            // ugašen efekt: vrati efekt od prije Google Homea (ili statično)
+            p.Lighting.Effect = _matterPrevEffect is EffectType prev && prev != EffectType.Off ? prev : EffectType.Static;
+            ApplyLighting(p);
+        }
+        EffectChangedExternally?.Invoke();
+        MatterChanged?.Invoke();
     }
 
     /// <summary>Sve ugašeno: „Ugasi osvjetljenje“ u traci ili efekt Isključeno (gasi i miš i računalo u načinu jedne boje).</summary>
-    public bool AllDark => Engine.LightsOff || EffectiveProfile?.Lighting?.Effect == EffectType.Off;
+    public bool AllDark => Engine.LightsOff || (EffectiveProfile != null && ActiveLighting.Effect == EffectType.Off);
+
+    /// <summary>Korisnik je ugasio rasvjetu (traka ili Google Home).</summary>
+    public bool UserLightsOff => _userLightsOff;
 
     public void SetLightsOff(bool off)
     {
         _userLightsOff = off;
         UpdateLightsOff();
+        PushMatterState();
     }
 
     /// <summary>Monitori su ugašeni (štednja energije) i zato je ugašena i rasvjeta.</summary>
@@ -465,7 +608,7 @@ public sealed class AppController : IDisposable
     // ------------------------------------------------------------ hook
 
     private bool EffectNeedsPresses =>
-        EffectiveProfile?.Lighting.Effect is EffectType.Reactive or EffectType.Ripple or EffectType.TypingHeatmap;
+        EffectiveProfile != null && ActiveLighting.Effect is EffectType.Reactive or EffectType.Ripple or EffectType.TypingHeatmap;
 
     private void UpdateHook()
     {
@@ -927,7 +1070,7 @@ public sealed class AppController : IDisposable
     /// <summary>Boje teme za lampe: boje trenutnog efekta (statično = Boja 1, efekti s prijelazom = sve boje u upotrebi).</summary>
     public Color[] HaThemeColors()
     {
-        var lc = EffectiveProfile?.Lighting;
+        var lc = EffectiveProfile == null ? null : ActiveLighting;
         if (lc == null) return new[] { Color.FromArgb(0, 200, 255) };
         var p = lc.Current;
         string[] hex = lc.Effect == EffectType.Static ? new[] { p.Color1 ?? lc.Color1 }
@@ -949,7 +1092,7 @@ public sealed class AppController : IDisposable
         if (Settings.HaEnabled && !IsExcluded("ha"))
         {
             var colors = HaBrightColors(HaThemeColors());
-            int bri = Math.Clamp(EffectiveProfile?.Lighting?.Brightness ?? 100, 0, 100);
+            int bri = Math.Clamp(EffectiveProfile != null ? ActiveLighting.Brightness : 100, 0, 100);
             int i = 0;
             var lights = Ha.Lights;
             // stalna Boja N: ako je tamna, uzima se prva sljedeća svijetla boja teme
@@ -1219,6 +1362,7 @@ public sealed class AppController : IDisposable
         if (Recorder.IsRecording) Recorder.Stop();
         Hook.Dispose();
         Wallpaper.Dispose();
+        var matterTask = Task.Run(Matter.Dispose);
         Engine.Dispose();
         // lampe u Home Assistantu idu preko mreže (oblak ~1 s), pa usporedo s ostalim uređajima
         Microsoft.Win32.SystemEvents.SessionEnding -= OnSessionEnding;
@@ -1235,6 +1379,7 @@ public sealed class AppController : IDisposable
         Rgb.Release(dark);
         Settings.RgbDevices = Rgb.SnapshotConfigs();
         try { haTask.Wait(12000); } catch { }
+        try { matterTask.Wait(5000); } catch { }
         Ha.Dispose();
         if (Settings.HaEnabled) Settings.HaSnapshots = Ha.SnapshotsCopy();   // što nije vraćeno, vraća se pri sljedećem izlazu
         Settings.WledDevices = Wled.SnapshotConfigs();

@@ -24,6 +24,19 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: matter/package-lock.json
+      - name: Matter most (svitac-matter.exe)
+        working-directory: matter
+        run: |
+          npm ci
+          node build.mjs
+      - name: Test Matter mosta (uparivanje i naredbe s pravim kontrolerom)
+        working-directory: matter
+        run: node test/run-test.mjs dist\svitac-matter.exe
       - name: Publish
         run: >
           dotnet publish SVITAC.csproj -c Release -r win-x64 --self-contained true
