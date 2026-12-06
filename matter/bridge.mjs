@@ -16,6 +16,7 @@ import { OnOffPlugInUnitDevice } from "@matter/main/devices/on-off-plug-in-unit"
 import { AggregatorEndpoint } from "@matter/main/endpoints/aggregator";
 import { QrCode } from "@matter/main/types";
 import { readFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
 import { createInterface } from "node:readline";
 
 // ------------------------------------------------------------------ log i poruke
@@ -49,6 +50,25 @@ if (!cfgPath) {
 const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
 // spremište matter.js (fabrics, ključevi…) u SVITAC mapi, ne u %APPDATA%\matter
 Environment.default.vars.set("storage.path", cfg.storagePath);
+
+// mrežni adapteri: popis za SVITAC (dijagnostika i izbor), a po želji most radi samo na jednom
+// (npr. kad VirtualBox ili VPN adapteri zbune Google Home)
+const nets = Object.entries(networkInterfaces())
+    .filter(([, infos]) => infos?.length && !infos[0].internal)
+    .map(([name, infos]) => ({
+        name,
+        ipv4: infos.filter(i => i.family === "IPv4" || i.family === 4).map(i => i.address),
+        ipv6: infos.filter(i => i.family === "IPv6" || i.family === 6).map(i => i.address),
+    }));
+emit({ ev: "interfaces", list: nets });
+if (cfg.networkInterface) {
+    if (nets.some(n => n.name === cfg.networkInterface)) {
+        Environment.default.vars.set("mdns.networkInterface", cfg.networkInterface);
+        log(`samo adapter "${cfg.networkInterface}"`);
+    } else {
+        log(`adapter "${cfg.networkInterface}" ne postoji, koristim sve`);
+    }
+}
 
 const lightName = cfg.lightName || "Svitac";
 const effects = Array.isArray(cfg.effects) ? cfg.effects : [];

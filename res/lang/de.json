@@ -1008,5 +1008,7 @@
   "Most nije pronađen.": "Bridge nicht gefunden.",
   "Pravilo u vatrozidu je dodano (privatne mreže).": "Firewall-Regel hinzugefügt (private Netzwerke).",
   "Pravilo u vatrozidu nije dodano.": "Firewall-Regel wurde nicht hinzugefügt.",
-  "SVITAC kao Matter uređaj u Google Homeu: svjetlo u boji i prekidači za efekte, glasom ili iz aplikacije.": "SVITAC als Matter-Gerät in Google Home: eine Farbleuchte und Schalter für Effekte, per Sprache oder App."
+  "SVITAC kao Matter uređaj u Google Homeu: svjetlo u boji i prekidači za efekte, glasom ili iz aplikacije.": "SVITAC als Matter-Gerät in Google Home: eine Farbleuchte und Schalter für Effekte, per Sprache oder App.",
+  "Mrežni adapter": "Netzwerkadapter",
+  "Automatski (svi adapteri)": "Automatisch (alle Adapter)"
 }

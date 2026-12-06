@@ -341,6 +341,8 @@ public sealed class AppSettings
     public List<MatterEffectConfig> MatterEffects;
     /// <summary>U log.txt piši sve poruke matter.js (za traženje grešaka).</summary>
     public bool MatterDebugLog;
+    /// <summary>Mrežni adapter na kojem most radi (prazno = svi).</summary>
+    public string MatterInterface = "";
 }
 
 public enum FanMode { Bios, Fixed, Curve }
@@ -569,6 +571,7 @@ public static class SettingsStore
         s.MatterEffects.RemoveAll(e => e == null || !Enum.TryParse<EffectType>(e.Effect, out var et) || et == EffectType.Off);
         foreach (var e in s.MatterEffects) e.Name ??= "";
         s.MatterSerial ??= "";
+        s.MatterInterface ??= "";
         s.MatterLightName ??= "Svitac";
         if (s.MatterPort is < 1024 or > 65535) s.MatterPort = 5540;
         if (s.MatterVendorId is <= 0 or > 0xFFFF) s.MatterVendorId = 0xFFF1;

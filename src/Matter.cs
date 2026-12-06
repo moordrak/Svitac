@@ -46,6 +46,8 @@ public sealed class MatterBridge : IDisposable
     public string Status { get; private set; } = "";
     public bool StatusIsError { get; private set; }
     public MatterPairing Pairing { get; private set; }
+    /// <summary>Mrežni adapteri koje most vidi (ime, IPv4, IPv6).</summary>
+    public IReadOnlyList<(string Name, string[] Ipv4, string[] Ipv6)> Interfaces { get; private set; } = Array.Empty<(string, string[], string[])>();
     /// <summary>Putanja do raspakiranog mosta (za pravilo vatrozida).</summary>
     public string ExePath { get; private set; }
 
@@ -114,6 +116,7 @@ public sealed class MatterBridge : IDisposable
                 ["vendorId"] = s.MatterVendorId,
                 ["productId"] = s.MatterProductId,
                 ["serial"] = s.MatterSerial,
+                ["networkInterface"] = s.MatterInterface ?? "",
                 ["lightName"] = string.IsNullOrWhiteSpace(s.MatterLightName) ? "Svitac" : s.MatterLightName.Trim(),
                 ["softwareVersion"] = VersionNumber(),
                 ["softwareVersionString"] = Application.ProductVersion.Split('+')[0],
@@ -348,6 +351,20 @@ public sealed class MatterBridge : IDisposable
                     bool on = msg["on"]?.GetValue<bool>() ?? true;
                     Log.Write($"Matter: Google Home → efekt {id} {(on ? "upali" : "ugasi")}");
                     EffectCommand?.Invoke(id, on);
+                    break;
+                }
+                case "interfaces":
+                {
+                    var list = msg["list"]?.AsArray().Select(n => (
+                        n["name"]?.GetValue<string>() ?? "",
+                        n["ipv4"]?.AsArray().Select(a => a.GetValue<string>()).ToArray() ?? Array.Empty<string>(),
+                        n["ipv6"]?.AsArray().Select(a => a.GetValue<string>()).ToArray() ?? Array.Empty<string>())).ToList()
+                        ?? new();
+                    Interfaces = list;
+                    foreach (var (name, v4, v6) in list)
+                        Log.Write($"Matter: adapter „{name}“: IPv4 {(v4.Length > 0 ? string.Join(", ", v4) : "—")}; IPv6 {(v6.Length > 0 ? string.Join(", ", v6) : "—")}");
+                    if (!list.Any(i => i.Item3.Any(a => a.StartsWith("fe80", StringComparison.OrdinalIgnoreCase))))
+                        Log.Write("Matter: UPOZORENJE: nijedan adapter nema IPv6 (fe80::) adresu; Google Home Matter treba IPv6");
                     break;
                 }
                 case "identify":
