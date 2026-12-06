@@ -1,5 +1,10 @@
 # Popis promjena
 
+## v2.14.1
+- **Google Home: upozorenje kad mrežni adapter nema IPv6.** Google Home zvučnici Matter uređaje dohvaćaju samo preko IPv6. Ako pravi adapter računala (npr. *Ethernet*) nema IPv6, mobitel SVITAC upari preko IPv4, ali je on poslije u Google Homeu „izvanmrežno“. Stranica *Google Home* sada to javlja i kaže kako uključiti IPv6.
+- Na stranici *Google Home* može se odabrati **mrežni adapter** na kojem most radi (zadano: svi). Korisno kad virtualni adapteri (Hyper-V, WSL, VirtualBox, VPN) zbune Google Home.
+- U `log.txt` se pri pokretanju mosta vide svi mrežni adapteri s IPv4 i IPv6 adresama (`Matter: adapter …`).
+
 ## v2.14.0
 - **Nova stranica *Google Home*: SVITAC kao Matter uređaj.** Uz SVITAC radi mali most (matter.js) koji se Google Homeu predstavi preko Wi-Fi mreže, bez Home Assistanta. Radi s Google Home zvučnicima i ekranima koji su Matter hubovi (i s Google Home Mini).
   - **Svjetlo „Svitac“ u boji:** paljenje i gašenje sve rasvjete (isto kao *Ugasi osvjetljenje* u traci), svjetlina profila i boja. Boja iz Google Homea privremeno oboji sve uređaje jednom bojom; čim u SVITCU promijeniš efekt, boju ili profil, vraća se efekt profila (ili klikni *Vrati efekt profila*).

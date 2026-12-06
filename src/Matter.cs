@@ -363,8 +363,13 @@ public sealed class MatterBridge : IDisposable
                     Interfaces = list;
                     foreach (var (name, v4, v6) in list)
                         Log.Write($"Matter: adapter „{name}“: IPv4 {(v4.Length > 0 ? string.Join(", ", v4) : "—")}; IPv6 {(v6.Length > 0 ? string.Join(", ", v6) : "—")}");
-                    if (!list.Any(i => i.Item3.Any(a => a.StartsWith("fe80", StringComparison.OrdinalIgnoreCase))))
-                        Log.Write("Matter: UPOZORENJE: nijedan adapter nema IPv6 (fe80::) adresu; Google Home Matter treba IPv6");
+                    // Google Home zvučnici s Matter uređajima razgovaraju samo preko IPv6: pravi adapter bez IPv6
+                    // znači da uparivanje (mobitel, IPv4) uspije, a uređaj je poslije „izvanmrežno“
+                    var noV6 = list.Where(i => IsPhysical(i.Item1) && i.Item2.Any(IsLanIpv4)
+                        && !i.Item3.Any(a => a.StartsWith("fe80", StringComparison.OrdinalIgnoreCase))).Select(i => i.Item1).ToList();
+                    Ipv6Missing = noV6.Count > 0 ? string.Join(", ", noV6) : null;
+                    if (Ipv6Missing != null)
+                        Log.Write($"Matter: UPOZORENJE: adapter „{Ipv6Missing}“ nema IPv6 (fe80::); Google Home ga neće moći dohvatiti. Uključi IPv6 u svojstvima adaptera.");
                     break;
                 }
                 case "identify":
@@ -397,6 +402,20 @@ public sealed class MatterBridge : IDisposable
             || line.Contains(" NOTICE ") || line.StartsWith("  Caused by") || line.StartsWith("Error"))
             Log.Write("Matter: [js] " + line.TrimEnd());
     }
+
+    /// <summary>Pravi (ne virtualni) adapter: Hyper-V/WSL, VirtualBox, VMware, VPN i Bluetooth se preskaču.</summary>
+    public static bool IsPhysical(string name)
+    {
+        string n = name.ToLowerInvariant();
+        string[] skip = { "vethernet", "virtualbox", "vmware", "hyper-v", "wsl", "loopback", "bluetooth", "tailscale", "zerotier", "wireguard", "openvpn", "tap-", "vpn", "docker" };
+        return !skip.Any(n.Contains);
+    }
+
+    private static bool IsLanIpv4(string ip) =>
+        ip.StartsWith("192.168.") || ip.StartsWith("10.") || (ip.StartsWith("172.") && int.TryParse(ip.Split('.')[1], out int b) && b is >= 16 and <= 31);
+
+    /// <summary>Imena pravih adaptera bez IPv6 (null = sve u redu).</summary>
+    public string Ipv6Missing { get; private set; }
 
     private static string FirstLine(string s) => (s ?? "").Split('\n')[0].Trim();
 

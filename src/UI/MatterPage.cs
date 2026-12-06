@@ -336,6 +336,11 @@ internal sealed class MatterPage : Panel
         _tPaired.Set(p == null || !s.MatterEnabled ? "—" : p.Commissioned ? (p.Fabrics > 1 ? p.Fabrics.ToString() + "×" : L.T("da")) : L.T("ne"));
         _status.Text = !s.MatterEnabled ? L.T("Isključeno.") : m.Status;
         _status.ForeColor = s.MatterEnabled && m.StatusIsError ? Theme.Warn : SystemColors.GrayText;
+        if (s.MatterEnabled && m.Ipv6Missing != null)
+        {
+            _status.Text = L.F("Adapter {0} nema IPv6. Google Home zvučnici Matter uređaje dohvaćaju samo preko IPv6, pa će SVITAC biti „izvanmrežno“. Uključi Internet Protocol Version 6 (TCP/IPv6) u svojstvima adaptera i ponovno pokreni SVITAC.", m.Ipv6Missing);
+            _status.ForeColor = Theme.Warn;
+        }
 
         bool show = s.MatterEnabled && p != null;
         _qr.Matrix = show ? p.QrMatrix : null;

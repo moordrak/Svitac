@@ -1010,5 +1010,6 @@
   "Pravilo u vatrozidu nije dodano.": "La règle de pare-feu n’a pas été ajoutée.",
   "SVITAC kao Matter uređaj u Google Homeu: svjetlo u boji i prekidači za efekte, glasom ili iz aplikacije.": "SVITAC comme appareil Matter dans Google Home : une lampe couleur et des interrupteurs pour les effets, à la voix ou depuis l’app.",
   "Mrežni adapter": "Carte réseau",
-  "Automatski (svi adapteri)": "Automatique (toutes les cartes)"
+  "Automatski (svi adapteri)": "Automatique (toutes les cartes)",
+  "Adapter {0} nema IPv6. Google Home zvučnici Matter uređaje dohvaćaju samo preko IPv6, pa će SVITAC biti „izvanmrežno“. Uključi Internet Protocol Version 6 (TCP/IPv6) u svojstvima adaptera i ponovno pokreni SVITAC.": "La carte {0} n’a pas d’IPv6. Les enceintes Google Home n’atteignent les appareils Matter qu’en IPv6, SVITAC apparaîtra donc « hors ligne ». Activez Protocole Internet version 6 (TCP/IPv6) dans les propriétés de la carte et redémarrez SVITAC."
 }
