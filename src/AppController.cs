@@ -84,6 +84,7 @@ public sealed class AppController : IDisposable
     {
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         Settings = SettingsStore.Load();
+        AudioDevices.SelectedId = Settings.AudioDevice;
         Engine = new LightingEngine(Keyboard) { Fps = Settings.Fps, Mouse = Mouse, Pc = Pc, Ram = Ram, Wled = Wled, Rgb = Rgb };
         EffectRenderer.CpuTempSource = () => Fans.IsReady ? Fans.Snapshot?.CpuTemp : null;
         Wled.Load(Settings.WledDevices);

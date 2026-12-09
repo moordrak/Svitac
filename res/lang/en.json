@@ -1034,5 +1034,14 @@
   "↓ odozgo prema dolje": "↓ top to bottom",
   "Dodaj paletu": "Add palette",
   "— svoje boje —": "— own colours —",
-  "Efektu možeš odabrati i paletu: prekidač tada upali efekt u toj paleti (npr. „Matrix šuma“). Svaka paleta s popisa Palete boja je također prekidač: upaljena oboji efekt koji upravo svijetli, pa „upali Matrix“ i zatim „upali Šuma“ daje Matrix u paleti Šuma. Imena neka budu različita od imena efekata.": "You can also pick a palette for an effect: the switch then turns on the effect in that palette (e.g. “Matrix forest”). Each palette in the Colour palettes list is a switch too: turned on, it colours the effect that is currently running, so “turn on Matrix” and then “turn on Forest” gives Matrix in the Forest palette. Keep these names different from the effect names."
+  "Efektu možeš odabrati i paletu: prekidač tada upali efekt u toj paleti (npr. „Matrix šuma“). Svaka paleta s popisa Palete boja je također prekidač: upaljena oboji efekt koji upravo svijetli, pa „upali Matrix“ i zatim „upali Šuma“ daje Matrix u paleti Šuma. Imena neka budu različita od imena efekata.": "You can also pick a palette for an effect: the switch then turns on the effect in that palette (e.g. “Matrix forest”). Each palette in the Colour palettes list is a switch too: turned on, it colours the effect that is currently running, so “turn on Matrix” and then “turn on Forest” gives Matrix in the Forest palette. Keep these names different from the effect names.",
+  "Glasno": "Loud",
+  "Brzina = koliko brzo razina pada. Smjer: ↑ i ↓ = okomito (razina raste odozdo ili odozgo), ostalo = vodoravno iz sredine prema rubovima. Lijeva polovica tipkovnice je lijevi kanal, desna desni.": "Speed = how fast the level falls. Direction: ↑ and ↓ = vertical (the level rises from the bottom or from the top), others = horizontal from the centre to the edges. The left half of the keyboard is the left channel, the right half the right channel.",
+  "Brzina = koliko brzo bljesak nestaje. Osjetljivost = koliko slab udarac basa još bljesne.": "Speed = how fast the flash fades. Sensitivity = how weak a bass hit can be and still flash.",
+  "Osjetljivost na bas: {0}": "Bass sensitivity: {0}",
+  "Zvuk za zvučne efekte:": "Sound for audio effects:",
+  "Zadani izlaz u Windowsima": "Windows default output",
+  "Odabrani uređaj (nije spojen)": "Selected device (not connected)",
+  "Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Neki virtualni izlazi (npr. Voicemeeter VAIO) ne daju zvuk za snimanje: tada odaberi stvarne zvučnike ili ulaz (npr. „Ulaz: Voicemeeter Out B1“). Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.": "The device the music plays on (speakers, headphones …). Sound (VU meter), Spectrum and Bass pulse listen to the sound going to it. Some virtual outputs (e.g. Voicemeeter VAIO) give no sound for capture: then pick the real speakers or an input (e.g. “Input: Voicemeeter Out B1”). If the selected device is not connected, the Windows default output is used.",
+  "Ulaz: {0}": "Input: {0}"
 }

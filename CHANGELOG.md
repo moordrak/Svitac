@@ -2,6 +2,14 @@
 
 # Popis promjena
 
+## v2.17.0
+- ***Bas puls* ponovno reagira na bas.** Udarac se više ne traži na logaritamskoj (dB) skali, gdje pravi udarac bubnja rijetko prijeđe prag, nego na samom signalu: zvuk ide kroz niskopropusni filtar (~150 Hz), a udarac je nagli porast energije basa iznad prosjeka zadnjih ~1,2 s. Detekcija radi na svakom uzorku zvuka, a ne po sličicama, pa ne propušta kratke udarce i ne ovisi o glasnoći.
+  - Novi klizač **Osjetljivost na bas** (1–100, zadano 50) ispod boja efekta: veća vrijednost = bljesne i na slabije udarce.
+  - Glazba bez basa (samo visoki tonovi, šum) više ne pali bljeskove; između dva bljeska prođe najmanje 180 ms.
+- **Zvuk (VU metar): okomiti smjer.** Na efektu *Zvuk (VU metar)* sada se može birati smjer: ↑ = razina raste odozdo prema gore, ↓ = odozgo prema dolje, ostali = vodoravno iz sredine prema rubovima kao dosad. Lijeva polovica tipkovnice je lijevi kanal, desna desni.
+- **Izbor izlaza zvuka za zvučne efekte.** U *Postavke → Općenito* je novi izbornik *Zvuk za zvučne efekte*: *Zadani izlaz u Windowsima* (kao dosad) ili određeni uređaj (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls tada slušaju taj uređaj, i kad zadani izlaz u Windowsima nije on. Na popisu su i ulazi (*Ulaz: …*, npr. Voicemeeter Out B1), jer neki virtualni izlazi (npr. Voicemeeter VAIO) daju samo tišinu za snimanje, iako VU radi; tada u logu piše `Zvuk: stižu samo nule …`. Ako odabrani uređaj nije spojen, koristi se zadani izlaz. U `log.txt` redak `Zvuk (loopback): "<uređaj>" …` pokazuje koji se uređaj sluša.
+- **Dijagnostika zvuka.** Za Spektar i Bas puls u `log.txt` svakih 30 s ide redak `Zvuk: … paketa (… tihih), … uzoraka, vrh … dBFS, bas …, udaraca basa …`, a greška u crtanju efekta upisuje se kao `Efekt …` (prije se nije nigdje vidjela).
+
 ## v2.16.0
 - **Google Home / Matter: palete boja.** Na stranici *Google Home*, u okviru *Efekti u Google Homeu*, je novi popis *Palete boja* s gumbom *Dodaj paletu*. Svaka paleta s popisa je zaseban prekidač u Google Homeu i Home Assistantu: upaljena oboji efekt koji upravo svijetli tom paletom (isto kao klik na paletu na stranici *Osvjetljenje*). Tako „upali Matrix“ pa „upali Šuma“ daje Matrix u paleti Šuma. Zadano: Šuma, Ocean, Vatra paleta, Cyberpunk, Polarna svjetlost; mogu se dodati i vlastite palete.
   - Uz svaki efekt na popisu sada se može odabrati i paleta. Takav prekidač (npr. „Matrix šuma“) jednom naredbom upali efekt u toj paleti. Isti efekt može biti na popisu više puta s različitim paletama.

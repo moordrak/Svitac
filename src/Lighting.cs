@@ -36,9 +36,9 @@ public sealed partial class EffectRenderer : IDisposable
     private AudioAnalyzer _analyzer;
     private readonly float[] _bands = new float[16];
     private readonly float[] _bandHold = new float[16];
-    private float _bassAvg, _beatEnv, _fastLevel;
-    private double _lastBeat = -10, _lastT;
-    private int _beatCount;
+    private float _beatEnv, _bassGlow;
+    private double _lastT;
+    private int _beatCount, _seenBeats = -1;
     private readonly Random _rnd = new();
     private double[] _keyA = Array.Empty<double>(), _keyB = Array.Empty<double>();
     private Color[] _keyFrom = Array.Empty<Color>(), _keyTo = Array.Empty<Color>();
@@ -91,7 +91,7 @@ public sealed partial class EffectRenderer : IDisposable
         }
 
         if (cfg.Effect != EffectType.Audio) { _audio?.Dispose(); _audio = null; }
-        if (!IsAudioEffect(cfg.Effect)) { _analyzer?.Dispose(); _analyzer = null; }
+        if (!IsAudioEffect(cfg.Effect)) { _analyzer?.Dispose(); _analyzer = null; _seenBeats = -1; }
         double dt = Math.Clamp(t - _lastT, 0, 0.25);
         _lastT = t;
         if (_keyA.Length != keys.Length)
@@ -199,9 +199,12 @@ public sealed partial class EffectRenderer : IDisposable
                 _lvlL = (float)Math.Max(l, _lvlL * decay);
                 _lvlR = (float)Math.Max(r, _lvlR * decay);
                 const int steps = 12;   // diskretni koraci: tipke istog koraka dijele boju → manje USB paketa
+                // smjer: ↑ (4) okomito odozdo, ↓ (2) okomito odozgo; ostalo vodoravno iz sredine prema rubovima.
+                // Lijeva polovica tipkovnice je lijevi kanal, desna desni.
+                int vuDir = ep.Direction;
                 foreach (var key in keys)
                 {
-                    double d = Math.Abs(key.NX - 0.5) * 2;
+                    double d = vuDir switch { 4 => 1 - key.NY, 2 => key.NY, _ => Math.Abs(key.NX - 0.5) * 2 };
                     double lvl = Math.Min(1, (key.NX < 0.5 ? _lvlL : _lvlR) * 1.25);
                     int lit = (int)Math.Round(lvl * steps);
                     int step = Math.Min(steps - 1, (int)(d * steps));
@@ -233,19 +236,23 @@ public sealed partial class EffectRenderer : IDisposable
             case EffectType.BassPulse:
             {
                 // bas puls: na svaki udarac basa tipkovnica bljesne i promijeni boju
+                // (udarce otkriva AudioAnalyzer na svakom uzorku zvuka, ne po sličicama)
                 _analyzer ??= StartAnalyzer();
-                _analyzer.Analyze(_bands, out float level, out float bass);
-                _bassAvg = _bassAvg <= 0 ? bass : _bassAvg + (bass - _bassAvg) * (float)Math.Min(1, dt * 2.5);
-                if (bass > 0.35f && bass > _bassAvg * 1.18f && t - _lastBeat > 0.11)
+                _analyzer.Sensitivity = Math.Clamp(ep.Sensitivity, 1, 100) / 100f;
+                bool sound = _analyzer.Analyze(_bands, out _, out _);
+                int beats = _analyzer.BeatCount;
+                if (_seenBeats < 0 || beats < _seenBeats) _seenBeats = beats;   // novi analizator: bez lažnog bljeska
+                if (beats != _seenBeats)
                 {
-                    _lastBeat = t;
+                    _seenBeats = beats;
                     _beatCount++;
                     _beatEnv = 1;
                 }
                 _beatEnv *= (float)Math.Exp(-dt / Math.Clamp(0.18 / speed, 0.05, 0.8));
-                _fastLevel = Math.Max(level, _fastLevel * (float)Math.Exp(-dt / 0.15));
+                float bassNow = sound ? _analyzer.BassLevel : 0;
+                _bassGlow = Math.Max(bassNow, _bassGlow * (float)Math.Exp(-dt / 0.12));
                 var beatColor = _beatCount % 2 == 0 ? c1 : c2;
-                double k = Math.Min(1, _beatEnv + _fastLevel * 0.25);
+                double k = Math.Min(1, _beatEnv + _bassGlow * _bassGlow * 0.3);
                 k = Math.Round(k * 16) / 16;
                 var col = ColorUtil.Lerp(bg, beatColor, k);
                 foreach (var key in keys) frame[key.Zone] = col;
@@ -442,6 +449,7 @@ public sealed partial class EffectRenderer : IDisposable
 
     private static AudioAnalyzer StartAnalyzer()
     {
+        Log.Write("Zvuk: pokrećem hvatanje zvuka za Spektar / Bas puls.");
         var a = new AudioAnalyzer();
         a.Start();
         return a;
@@ -519,6 +527,8 @@ public sealed class LightingEngine : IDisposable
     public volatile bool LightsOff;
     public volatile int TestZone = -1;
     public string LastError { get; private set; }
+    private string _lastRenderError;
+    private double _lastRenderErrorT;
 
     /// <summary>Stvarni broj okvira u sekundi poslanih tipkovnici i prosječno trajanje slanja jednog okvira.</summary>
     public double MeasuredFps { get; private set; }
@@ -769,6 +779,14 @@ public sealed class LightingEngine : IDisposable
             catch (Exception ex)
             {
                 LastError = ex.Message;
+                // ista greška se upisuje najviše jednom u minuti (inače bi svaka sličica punila log)
+                string sig = cfg?.Effect + ": " + ex.GetType().Name + ": " + ex.Message;
+                if (sig != _lastRenderError || _clock.Elapsed.TotalSeconds - _lastRenderErrorT > 60)
+                {
+                    _lastRenderError = sig;
+                    _lastRenderErrorT = _clock.Elapsed.TotalSeconds;
+                    Log.Write("Efekt " + sig + " | " + ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim());
+                }
             }
 
             lock (_snapshot) Array.Copy(_frame, _snapshot, _frame.Length);
@@ -1038,6 +1056,7 @@ internal interface IMMDeviceEnumerator
 {
     [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
     [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
+    [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
 }
 
 [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -1105,7 +1124,13 @@ internal sealed class AudioMeter : IDisposable
     private static IAudioMeterInformation Create()
     {
         var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
-        Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0 /* eRender */, 1 /* eMultimedia */, out IMMDevice dev));
+        var dev = AudioDevices.Open(en, out _);
+        if (AudioDevices.IsCapture(dev))
+        {
+            // mjerač ulaza radi samo dok netko snima; VU tada čita zadani izlaz u Windowsima
+            Marshal.ReleaseComObject(dev);
+            Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0 /* eRender */, 1 /* eMultimedia */, out dev));
+        }
         Guid iid = typeof(IAudioMeterInformation).GUID;
         Marshal.ThrowExceptionForHR(dev.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out object o));
         return (IAudioMeterInformation)o;
