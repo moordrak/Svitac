@@ -83,6 +83,7 @@ internal sealed class AudioAnalyzer : IDisposable
     private int _statBeats, _statHops;
     private double _statMaxRatio, _statSum;
     private long _statFrames;
+    private int _statPackets, _statSilent;
     private float _statPeak;
 
     /// <summary>Broj otkrivenih udaraca basa od pokretanja (raste za 1 na svaki udarac).</summary>
@@ -159,8 +160,8 @@ internal sealed class AudioAnalyzer : IDisposable
         // jedan redak svakih 30 s: stižu li uzorci, koliko je glasno i koliko je udaraca basa
         string bass = _statHops > 0 ? $"{10 * Math.Log10(Math.Max(1e-12, _statSum / _statHops)):0} dBFS" : "tiho";
         double peakDb = 20 * Math.Log10(Math.Max(1e-6, _statPeak));
-        Log.Write($"Zvuk: {_statFrames} uzoraka u 30 s, vrh {peakDb:0} dBFS, bas {bass}, udaraca basa {_statBeats}, najveći omjer {_statMaxRatio:0.00} (prag {BeatThreshold:0.00}, osjetljivost {_sensitivity * 100:0})");
-        _statBeats = _statHops = 0; _statSum = _statMaxRatio = 0; _statFrames = 0; _statPeak = 0;
+        Log.Write($"Zvuk: {_statPackets} paketa ({_statSilent} tihih), {_statFrames} uzoraka u 30 s, vrh {peakDb:0} dBFS, bas {bass}, udaraca basa {_statBeats}, najveći omjer {_statMaxRatio:0.00} (prag {BeatThreshold:0.00}, osjetljivost {_sensitivity * 100:0})");
+        _statBeats = _statHops = 0; _statSum = _statMaxRatio = 0; _statFrames = 0; _statPeak = 0; _statPackets = _statSilent = 0;
     }
 
     public AudioAnalyzer()
@@ -259,8 +260,10 @@ internal sealed class AudioAnalyzer : IDisposable
                     bool silent = (flags & 0x2) != 0;
                     lock (_lock)
                     {
+                        _statPackets++;
                         if (silent || n == 0)
                         {
+                            _statSilent++;
                             for (int f = 0; f < frames; f++) Push(0);
                         }
                         else if (isFloat && bits == 32)

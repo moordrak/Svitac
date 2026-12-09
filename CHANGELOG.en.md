@@ -4,6 +4,13 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.17.0
+- **Bass pulse reacts to bass again.** A hit is no longer looked for on a logarithmic (dB) scale, where a real kick drum rarely crossed the threshold, but on the signal itself: the sound goes through a low-pass filter (~150 Hz) and a hit is a sudden rise of bass energy above the average of the last ~1.2 s. Detection runs on every audio sample rather than per frame, so short hits are not missed and it does not depend on volume.
+  - New **Bass sensitivity** slider (1–100, default 50) below the effect colours: higher = flashes on weaker hits too.
+  - Music without bass (only highs, noise) no longer triggers flashes; at least 180 ms pass between two flashes.
+- **Sound (VU meter): vertical direction.** The *Sound (VU meter)* effect now has a direction: ↑ = the level rises from the bottom, ↓ = from the top, others = horizontal from the centre to the edges as before. The left half of the keyboard is the left channel, the right half the right channel.
+- **Sound diagnostics.** For Spectrum and Bass pulse, `log.txt` gets a line every 30 s: `Zvuk: … paketa (… tihih), … uzoraka, vrh … dBFS, bas …, udaraca basa …`, and an error while drawing an effect is written as `Efekt …` (it used to be invisible).
+
 ## v2.16.0
 - **Google Home / Matter: colour palettes.** On the *Google Home* page, in the *Effects in Google Home* box, there is a new *Colour palettes* list with an *Add palette* button. Each palette in the list is a separate switch in Google Home and Home Assistant: turned on, it colours the effect that is currently running with that palette (the same as clicking a palette on the *Lighting* page). So “turn on Matrix” and then “turn on Forest” gives Matrix in the Forest palette. Defaults: Šuma, Ocean, Vatra paleta, Cyberpunk, Polarna svjetlost (rename them as you like); your own palettes can be added too.
   - Every effect in the list can now also have a palette. Such a switch (e.g. “Matrix forest”) turns on the effect in that palette with one command. The same effect can be in the list several times with different palettes.
