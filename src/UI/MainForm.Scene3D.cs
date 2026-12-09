@@ -54,10 +54,10 @@ public sealed partial class MainForm
         return row;
     }
 
-    private static NumericUpDown Num(decimal min, decimal max, int width = 64) =>
-        new() { Minimum = min, Maximum = max, Width = width, Margin = new Padding(3, 3, 8, 3) };
+    private static NumericUpDown Num(decimal min, decimal max, int width = 60) =>
+        new() { Minimum = min, Maximum = max, Width = width, Margin = new Padding(3, 3, 6, 3) };
 
-    private static Label NumLbl(string text, int width = 52) =>
+    private static Label NumLbl(string text, int width = 62) =>
         new() { Text = text, AutoSize = false, Width = width, Height = 22, Margin = new Padding(3, 6, 0, 3) };
 
     /// <summary>Kontrole 3D scene: mjere kućišta i stola, stranica, dodavanje i odabrani uređaj.</summary>
