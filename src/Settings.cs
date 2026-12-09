@@ -339,6 +339,8 @@ public sealed class AppSettings
     public string MatterLightName = "Svitac";
     /// <summary>Efekti koji su u Google Homeu zasebni prekidači (null = zadani popis).</summary>
     public List<MatterEffectConfig> MatterEffects;
+    /// <summary>Palete koje se u Google Homeu pojave kao prekidači (2.16.0+).</summary>
+    public List<MatterPaletteConfig> MatterPalettes;
     /// <summary>U log.txt piši sve poruke matter.js (za traženje grešaka).</summary>
     public bool MatterDebugLog;
 }
@@ -568,7 +570,17 @@ public static class SettingsStore
             new() { Effect = nameof(EffectType.Spectrum), Name = "Spektar" },
         };
         s.MatterEffects.RemoveAll(e => e == null || !Enum.TryParse<EffectType>(e.Effect, out var et) || et == EffectType.Off);
-        foreach (var e in s.MatterEffects) e.Name ??= "";
+        foreach (var e in s.MatterEffects) { e.Name ??= ""; e.Palette ??= ""; }
+        s.MatterPalettes ??= new()
+        {
+            new() { Palette = "suma", Name = "Šuma" },
+            new() { Palette = "ocean", Name = "Ocean" },
+            new() { Palette = "vatra", Name = "Vatra paleta" },
+            new() { Palette = "cyberpunk", Name = "Cyberpunk" },
+            new() { Palette = "aurora", Name = "Polarna svjetlost" },
+        };
+        s.MatterPalettes.RemoveAll(p => p == null || string.IsNullOrWhiteSpace(p.Palette));
+        foreach (var p in s.MatterPalettes) p.Name ??= "";
         s.MatterSerial ??= "";
         s.MatterLightName ??= "Svitac";
         if (s.MatterPort is < 1024 or > 65535) s.MatterPort = 5540;

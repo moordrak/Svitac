@@ -72,7 +72,8 @@ Before the first launch, fully close Logitech G HUB, including from the tray.
 ### Google Home (Matter, not tested on devices)
 - **SVITAC as a Matter device:** the *Google Home* page starts a small bridge (`svitac-matter.exe`, [matter.js](https://github.com/matter-js/matter.js)) that presents itself to Google Home over Wi-Fi, without Home Assistant and without Thread.
 - **A colour light:** turning all lighting on and off, profile brightness and colour ("Hey Google, set Svitac to red"). A colour temporarily paints everything in a single colour; any change in SVITAC brings back the profile's effect.
-- **Effects as switches:** the selected effects (by default Rainbow, Breathing, Colour cycle, Fire, Aurora, Spectrum) are separate devices with names of your choice ("Hey Google, turn on Fire"). The default switch names are in Croatian (e.g. "Vatra" for Fire) and can be renamed on the page.
+- **Effects as switches:** the selected effects (by default Rainbow, Breathing, Colour cycle, Fire, Aurora, Spectrum) are separate devices with names of your choice ("Hey Google, turn on Fire"). The default switch names are in Croatian (e.g. "Vatra" for Fire) and can be renamed on the page. An effect can also get a palette ("turn on Matrix forest").
+- **Palettes as switches:** the selected colour palettes are separate devices that colour the effect that is currently running ("turn on Matrix", then "turn on Forest").
 - **Pairing:** a QR code and a manual code on the page, with a button that adds a firewall rule. A test device needs a Matter integration in the [Google Home Developer Console](https://console.home.google.com/) with Vendor ID `0xFFF1` and Product ID `0x8000`.
 - `log.txt` contains `Matter: …` lines.
 

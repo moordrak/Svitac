@@ -1031,5 +1031,8 @@
   "← zdesna nalijevo": "← de droite à gauche",
   "↑ odozdo prema gore": "↑ de bas en haut",
   "→ slijeva nadesno": "→ de gauche à droite",
-  "↓ odozgo prema dolje": "↓ de haut en bas"
+  "↓ odozgo prema dolje": "↓ de haut en bas",
+  "Dodaj paletu": "Ajouter une palette",
+  "— svoje boje —": "— couleurs propres —",
+  "Efektu možeš odabrati i paletu: prekidač tada upali efekt u toj paleti (npr. „Matrix šuma“). Svaka paleta s popisa Palete boja je također prekidač: upaljena oboji efekt koji upravo svijetli, pa „upali Matrix“ i zatim „upali Šuma“ daje Matrix u paleti Šuma. Imena neka budu različita od imena efekata.": "Tu peux aussi choisir une palette pour un effet : l’interrupteur allume alors l’effet dans cette palette (p. ex. « Matrix forêt »). Chaque palette de la liste Palettes de couleurs est aussi un interrupteur : allumée, elle colore l’effet en cours, donc « allume Matrix » puis « allume Forêt » donne Matrix dans la palette Forêt. Choisis des noms différents de ceux des effets."
 }

@@ -77,4 +77,16 @@ public static class Palettes
         new("bih", L.N("Bosna i Hercegovina"), L.N("Zastave"), new[] { "#002395", "#002395", "#FECB00", "#FFFFFF", "#002395", "#FECB00", "#FFFFFF", "#002395" }),
         new("duga", L.N("Klasična duga"), L.N("Zastave"), new[] { "#FF0000", "#FF7A00", "#FFDD00", "#7DDC00", "#00CC44", "#00B5D8", "#0055FF", "#8A2BE2" }),
     };
+
+    /// <summary>Boje palete (ugrađene ili vlastite) kao hex; null ako je nema.</summary>
+    public static string[] ColorsOf(string id, AppSettings s)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        var c = All.FirstOrDefault(p => p.Id == id)?.Colors ?? s?.CustomPalettes?.FirstOrDefault(p => p.Id == id)?.Colors;
+        return c is { Length: > 0 } ? c : null;
+    }
+
+    /// <summary>Naziv palete za prikaz (preveden); Id ako je nema.</summary>
+    public static string NameOf(string id, AppSettings s) =>
+        All.FirstOrDefault(p => p.Id == id) is { } d ? L.T(d.Name) : s?.CustomPalettes?.FirstOrDefault(p => p.Id == id)?.Name ?? id;
 }

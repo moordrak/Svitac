@@ -2431,7 +2431,10 @@ public sealed partial class MainForm : Form
             : L.F("Paleta „{0}“ primijenjena na efekt {1}.", name, EffectName(lc.Effect));
     }
 
-    private static void ApplyPaletteTo(EffectParams ep, EffectType e, string[] colors, string id)
+    /// <summary>Koristi li efekt boje (pa mu se može dati paleta).</summary>
+    internal static bool UsesColors(EffectType e) => Slots.TryGetValue(e, out var sl) && sl.C1 != null;
+
+    internal static void ApplyPaletteTo(EffectParams ep, EffectType e, string[] colors, string id)
     {
         var slot = Slots.TryGetValue(e, out var sl) ? sl : default;
         if (EffectParams.SupportsMultiColors(e) && slot.C2 != null)
