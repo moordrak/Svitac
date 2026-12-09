@@ -14,7 +14,7 @@ The interface is available in **Croatian, English, German, French, Spanish and I
 
 ![Lighting – rainbow wave](docs/screenshots/osvjetljenje-val.png)
 
-The list of changes by version is in [CHANGELOG.md](CHANGELOG.md) (in Croatian). Up to version 1.8.1 the program was developed in the [moordrak/G815Studio](https://github.com/moordrak/G815Studio) repository, and from v2.0.0 here, with its full history.
+The list of changes by version is in [CHANGELOG.en.md](CHANGELOG.en.md). Up to version 1.8.1 the program was developed in the [moordrak/G815Studio](https://github.com/moordrak/G815Studio) repository, and from v2.0.0 here, with its full history.
 
 ## Download
 
@@ -98,7 +98,7 @@ Before the first launch, fully close Logitech G HUB, including from the tray.
 - **Mouse button macros:** every G502 X PLUS button (except left and right) has its own macro, independent of the bank. The button runs it once you assign it the *SVITAC: this button's macro* action on the *Mouse* page.
 - **A page organised by device:** a *Keyboard* tile (banks and G1–G5), a *Mouse* tile (mouse buttons), a recording bar and, below it, a large panel with the contents of the selected macro.
 - **Steps:** key or key combination, key down/up, delay, type text (including č/ć/š/đ/ž), run a program, **HTTP request** (e.g. a Home Assistant webhook) and **value input**.
-- **Variables:** `{name}`, `{name:url}`, `{datum}` (date), `{vrijeme}` (time), `{clipboard}`, `{status}`, `{odgovor}` (response).
+- **Variables:** `{name}` (a value you enter), `{name:url}`, `{date}`, `{time}`, `{clipboard}`, `{status}`, `{response}`.
 - **Modes:** once, repeat while the key is held, toggle on/off.
 - **Recording** from the program or directly from the keyboard: **MR → type → G key**.
 
