@@ -2,6 +2,12 @@
 
 # Popis promjena
 
+## v2.18.0
+- **WLED traka oko stola rasteže se mišem.** Na stranici *Osvjetljenje → Raspored uređaja*, kad je uključeno *Pomiči uređaje mišem po slici*, okvir WLED trake položene u pravokutnik (sekcije) ima ručke na kutovima i sredinama stranica. Povlačenjem ručke mijenja se širina i visina neovisno, pa okvir može okružiti tipkovnicu, miš i sve ostale uređaje kao prava traka oko stola. LED-ice se razmaknu po novom obliku, a efekti (val, skener …) prate novi okvir. Širina i visina se spremaju u raspored.
+  - Okvir se sada crta ispod tipkovnice i ostalih uređaja, a hvata se (za pomicanje) samo za traku, pa uređaji unutar okvira ostaju dostupni za klik i povlačenje.
+  - Promjena polja *Veličina* za WLED okvir vraća okvir na razmjerni oblik (poništava rastezanje).
+- **Potvrda za *Vrati zadani raspored*.** Gumb više ne briše raspored jednim klikom, nego prvo pita (zadani odgovor je *Ne*).
+
 ## v2.17.0
 - ***Bas puls* ponovno reagira na bas.** Udarac se više ne traži na logaritamskoj (dB) skali, gdje pravi udarac bubnja rijetko prijeđe prag, nego na samom signalu: zvuk ide kroz niskopropusni filtar (~150 Hz), a udarac je nagli porast energije basa iznad prosjeka zadnjih ~1,2 s. Detekcija radi na svakom uzorku zvuka, a ne po sličicama, pa ne propušta kratke udarce i ne ovisi o glasnoći.
   - Novi klizač **Osjetljivost na bas** (1–100, zadano 50) ispod boja efekta: veća vrijednost = bljesne i na slabije udarce.

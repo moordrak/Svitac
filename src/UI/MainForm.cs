@@ -717,6 +717,7 @@ public sealed partial class MainForm : Form
         _kbView.SelectionChanged += (_, _) => UpdateSelInfo();
         _kbView.BankClicked += bank => _c.SetBank(bank);
         _kbView.DeviceMoved += (id, x, y) => _c.MoveDevice(id, x, y);
+        _kbView.DeviceResized += (id, x, y, w, h) => _c.ResizeDevice(id, x, y, w, h);
         _kbView.DeviceClicked += id =>
         {
             var item = _devCombo.Items.OfType<DeviceItem>().FirstOrDefault(d => d.Id == id);
@@ -1033,11 +1034,17 @@ public sealed partial class MainForm : Form
         _devSize.ValueChanged += (_, _) => SaveDevicePlacement();
         sizeRow.Controls.Add(_devSize);
         lay.Controls.Add(sizeRow);
-        lay.Controls.Add(Ui.Btn(L.T("Vrati zadani raspored"), (_, _) => _c.ResetPlacements(), 200));
+        lay.Controls.Add(Ui.Btn(L.T("Vrati zadani raspored"), (_, _) =>
+        {
+            // raspored se slaže ručno i dugo, pa se ne briše jednim slučajnim klikom
+            if (MessageBox.Show(this, L.T("Vratiti sve uređaje na zadana mjesta, oblike i veličine? Trenutni raspored bit će izgubljen."),
+                    L.T("Vrati zadani raspored"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+                _c.ResetPlacements();
+        }, 200));
         lay.Controls.Add(new Label
         {
             AutoSize = true, MaximumSize = new Size(260, 0), ForeColor = SystemColors.GrayText,
-            Text = L.T("Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.")
+            Text = L.T("Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.") + "\n" + L.T("WLED traka oko stola rasteže se za ručke na rubovima i kutovima okvira.")
         });
         controls.Controls.Add(Ui.Group(L.T("Raspored uređaja"), lay));
 
@@ -2036,7 +2043,12 @@ public sealed partial class MainForm : Form
             _devSize.Value = 0;
             _loading = was;
         }
-        else p.Size = (float)_devSize.Value;
+        else
+        {
+            float ns = (float)_devSize.Value;
+            if (ns != p.Size) p.Width = p.Height = 0;   // nova veličina WLED okvira poništava rastezanje mišem
+            p.Size = ns;
+        }
         p.Vertical = p.Shape == "line" && _devVertical.Checked;
         p.Linear = p.Shape == "ring" && _devLinear.Checked;
         p.Reverse = _devReverse.Checked;

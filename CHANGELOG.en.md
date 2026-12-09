@@ -4,6 +4,12 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.18.0
+- **A WLED strip around the desk can be stretched with the mouse.** On *Lighting → Device layout*, with *Move devices on the picture with the mouse* on, the frame of a WLED strip laid out as a rectangle (sections) has handles on its corners and side midpoints. Dragging a handle changes width and height independently, so the frame can surround the keyboard, mouse and all other devices like the real strip around the desk. The LEDs are spread along the new shape and effects (wave, scanner …) follow the new frame. Width and height are saved in the layout.
+  - The frame is now drawn below the keyboard and other devices and is grabbed (to move it) only by the strip itself, so devices inside the frame can still be clicked and dragged.
+  - Changing *Size* for a WLED frame returns it to the proportional shape (cancels the stretch).
+- **Confirmation for *Reset default layout*.** The button no longer wipes the layout with one click; it asks first (default answer *No*).
+
 ## v2.17.0
 - **Bass pulse reacts to bass again.** A hit is no longer looked for on a logarithmic (dB) scale, where a real kick drum rarely crossed the threshold, but on the signal itself: the sound goes through a low-pass filter (~150 Hz) and a hit is a sudden rise of bass energy above the average of the last ~1.2 s. Detection runs on every audio sample rather than per frame, so short hits are not missed and it does not depend on volume.
   - New **Bass sensitivity** slider (1–100, default 50) below the effect colours: higher = flashes on weaker hits too.

@@ -236,6 +236,8 @@
  "Zrcalno (druga polovica ponavlja prvu)": "Specchiato (la seconda metà ripete la prima)",
  "Veličina (0 = zadano):": "Dimensione (0 = predefinita):",
  "Vrati zadani raspored": "Ripristina il layout predefinito",
+ "Vratiti sve uređaje na zadana mjesta, oblike i veličine? Trenutni raspored bit će izgubljen.": "Riportare tutti i dispositivi a posizione, forma e dimensione predefinite? Il layout attuale andrà perso.",
+ "WLED traka oko stola rasteže se za ručke na rubovima i kutovima okvira.": "Una striscia WLED intorno alla scrivania si allunga con le maniglie sui bordi e sugli angoli della cornice.",
  "Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.": "Posiziona i dispositivi sull'immagine come si trovano nel tuo case (ventole come anelli). Effetti come l'onda e lo scanner scorrono così in modo fluido su tutti i dispositivi da sinistra a destra o dall'alto in basso.",
  "Raspored uređaja": "Layout dei dispositivi",
  "Banka:": "Banco:",

@@ -34,6 +34,8 @@ public sealed class KeyboardView : Control
     public event Action<int> BankClicked;
     /// <summary>Uređaj je premješten mišem: id uređaja i novi gornji lijevi kut (jedinice tipki).</summary>
     public event Action<string, float, float> DeviceMoved;
+    /// <summary>WLED okvir (pravokutnik) rastegnut mišem: id, gornji lijevi kut, širina i visina (jedinice tipki).</summary>
+    public event Action<string, float, float, float, float> DeviceResized;
     /// <summary>Kliknut je uređaj u načinu uređivanja rasporeda.</summary>
     public event Action<string> DeviceClicked;
 
@@ -44,6 +46,10 @@ public sealed class KeyboardView : Control
     private bool _moved;
     private Geo _frozenGeo;
     private readonly Dictionary<KeyDef, (float X, float Y, float DX, float DY)> _moveOrig = new();
+    // rastezanje WLED okvira za ručke: rubovi koji se pomiču i okvir na početku povlačenja
+    [Flags] private enum Edge { None = 0, Left = 1, Top = 2, Right = 4, Bottom = 8 }
+    private Edge _resize;
+    private RectangleF _resizeOrig;
     public string HighlightDevice { get; set; }
 
     public bool ArrangeMode
@@ -304,6 +310,9 @@ public sealed class KeyboardView : Control
         }
         if (Theme.Hud) Theme.Brackets(gr, new RectangleF(6, 6, Width - 13, Height - 13), 14, Color.FromArgb(170, Theme.Accent));
 
+        // WLED traka oko stola ide ispod svega ostalog, pa okvir može okružiti tipkovnicu i ostale uređaje
+        DrawRectStrips(gr, g);
+
         // kućište: oštri kutovi, okomiti prijelaz, brušeni aluminij
         var body = new RectangleF(g.Bx, g.By, g.Bw, g.Bh);
         using (var sh = new SolidBrush(Color.FromArgb(120, 0, 0, 0)))
@@ -513,12 +522,7 @@ public sealed class KeyboardView : Control
             var k0 = dev[0];
             var r = g.Dev(k0);
             bool ring = k0.DevShape == "ring";
-            if (k0.DevShape == "rect")
-            {
-                DrawRectFrame(gr, g, k0, r);
-                gr.DrawString(ShortName(k0.DeviceName), font, textBrush, new RectangleF(r.X + 4 * f, r.Y - 16 * f, Math.Max(r.Width, 160 * f), 14 * f), sfNear);
-                continue;
-            }
+            if (k0.DevShape == "rect") continue;     // crta se ranije (DrawRectStrips), ispod tipkovnice
             using (var sh = new GraphicsPath())
             {
                 if (ring) sh.AddEllipse(r.X + 3 * f, r.Y + 5 * f, r.Width, r.Height);
@@ -562,6 +566,24 @@ public sealed class KeyboardView : Control
                 ? new RectangleF(r.X - 40 * f, r.Y - 16 * f, r.Width + 80 * f, 14 * f)
                 : new RectangleF(r.X + 4 * f, r.Y - 16 * f, Math.Max(r.Width, 160 * f), 14 * f);
             gr.DrawString(ShortName(k0.DeviceName), font, textBrush, label, ring ? sfCenter : sfNear);
+        }
+    }
+
+    private void DrawRectStrips(Graphics gr, Geo g)
+    {
+        float f = g.F;
+        var rects = PcDevices.Where(d => d[0].DevShape == "rect").ToList();
+        if (rects.Count == 0) return;
+        using var font = new Font("Segoe UI Semibold", Math.Max(6f, 9f * f), FontStyle.Regular, GraphicsUnit.Pixel);
+        using var sfNear = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap };
+        using var textBrush = new SolidBrush(Muted);
+        // veći okvir prvi, pa manji (ako ih je više) ostaje vidljiv iznad
+        foreach (var dev in rects.OrderByDescending(d => d[0].DevW * d[0].DevH))
+        {
+            var k0 = dev[0];
+            var r = g.Dev(k0);
+            DrawRectFrame(gr, g, k0, r);
+            gr.DrawString(ShortName(k0.DeviceName), font, textBrush, new RectangleF(r.X + 4 * f, r.Y - 16 * f, Math.Max(r.Width, 160 * f), 14 * f), sfNear);
         }
     }
 
@@ -683,7 +705,53 @@ public sealed class KeyboardView : Control
             using var pen = new Pen(hot ? Color.Gold : Color.FromArgb(150, 120, 180, 255), Math.Max(1, (hot ? 2f : 1.4f) * f)) { DashStyle = DashStyle.Dash };
             using var path = Rounded(r, 6 * f);
             gr.DrawPath(pen, path);
+            if (_arrange && d.DevShape == "rect")
+            {
+                // ručke za rastezanje: kutovi i sredine stranica
+                float hs = Math.Max(7, 9 * f);
+                using var hb = new SolidBrush(hot ? Color.Gold : Color.FromArgb(220, 120, 180, 255));
+                using var hp = new Pen(Color.FromArgb(200, 0, 0, 0), 1);
+                foreach (var hpnt in Handles(g.Dev(d)).Select(h => h.P))
+                {
+                    var hr = new RectangleF(hpnt.X - hs / 2, hpnt.Y - hs / 2, hs, hs);
+                    gr.FillRectangle(hb, hr);
+                    gr.DrawRectangle(hp, hr.X, hr.Y, hr.Width, hr.Height);
+                }
+            }
         }
+    }
+
+    private static IEnumerable<(PointF P, Edge E)> Handles(RectangleF r)
+    {
+        float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
+        yield return (new PointF(r.Left, r.Top), Edge.Left | Edge.Top);
+        yield return (new PointF(cx, r.Top), Edge.Top);
+        yield return (new PointF(r.Right, r.Top), Edge.Right | Edge.Top);
+        yield return (new PointF(r.Right, cy), Edge.Right);
+        yield return (new PointF(r.Right, r.Bottom), Edge.Right | Edge.Bottom);
+        yield return (new PointF(cx, r.Bottom), Edge.Bottom);
+        yield return (new PointF(r.Left, r.Bottom), Edge.Left | Edge.Bottom);
+        yield return (new PointF(r.Left, cy), Edge.Left);
+    }
+
+    /// <summary>Ručka WLED okvira pod mišem (samo u načinu uređivanja rasporeda).</summary>
+    private (KeyDef Dev, Edge E) HandleAt(Point p)
+    {
+        var g = _geo ?? ComputeGeo();
+        if (g == null) return (null, Edge.None);
+        float tol = Math.Max(7, 8 * g.F);
+        foreach (var d in Devices.Where(d => d.DevShape == "rect").OrderBy(d => d.DevW * d.DevH))
+            foreach (var (hp, e) in Handles(g.Dev(d)))
+                if (Math.Abs(p.X - hp.X) <= tol && Math.Abs(p.Y - hp.Y) <= tol) return (d, e);
+        return (null, Edge.None);
+    }
+
+    private static Cursor EdgeCursor(Edge e)
+    {
+        if (e == Edge.Left || e == Edge.Right) return Cursors.SizeWE;
+        if (e == Edge.Top || e == Edge.Bottom) return Cursors.SizeNS;
+        if (e == (Edge.Left | Edge.Top) || e == (Edge.Right | Edge.Bottom)) return Cursors.SizeNWSE;
+        return Cursors.SizeNESW;
     }
 
     private string DeviceAt(Point p)
@@ -691,8 +759,11 @@ public sealed class KeyboardView : Control
         var g = _geo ?? ComputeGeo();
         if (g == null) return null;
         // najmanji okvir pobjeđuje (manji uređaj iznad većeg)
+        float band = KeyLayouts.PcThick * g.S + 6 * g.F;
         return Devices
             .Where(d => RectangleF.Inflate(g.Dev(d), 6 * g.F, 6 * g.F).Contains(p))
+            // okvir oko stola hvata se samo za traku, a unutrašnjost ostaje za uređaje na stolu
+            .Where(d => d.DevShape != "rect" || !RectangleF.Inflate(g.Dev(d), -band, -band).Contains(p))
             .OrderBy(d => d.DevW * d.DevH)
             .Select(d => d.Device)
             .FirstOrDefault();
@@ -1296,7 +1367,10 @@ public sealed class KeyboardView : Control
         }
         if (_arrange)
         {
-            _moveDev = DeviceAt(e.Location);
+            var (hd, he) = HandleAt(e.Location);
+            _resize = he;
+            _moveDev = hd?.Device ?? DeviceAt(e.Location);
+            if (hd != null) _resizeOrig = new RectangleF(hd.DevX, hd.DevY, hd.DevW, hd.DevH);
             if (_moveDev == null) return;
             _moveStart = e.Location;
             _moved = false;
@@ -1351,6 +1425,12 @@ public sealed class KeyboardView : Control
                 float dx = (float)Math.Round((e.X - _moveStart.X) / s * 20) / 20;
                 float dy = (float)Math.Round((e.Y - _moveStart.Y) / s * 20) / 20;
                 if (dx != 0 || dy != 0) _moved = true;
+                if (_resize != Edge.None)
+                {
+                    ResizePreview(dx, dy);
+                    InvalidateStatic();
+                    return;
+                }
                 foreach (var (dk, o) in _moveOrig)
                 {
                     dk.X = o.X + dx;
@@ -1360,7 +1440,11 @@ public sealed class KeyboardView : Control
                 }
                 InvalidateStatic();
             }
-            else Cursor = DeviceAt(e.Location) != null ? Cursors.SizeAll : Cursors.Default;
+            else
+            {
+                var (hd, he) = HandleAt(e.Location);
+                Cursor = hd != null ? EdgeCursor(he) : DeviceAt(e.Location) != null ? Cursors.SizeAll : Cursors.Default;
+            }
             return;
         }
         Cursor = _mHits.Any(h => h.Rect.Contains(e.Location)) ? Cursors.Hand : Cursors.Default;
@@ -1383,12 +1467,48 @@ public sealed class KeyboardView : Control
         {
             string dev = _moveDev;
             var first = _moveOrig.Keys.FirstOrDefault();
+            bool resized = _resize != Edge.None;
+            _resize = Edge.None;
             _moveDev = null;
             _frozenGeo = null;
             _moveOrig.Clear();
             Capture = false;
             InvalidateStatic();
-            if (_moved && first != null) DeviceMoved?.Invoke(dev, first.DevX, first.DevY);
+            if (_moved && first != null)
+            {
+                if (resized) DeviceResized?.Invoke(dev, first.DevX, first.DevY, first.DevW, first.DevH);
+                else DeviceMoved?.Invoke(dev, first.DevX, first.DevY);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Pregled rastezanja WLED okvira dok se ručka povlači: LED-ice se razmjerno razmaknu po novoj širini i visini
+    /// (isto kao što će ih složiti raspored nakon puštanja miša).
+    /// </summary>
+    private void ResizePreview(float dx, float dy)
+    {
+        float t = KeyLayouts.PcThick, min = t + 1f;
+        var o = _resizeOrig;
+        float l = o.Left, tp = o.Top, r = o.Right, b = o.Bottom;
+        if (_resize.HasFlag(Edge.Left)) l = Math.Min(o.Left + dx, r - min);
+        if (_resize.HasFlag(Edge.Right)) r = Math.Max(o.Right + dx, l + min);
+        if (_resize.HasFlag(Edge.Top)) tp = Math.Min(o.Top + dy, b - min);
+        if (_resize.HasFlag(Edge.Bottom)) b = Math.Max(o.Bottom + dy, tp + min);
+        float nw = r - l, nh = b - tp;
+        float sx = o.Width - t > 0.01f ? (nw - t) / (o.Width - t) : 1f;
+        float sy = o.Height - t > 0.01f ? (nh - t) / (o.Height - t) : 1f;
+        foreach (var (dk, ok) in _moveOrig)
+        {
+            float cx = ok.X + dk.W / 2, cy = ok.Y + dk.H / 2;
+            float ncx = l + t / 2 + (cx - (o.Left + t / 2)) * sx;
+            float ncy = tp + t / 2 + (cy - (o.Top + t / 2)) * sy;
+            dk.X = ncx - dk.W / 2;
+            dk.Y = ncy - dk.H / 2;
+            dk.DevX = l;
+            dk.DevY = tp;
+            dk.DevW = nw;
+            dk.DevH = nh;
         }
     }
 }

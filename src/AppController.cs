@@ -868,6 +868,17 @@ public sealed class AppController : IDisposable
         PlacementChanged();
     }
 
+    /// <summary>WLED okvir (pravokutnik) rastegnut mišem: novi gornji lijevi kut, širina i visina (jedinice tipki).</summary>
+    public void ResizeDevice(string device, float x, float y, float w, float h)
+    {
+        var p = GetPlacement(device);
+        p.X = (float)Math.Round(x, 2);
+        p.Y = (float)Math.Round(y, 2);
+        p.Width = (float)Math.Round(w, 2);
+        p.Height = (float)Math.Round(h, 2);
+        PlacementChanged();
+    }
+
     /// <summary>Pozvati nakon promjene oblika, smjera ili veličine uređaja.</summary>
     public void PlacementChanged()
     {
