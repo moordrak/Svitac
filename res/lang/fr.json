@@ -236,6 +236,8 @@
  "Zrcalno (druga polovica ponavlja prvu)": "Miroir (la seconde moitié répète la première)",
  "Veličina (0 = zadano):": "Taille (0 = par défaut) :",
  "Vrati zadani raspored": "Rétablir la disposition par défaut",
+ "Vratiti sve uređaje na zadana mjesta, oblike i veličine? Trenutni raspored bit će izgubljen.": "Remettre tous les appareils à leur position, forme et taille par défaut ? La disposition actuelle sera perdue.",
+ "WLED traka oko stola rasteže se za ručke na rubovima i kutovima okvira.": "Une bande WLED autour du bureau s'étire avec les poignées sur les bords et les coins du cadre.",
  "Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.": "Placez les périphériques sur l'image comme ils sont dans le boîtier (ventilateurs en anneau). Les effets comme la vague et le scanner passent alors en douceur sur tous les périphériques de gauche à droite ou de haut en bas.",
  "Raspored uređaja": "Disposition des périphériques",
  "Banka:": "Banque :",

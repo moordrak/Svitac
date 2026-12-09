@@ -236,6 +236,8 @@
  "Zrcalno (druga polovica ponavlja prvu)": "Mirrored (second half repeats the first)",
  "Veličina (0 = zadano):": "Size (0 = default):",
  "Vrati zadani raspored": "Reset default layout",
+ "Vratiti sve uređaje na zadana mjesta, oblike i veličine? Trenutni raspored bit će izgubljen.": "Return all devices to their default positions, shapes and sizes? The current layout will be lost.",
+ "WLED traka oko stola rasteže se za ručke na rubovima i kutovima okvira.": "A WLED strip around the desk can be stretched with the handles on the frame's edges and corners.",
  "Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.": "Place the devices on the picture the way they sit in your case (fans as rings). Effects like the wave and the scanner then flow smoothly across all devices left-right or up-down.",
  "Raspored uređaja": "Device layout",
  "Banka:": "Bank:",

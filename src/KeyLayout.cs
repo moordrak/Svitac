@@ -19,8 +19,8 @@ public sealed class KeyDef
     public string DeviceName { get; init; }
     public float DevX { get; set; }
     public float DevY { get; set; }
-    public float DevW { get; init; }
-    public float DevH { get; init; }
+    public float DevW { get; set; }
+    public float DevH { get; set; }
     public string DevShape { get; init; }   // "line" ili "ring" (izlazi računala)
     public bool DevVertical { get; init; }
 
@@ -262,9 +262,21 @@ public static class KeyLayouts
                     // pa efekti koji idu lijevo-desno ili gore-dolje prate oblik stola
                     var wp = ch.Rect;
                     float ww = p != null && p.Size > 0 ? p.Size : Math.Clamp((float)wp.W * 0.25f, 6f, 16f);
-                    float u = ww / (float)wp.W;                     // jedinica tipke po LED-ici
+                    float u = ww / (float)Math.Max(wp.W, 1);        // jedinica tipke po LED-ici
                     if (wp.H * u > 8f) u = 8f / (float)wp.H;
+                    float ux = u, uy = u;
                     float wdw = (float)wp.W * u + PcThick, wdh = (float)wp.H * u + PcThick;
+                    if (p != null && p.Width > 0 && p.Height > 0)
+                    {
+                        // okvir rastegnut mišem: širina i visina neovisno (traka oko cijelog stola)
+                        wdw = Math.Max(p.Width, PcThick + 0.5f);
+                        wdh = Math.Max(p.Height, PcThick + 0.5f);
+                        if (wp.W > 0) ux = (wdw - PcThick) / (float)wp.W;
+                        if (wp.H > 0) uy = (wdh - PcThick) / (float)wp.H;
+                        if (wp.W <= 0) ux = uy;
+                        if (wp.H <= 0) uy = ux;
+                        u = Math.Min(ux, uy);
+                    }
                     float wx = p?.X ?? PcX, wy = p?.Y ?? nextY;
                     if (p?.Y == null) nextY = wy + wdh + 0.55f;
                     float dot = Math.Clamp(u * 0.8f, 0.14f, 0.5f);
@@ -276,7 +288,7 @@ public static class KeyLayouts
                         {
                             int z = PcZoneBase + zi;
                             var (px, py) = wp.Point(sec.Side, sec.Along(sec.ZoneLed(j)));
-                            float cx = wx + PcThick / 2 + (float)px * u, cy = wy + PcThick / 2 + (float)py * u;
+                            float cx = wx + PcThick / 2 + (float)px * ux, cy = wy + PcThick / 2 + (float)py * uy;
                             keys.Add(new KeyDef
                             {
                                 Id = ch.Id + "#" + idx, Label = $"{ch.Name} · {idx + 1}", DefaultZone = z, Zone = z,

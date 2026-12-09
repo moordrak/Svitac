@@ -458,6 +458,7 @@ public sealed class DevicePlacement
     public bool Mirror;                   // zrcalno: druga polovica uređaja ponavlja prvu
     public bool Linear;                   // krug: efekt ide redom LED-ica kao po ravnoj traci, ne po krugu
     public float Size;                    // duljina trake / promjer kruga u jedinicama tipki; 0 = zadano
+    public float Width, Height;           // WLED traka u pravokutniku: širina i visina okvira (rastezanje mišem); 0 = prema veličini
 }
 
 public static class SettingsStore

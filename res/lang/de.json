@@ -236,6 +236,8 @@
  "Zrcalno (druga polovica ponavlja prvu)": "Gespiegelt (zweite Hälfte wiederholt die erste)",
  "Veličina (0 = zadano):": "Größe (0 = Standard):",
  "Vrati zadani raspored": "Standardanordnung wiederherstellen",
+ "Vratiti sve uređaje na zadana mjesta, oblike i veličine? Trenutni raspored bit će izgubljen.": "Alle Geräte auf Standardposition, -form und -größe zurücksetzen? Die aktuelle Anordnung geht verloren.",
+ "WLED traka oko stola rasteže se za ručke na rubovima i kutovima okvira.": "Ein WLED-Streifen um den Tisch lässt sich an den Griffen an Kanten und Ecken des Rahmens aufziehen.",
  "Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.": "Ordne die Geräte im Bild so an, wie sie im Gehäuse sitzen (Lüfter als Ring). Effekte wie Welle und Scanner laufen dann fließend über alle Geräte links-rechts oder oben-unten.",
  "Raspored uređaja": "Geräteanordnung",
  "Banka:": "Bank:",
