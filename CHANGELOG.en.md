@@ -1,0 +1,339 @@
+<p><a href="CHANGELOG.md">Hrvatski</a> · <b>English</b></p>
+
+# Changelog
+
+> UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
+
+## v2.15.0
+- **WLED strip around a desk: sections.** On the *WLED* page every device has a checkbox *The strip is laid out as a rectangle (e.g. around a desk) – split it into sections* and a *Sections…* button. In the dialog the sections are entered in order along the strip, starting from the first LED: which side it runs along (top, right, bottom, left, or *Skip* for LEDs that shouldn't light up, e.g. a cable or a corner), how many LEDs it has and which direction it goes.
+  - *Fill 4 sides* builds all four sides at once, starting from the chosen side, clockwise or anticlockwise; then you only correct the number of LEDs per side.
+  - The preview in the dialog draws the desk with LEDs in the colour of each section, a direction arrow and a mark for the first LED.
+  - *Show sections on the strip* also colours each section on the real strip (the first LED of a section is white), so it's easy to see where each one starts.
+  - On the *Lighting* page such a strip is a rectangle and the zones are on their own sides, so wave, scanner and other effects that move left-right or up-down follow the shape of the desk. The device can still be moved with the mouse, and *Size* in the *Device layout* sets the width of the rectangle.
+  - Zones in effects are split across sections in proportion to the number of LEDs, so colours don't spill around the corners.
+  - `log.txt` contains the lines `WLED: "…" sekcije: …` and `WLED: … provjera sekcija na traci …`.
+
+## v2.14.0
+- **New *Google Home* page: SVITAC as a Matter device.** A small bridge (matter.js) runs alongside SVITAC and presents itself to Google Home over Wi-Fi, without Home Assistant. It works with Google Home speakers and displays that are Matter hubs (including the Google Home Mini).
+  - **A colour light "Svitac":** turning all lighting on and off (same as *Turn off lighting* in the tray), profile brightness and colour. A colour from Google Home temporarily paints all devices in one colour; as soon as you change the effect, colour or profile in SVITAC, the profile's effect comes back (or click *Restore profile effect*).
+  - **Effects as switches:** each selected effect is a separate device in Google Home ("Hey Google, turn on Vatra"). Turning a switch on sets the profile to that effect (the others turn off by themselves), turning it off brings back the previous effect. The list and names are chosen on the page (default: Rainbow, Breathing, Colour cycle, Fire, Aurora, Spectrum).
+  - Google Home shows the real state of SVITAC: when you change the effect or brightness, or turn off the lighting in SVITAC, it shows in the app too.
+  - **Pairing:** a QR code and a manual code on the page. The code is random and is created the first time the feature is turned on; *New pairing…* removes all pairings and gives a new code. The *Allow in firewall* button adds a rule for the bridge (private networks).
+  - A test Matter device in the Google Home Developer Console needs a Matter integration with Vendor ID 0xFFF1 and Product ID 0x8000 (with the same Google account as in the Google Home app).
+  - Names and descriptions on the new page are translated into all six languages.
+  - The bridge is embedded in SVITAC.exe and is unpacked to `%LOCALAPPDATA%\SVITAC\matter` on first launch. If it crashes, SVITAC restarts it by itself.
+  - `log.txt` contains `Matter: …` lines (commands from Google Home, state sent to Google Home, pairings, bridge errors). For more detail turn on *Detailed bridge log*.
+- The *Turn off lighting* checkbox in the tray also follows turning off from Google Home.
+
+## v2.13.2
+- **The *Wallpaper* page scrolls:** when the SVITAC window is smaller, there is a scroll bar on the right in the style of the selected theme (HUD, Glass, Graphite, Aurora, Studio), so all tiles down to the bottom can be seen. It also scrolls with the mouse wheel.
+
+## v2.13.1
+- **The video wallpaper is now visible on Windows 11 24H2.** On 24H2 Explorer no longer has a separate window behind the icons, and Progman has no window image of its own, so the video was drawn but not visible. Now the video is in a (layered) layer inside Progman, right below the icons and above Explorer's desktop image. SVITAC checks every second that the layer stays in that place.
+- In *Power saving and embedding* → *Embedding in the desktop*: *Automatic* on 24H2 now picks the layer in Progman; *Behind icons (WorkerW)* is the old method.
+- SVITAC now has a manifest declaring support for Windows 8, 10 and 11 (needed for layers as child windows).
+- For every wallpaper window, `log.txt` shows its position, whether it is visible and whether it is right below the icons (`Pozadina: prozor …`).
+
+## v2.13.0
+- **New *Wallpaper* page: a video as the desktop wallpaper**, behind the icons, like in Lively or Wallpaper Engine.
+  - **One video across all screens** (the same video and effect stretch from one screen to the next) or **each screen separately**, optionally with its own video for each screen or no wallpaper on some screen.
+  - Video display: *Fill* (crops edges), *Stretch*, *Whole video* (black bars) or *Manual* (zoom up to 400 % and shift left–right and up–down). Useful when the screens are not the same size or not aligned.
+  - **The video's colours follow the selected effect live:** the hue rotates so that the main colour of the video (SVITAC detects it by itself, or you pick it) becomes the effect colour, saturation follows how colourful the effect is, brightness follows the effect's brightness (e.g. *Breathing* breathes through the wallpaper too), and contrast its variety. The strength of the tracking is adjustable, and each property can be turned off.
+  - **Tinting with the effect colour** and manual adjustments (hue, saturation, brightness, contrast).
+  - All adjustments are done by a pixel shader on the graphics card; the video is not re-encoded and has no sound.
+  - **Pause** while a game or app is full screen (optionally also when a window is maximised) and when the monitors or all lighting turn off. When one video spans all screens the whole thing pauses, and when each screen is separate, only that screen does.
+  - The wallpaper re-embeds itself after Explorer restarts and after a change of screens or resolution. When it is turned off (or SVITAC is closed), the normal desktop picture comes back.
+  - If the video isn't visible, a different embedding method can be chosen in *Power saving and embedding* (for Windows 11 24H2). `log.txt` contains `Pozadina: …` lines.
+- Names and descriptions on the new page are translated into all six languages.
+
+## v2.12.1
+- **SVITAC can no longer be opened more than once.** If it is already running, a new launch (shortcut, exe, taskbar icon) doesn't create a new instance; it opens and brings the existing window to the front and then simply exits.
+  - The protection now also works when one instance runs as administrator (e.g. after a restart for the fans) and the other is started normally. Before, the two couldn't coordinate.
+  - The existing instance's window now really comes to the foreground instead of just flashing on the taskbar.
+- **A click, double click or several quick clicks on the tray icon** always open just one window.
+- If the process doesn't end within 10 seconds after *Exit*, it terminates itself, so no SVITAC "ghost" without a tray icon is left in the background.
+- `log.txt` shows every second launch (`Drugo pokretanje SVITCA …`) and a warning if another SVITAC process is already running alongside SVITAC.
+
+## v2.12.0
+- **Effects are grouped into categories**, like colour palettes. Above the tiles in the *Effect* card there are chips: *All*, *Basic*, *Motion*, *Typing*, *Sound and screen*, *Nature*, *Games* and *Useful*.
+  - *Basic:* Static, Breathing, Colour cycle, Gradient, Picture, Off
+  - *Motion:* Rainbow wave, Spiral, Radial, Scanner, Plasma, Mosaic, Heart, Spinner
+  - *Typing:* Reaction, Ripples, Heatmap
+  - *Sound and screen:* Sound (VU), Spectrum, Bass pulse, Screen
+  - *Nature:* Stars, Rain, Fire, Lightning, Aurora, Fireworks
+  - *Games:* Snake, Life, Devourer
+  - *Useful:* Timer, Temperature, Text
+- The effect grid is two rows tall, so the *Effect* card is much shorter. *All* contains every effect, and the grid scrolls with the wheel to the selected effect.
+- When you change profile or bank and the effect isn't in the selected category, the chip for its category is selected automatically.
+- The chips look like the palette chips in every theme (HUD, Glass, Graphite, Aurora, Studio). Category names are translated into all six languages.
+
+## v2.11.5
+- **Home Assistant lamps that were off now come on in warm white the next time:** while SVITAC is on, HA doesn't know the colour of a lamp that is off, and the lamp remembers the last colour it got (the theme colour). So on exit (with *restore state*) SVITAC first briefly sets it to the warm white from the *warm white* setting (default 2200 K) and then turns it off. The lamp stays off, and the next time you turn it on with a switch or from the app it lights up in warm white instead of the theme colour. Lamps that were on still get exactly the state they had before SVITAC.
+
+## v2.11.4
+- **Restoring Home Assistant lamps to the state before SVITAC:** the order is now always the same:
+  1. SVITAC opens and reads the state of all lamps that follow the theme (on/off, brightness, white temperature or colour).
+  2. It remembers that state.
+  3. Only then do the lamps get the theme colours. Until the state has been read, SVITAC sends the lamps nothing.
+  4. When SVITAC shuts down, the lamps get the remembered state, and then SVITAC closes.
+- The state is read afresh on every launch. The old saved state from the previous launch is no longer used, because it could have been the theme colour from last time.
+- `log.txt` shows what was remembered (`HA: … početno stanje pri pokretanju …`) and what was restored (`HA: izlaz …`).
+
+## v2.11.3
+- **Home Assistant lamps reliably return to their initial state:**
+  - The lamp state from before SVITAC is saved to the settings as soon as it is remembered, and stays saved until SVITAC actually restores it. After a crash or a PC shutdown SVITAC no longer replaces it with the theme colours from last time, but restores the real initial state on the next exit.
+  - On exit SVITAC first stops sending colours and waits for calls already on their way (so they don't reach HA after the restore), and then waits up to 6 s per lamp for the restore (previously ~3 s). The lamp is remembered for restoring even when the call times out.
+  - When Windows shuts down or you sign out, SVITAC exits cleanly and restores the lamps (and the other devices).
+- **New option on exit: *warm white*.** Lamps are set to the chosen white temperature (default 2200 K) and brightness (default 100 %), regardless of the remembered state. The same happens when you untick a lamp. Lamps without white temperature are simply turned on.
+- On exit `log.txt` shows how many lamps there are to restore and what each one got (`HA: izlaz …`).
+
+## v2.11.2
+- **The M1–M3 lights can be turned off:** a new checkbox in Settings, *Turn off the M1–M3 lights on the keyboard*. The bank still works normally (it shows in the status bar and on the Macros card), only the lights don't light up. MR lights up only while a macro is being recorded from the keyboard. These lights are not RGB, so their colour can't be changed.
+
+## v2.11.1
+- **Scrolling text:** the letters are thin again. A font choice has been added to the Effect colours (*Tall thin 3×6* is the default, *Classic 3×5*, *Wide thin 4×6* and *Bold 4×6*) and a *Letter spacing* slider (0–6 empty columns, default 1).
+
+## v2.11.0
+- **New Picture effect (pixel art):** every key is one pixel of a 23 × 6 pixel picture. The picture is chosen in the Effect colours: *Firefly* (a firefly over a meadow), *Sunset at sea*, *Chessboard*, *Mountains under the moon*, *Cat*, *Underwater*, *Rocket* and *Rainbow over the clouds*. Some pictures have a little motion (stars twinkle, the firefly's tail breathes, the rocket's flame flickers, the cat blinks); Speed changes how fast. The mouse, strips and memory take the pixel from the same place in the picture.
+- **Scrolling text** now runs across all 6 rows of the keyboard (from the F keys to the space bar). The letters are 6 pixels tall, bold and more widely spaced.
+- The keyboard grid (for text, snake, game of life and devourer) no longer makes separate rows out of tall keys (Enter, + and Enter on the numpad) or the round media keys, so there are exactly 6 rows.
+
+## v2.10.0
+- **12 new effects** on the Lighting card (there are now 32):
+  - **Aurora:** curtains of light slowly ripple across the keyboard; colours from the palette (up to 8).
+  - **Plasma:** soft blobs of colour merge and split like in a lava lamp; rainbow or your own colours.
+  - **Heartbeat:** a double pulse travels from the centre to the edges; Speed 50 = 60 beats per minute.
+  - **Fireworks:** rockets launch from the bottom and burst into sparks that fall and fade.
+  - **Typing heatmap:** keys you press more often turn warmer colours and cool down over time.
+  - **Timer (Pomodoro):** the keyboard fills from left to right over the set time (Speed = minutes, 25 = 25 min) and flashes three times at the end.
+  - **Spinner:** the left side flashes twice in Colour 1, then the right side twice in Colour 2.
+  - **Snake:** a snake crawls over the keys by itself, chases an apple and grows.
+  - **Game of life:** Conway's rules, every key is one cell.
+  - **System temperature:** the colour follows the CPU temperature (40–90 °C, from the Fans module), and the top row shows the load. If the Fans module is off, the colour follows the CPU load.
+  - **Scrolling text:** the entered text (the *Text* field in the Effect colours) travels from right to left, with letters five key rows tall. Letters A–Ž (including Č, Ć, Š, Ž, Đ), digits and basic symbols are supported.
+  - **Devourer:** a glowing creature eats the dots on the keys row by row; four big orbs make the keyboard flash, and when it has eaten everything, the dots grow back.
+- The other devices (mouse, strips, memory) follow the new effects as before. Snake, game of life and text are drawn only on the keyboard, and the other devices then light up in the background colour.
+
+## v2.9.1
+- **Settings no longer jump back to the top by themselves** while you scroll them (in all styles). The page stays in place when the window is activated again, when device status refreshes or when the focused control becomes unavailable. The same applies to the Lighting, Mouse, Lamps and Profiles pages.
+
+## v2.9.0
+- **Support for ASUS, MSI, Corsair and Razer** (a new *Settings → Other RGB devices* tile). Each brand is off by default. On the Lighting card the devices are drawn as strips, follow the effects and are moved in the *Device layout*:
+  - **ASUS Aura (USB):** motherboard LEDs and ARGB headers, direct mode; the number of LEDs on an ARGB header is set in Settings.
+  - **ASUS Aura (SMBus):** ENE chips on the motherboard (0x40, 0x4E, 0x4F) and memory (0x70–0x77). A chip is identified by reading only, and only then are its RGB registers written. The Kingston Fury memory addresses (0x58–0x67) and SPD (0x50–0x57) are left alone; writing to SPD is blocked in the SMBus layer itself.
+  - **MSI Mystic Light (USB):** the whole motherboard gets one colour from the effect; on exit the state from before the program is restored. Nothing is saved to the motherboard's permanent memory.
+  - **Corsair Lighting Node Pro / Core and Commander Pro:** ARGB channels in software mode, the number of LEDs per channel is set in Settings.
+  - **Razer Chroma:** colours row by row (custom frame) for known keyboards, mice, mouse mats and the ARGB controller; the transaction ID is detected automatically.
+- **Startup protection:** if devices were already configured, nothing is scanned at startup; only the saved devices are connected (an SMBus device only at its saved address). Only an enabled brand with no saved device at all is scanned, and only over USB (this can be turned off).
+- **A *Scan for new devices* module** in Settings: you choose what gets scanned (ASRock, Kingston Fury, WLED, ASUS USB, ASUS SMBus, MSI, Corsair, Razer), and the result is written below it and to the log. Found devices are saved; each one can be disabled or *Forgotten*.
+- The new devices also have an *Other RGB* item in the tray icon menu (excluding them from effects) and a button in the quick selection.
+- This support is based on the public work of the OpenRGB and OpenRazer projects and **has not been tested on real devices**. Log lines start with "ASUS:", "MSI:", "Corsair:", "Razer:" and "RGB:".
+
+## v2.8.2
+- **A module with a damaged signature:** if a memory RGB chip is missing part of its "FURY" signature (e.g. it reads "·U·Y"), and all the other factory registers (0x05–0x06 and 0x10–0x1F) are the same as on a confirmed module in the same kit, SVITAC now accepts it and controls it like the others. Until now such a module stayed dark, even though Kingston FURY CTRL lights it up. The signature is not repaired and nothing is written to SPD. The log says "prihvaćen unatoč oštećenom potpisu" (accepted despite a damaged signature).
+
+## v2.8.1
+- **Snapshot of the memory RGB registers:** the memory settings have a new button *Save RGB registers (read only)*. For every memory RGB chip (0x58–0x67) that responds, it reads registers 0x00–0x7F and writes them to the log and to the file `ram-registri-<date>.txt` in the SVITAC folder. Comparing a snapshot taken while all modules are lit with one taken when a module goes dark shows what needs to be written to bring the module back. Nothing is written, and SPD (0x50–0x57) isn't even read.
+
+## v2.8.0
+- **Four new interface styles**, besides the existing HUD. They are chosen in *Settings → General → Appearance*, and the window immediately rebuilds itself in the new style (the setting is remembered):
+  - **Glass:** the Windows 11 look, rounded cards, calm colours and a side menu with a thin marker for the selected page.
+  - **Graphite:** a narrow bar with icons only (page name in a tooltip), devices as status dots and an amber accent, leaving more room for the keyboard, curves and macros.
+  - **Aurora:** a pill-shaped menu at the top, devices as chips below the title and large rounded tiles. The header has a calm glow in two palette colours of the current effect: it doesn't change while the effect runs, only when you choose a different palette or colours.
+  - **Studio:** a light theme with white cards and a light window title bar; the keyboard and devices stay on a dark stage so the LEDs are visible.
+- Drop-downs, sliders, effect, palette, macro and fan tiles, knobs, the tray menu and dialogs all follow the style.
+
+## v2.7.1
+- **Reviving a dark RAM module:** the memory settings have a new button *Revive dark module*. SVITAC releases the memory and searches for the modules again with more attempts and longer waits, so it also takes over a module that didn't respond in time on the first connection. It copies the stored appearance (mode, brightness and colour) from a lit module to that module, so it doesn't stay black even when SVITAC releases the memory. Writes go only to the RGB chip (0x58–0x67), never to SPD (0x50–0x57).
+- **More reliable memory connection:** every module that responds on SMBus is probed up to 4 times instead of once. Addresses that respond but don't confirm the "FURY" signature are written to the log and shown in the memory status, and nothing is written to them.
+- The previous memory mode and brightness are taken from a module that is lit, not always from the first one, so a dark module no longer makes the others "remember" black.
+
+## v2.7.0
+- **Redesigned Macros page:** it is split into tiles by device. At the top are the *Keyboard · G815* tile (bank M1–M3 and G1–G5) and the *Mouse · G502 X PLUS* tile (mouse buttons), below them a recording bar (*Record*, *Record delays*, *Test*), and below that a large *Macro contents* panel with the name, mode and steps of the selected macro. Steps are larger and numbered, and the step buttons are in a bar above the list.
+- **Mouse button macros:** every mouse button (except left and right) has its own macro, independent of the bank, edited with the same tools as the G keys (recording, text, HTTP, program…). On the *Mouse* page a button is assigned the new action *SVITAC: this button's macro* (or with the *Assign to button on the Mouse page* button on the tile), and after *Apply* the mouse sends F13–F24 and SVITAC runs the macro. The tile shows whether the button is *active*, *inactive* or runs one of the keyboard's G macros (→ G1…).
+
+## v2.6.0
+- **Hiding fans that aren't used:** the *Fans* page has a new option *Hide fans that don't spin (0 rpm)*. It hides channels that haven't spun even once since SVITAC started (empty headers, channels with no reading). A channel marked as the pump and a channel currently being tested are never hidden automatically.
+- **Manual hiding:** in the editor for the selected fan, the *Hide in list* checkbox hides that channel regardless of its speed. The *Show hidden (N)* button temporarily shows all hidden channels (with a dashed border and a *hidden* label) so they can be edited or brought back, and *Hide again* hides them again.
+- Hiding only changes the display: a hidden channel still runs according to its profile, curve and overheating protection as before.
+- **Temperatures in the header:** when the fans are enabled and SVITAC is reading them, the program header (on every page) shows the CPU and GPU temperatures, yellow from 70 °C and red from 85 °C. If the window is narrow, the *Packets* and *Busy* fields are hidden so the temperatures don't cover the title.
+
+## v2.5.4
+- **The Lamps page scrolls:** when there are more lamps than fit in the window, the page gets a futuristic scroll bar like the rest of the program (dragging, clicking the track and the mouse wheel), so all lamps can be seen on a smaller screen.
+- **Tiles on the Lamps page:** the *Theme colours* tile is tall enough that the bottom edge of the *When SVITAC exits* drop-down isn't cut off. On the *Home Assistant* tile the *Connect* and *Create token in HA* buttons are in a row below the fields, and in a narrow window the address and token move to a new line, so the tile is no longer cut off on the right.
+- Rows in the lamp list are taller, so the drop-downs (colour, mode, effect) are fully visible.
+
+## v2.5.3
+- **Keyboard name in the tray icon tooltip:** instead of "SVITAC · Default (M1)", the first line now shows the keyboard name (as reported by the keyboard itself) and the bank, e.g. "G815 … (M1)". The profile (macro group) is shown only when a profile other than the default is active.
+- **One notification for all connected devices:** when the keyboard, mouse and PC connect at startup, Windows gets one notification listing all connected devices instead of one for each. SVITAC waits until nothing new has connected for ~2.5 s (at most 10 s) and then reports everything at once. If only one device connects, the notification is the same as before.
+
+## v2.5.2
+- **Home Assistant lamps skip dark colours:** black and very dark theme colours (e.g. an effect's background) don't light a lamp, so automatic selection, colour cycling and a fixed *Colour N* skip them and take the next bright colour. If all colours are dark, the lamp gets the brightest shade at full brightness.
+
+## v2.5.1
+- **Home Assistant lamps without colour:** lamps that only support on/off (or only white light) now follow the theme: while the lighting is on, SVITAC simply turns them on (`light.turn_on` without colour or brightness), and turns them off with the rest of the lighting. They don't take up a colour from the palette, so the other lamps get the same colours as before. `log.txt` says `upali (lampa bez boje)`.
+- **Colour cycling on lamps and strips:** each colour lamp has a mode: *static colour*, *cycle theme colours* or *lamp's built-in effect*. With colour cycling the lamp slowly moves through the colours of the current effect. Each colour lasts as long as you set (3–120 s, default 4 s), and each lamp starts from its own colour. It can't go faster because lamps over the cloud respond in about 1 s.
+- **Built-in effects:** if Home Assistant reports a list of effects for a lamp (`effect_list`, e.g. a rainbow on an LED strip), the effect is chosen from SVITAC and the lamp runs it itself, smoothly and in multiple colours. On exit the effect the lamp had before SVITAC is restored too. Each lamp's effect list is written to `log.txt` when connecting.
+
+## v2.5.0
+- **Lamps from Home Assistant:** a new *Lamps* page. SVITAC connects directly to the Home Assistant REST API (the address, e.g. `http://192.168.8.170:8123`, and a long-lived access token from *Profile → Security*), so nothing needs to be installed in HA. The token is stored encrypted for the Windows user (DPAPI).
+- **Lamp list:** SVITAC fetches all `light.*` entities with their name, state and colour support, and you tick which lamps follow the theme.
+- **Theme colours:** ticked lamps get the colours of the current effect and profile (static: Colour 1, effects with transitions: all colours in use) and the profile brightness. Each lamp can get a different colour from the effect or a fixed Colour 1–8, with its own brightness in %. Static colours only, no animations.
+- **Rate-limited calls:** changes are collected until the colours settle (~0.35 s), and then each lamp gets one `light.turn_on` (`rgb_color` and `brightness_pct`), at most one every 1.5 s. This way sliders and clicking through palettes don't flood HA or the Tuya cloud.
+- **Turning off and restoring:** before the first call SVITAC remembers the lamp's state. On exit it returns the lamps to that state (or turns them off, or leaves the last colours, as you choose), and when the monitors or all lighting turn off, it turns them off and later back on. An unticked lamp returns to its state from before SVITAC.
+- Home Assistant is also in the tray icon menu (excluding it from effects) and in the sidebar. Everything SVITAC sends is written to `log.txt` tagged `HA:`.
+
+## v2.4.0
+- **Support for WLED devices:** a new *WLED* page for LED strips and lamps with a WLED controller (ESP8266/ESP32) on the home network.
+- **Automatic discovery:** at startup SVITAC searches for devices via mDNS (`_wled._tcp`), and while a known device doesn't respond, it searches for it again every minute. There is also *Scan network* (checks every address on the local network, for networks where mDNS doesn't get through) and entering an IP address by hand. A device is remembered by its MAC address, so SVITAC finds it even when the router gives it a new address.
+- **Follows SVITAC effects:** a WLED strip gets its own place in the picture on the *Lighting* page (it can be moved, rotated and arranged in a circle like the PC outputs), so wave, fire, spectrum and other effects carry over to it too. Colours are sent in real time over UDP (DNRGB, port 21324, up to ~60 FPS). The number of zones in effects is chosen per device (default up to 60), and colours blend between zones across all LEDs.
+- **WLED's own effect:** power, brightness, colour, effect, palette, speed and intensity from WLED's list, directly from SVITAC (JSON API). *Open in browser* opens the WLED interface.
+- **Turning off:** on exit the device turns off when *Turn off when SVITAC exits* and *Turn off LEDs on exit* are both enabled; otherwise it goes back to its own effect. When the monitors or all lighting turn off, the WLED devices turn off too, and later back on. If SVITAC crashes, WLED returns to its own effect by itself within 2 s.
+- WLED can be excluded from effects in the tray icon menu, and its status is also shown in the sidebar. In a short window the devices in the sidebar collapse into a single row.
+- Everything SVITAC finds and sends is written to `log.txt` tagged `WLED:`.
+
+## v2.3.2
+- **The keyboard reliably turns off on exit:** SVITAC first waits for the effects to really stop, then sends the final frame in several passes (resending keys the keyboard rejected because it was busy), and finally waits for the keyboard's acknowledgement. Only then does it close the connection. Before, the last packets sometimes didn't arrive, so the keyboard stayed in the effect colours.
+- **What stays on the keyboard after exit** (*Settings → General*): *off*, *keyboard's onboard profile* (e.g. from G HUB), *single colour*, *colour palette* (a left-to-right gradient, all palettes including your own) or *keyboard's built-in effect* (colour cycle or breathing in the chosen colour, with the cycle duration). The effect is run by the keyboard itself (HID++ 0x8071), so it keeps going even when SVITAC isn't running. If the keyboard doesn't accept it, the chosen colour stays.
+- The *Turn off LEDs on exit* checkbox now applies to the mouse, PC and memory. The keyboard has its own option, and old settings carry over (a ticked checkbox means the keyboard is off).
+
+## v2.3.1
+- **Fan control:** profiles *BIOS*, *Quiet*, *Normal* and *Full power*. In a profile, each channel on the motherboard can be left to the *BIOS*, have a *fixed* power or a *curve* based on the CPU temperature, the GPU temperature or whichever is hotter. The curve is edited by dragging points, with the current temperature and power shown.
+- **Safe for water cooling:** in the Quiet and Normal profiles SVITAC takes over only the channels that have a mode set. A channel marked as the *pump* never goes below 60 %, and the others never below 20 %. Without a temperature reading the curve gives 100 %.
+- **Protection:** when the CPU reaches the set temperature (default 90 °C, GPU 5 °C higher), all controlled channels go to 100 %. On exit, sleep and program crashes, the channels are handed back to the BIOS with its settings (SmartFan), and SVITAC takes them over again after wake-up.
+- **Channel test:** the selected channel runs at 100 % for 4 s and then at minimum power for 4 s, so you can see which fan (or group on a splitter) is on which header. Channels can be renamed.
+- The fan profile can also be changed from the tray icon menu and with a mouse button (*SVITAC: next fan profile*). The icon tooltip shows the active profile.
+- Power goes up immediately and comes down slowly (at most 4 % every 2 s), so the fans don't "pump".
+
+## v2.3.0
+- **New Fans page:** speed (rpm) and current power of every fan on the motherboard, with a rotor that spins while the fan is running, and the CPU, motherboard and GPU temperatures with a graph of the latest readings. Temperatures above 70 °C are marked orange and above 85 °C red.
+- **Read only:** the fans are still controlled by the BIOS; SVITAC writes nothing to the chip. On the first reading the motherboard, chip and all channels are written to `log.txt`, and *Open report* shows the full report (`ventilatori-izvjestaj.txt`). Fan curves and profiles will follow from it.
+- **The tray icon tooltip** also shows the CPU and GPU temperatures and the CPU fan speed.
+- LibreHardwareMonitorLib (MPL-2.0) with the PawnIO driver is used, so the program has to run as administrator. The option is off until you turn it on on the Fans page.
+
+## v2.2.1
+- **Tray icon, right click:** a list of all devices (keyboard, mouse, ASRock RGB, Kingston Fury) with their status. Clicking a device excludes it from effects (its LEDs stay off), and clicking again brings it back. The choice is remembered.
+- **Tray icon, tooltip:** besides the profile and bank it now also shows the mouse battery, current DPI, report rate and the active profile in the mouse.
+- **Portrait monitor:** on the Lighting page the device picture takes only as much height as it needs at the window's width, so the controls below get the rest.
+- **Mouse:** the tabs on the Mouse page are sized for the longest translation, so "Performance and memory" and similar names fit.
+
+## v2.2.0
+- **New Mouse page (G502 X PLUS):** advanced mouse settings directly in SVITAC, without G HUB. The settings are written to the mouse's onboard memory (HID++ 0x8100, the same profile format as in libratbag), so they work even when SVITAC isn't running, and on another PC.
+- **DPI and sensor:** up to 5 DPI levels (100–25,600, step according to the sensor) with a slider and exact input, the default level and the level for DPI shift (sniper).
+- **Buttons:** every mouse button (left, right, wheel, wheel tilt, G4–G9) is assigned an action: mouse buttons, DPI up/down/cycle/shift, profile change, a keyboard key or combination, media keys or disabled. The button is chosen on the mouse picture or from a list, and the factory action is restored with one click. Left click always stays on at least one button.
+- **SVITAC actions on mouse buttons:** macro G1–G5 from the active bank, next or previous lighting effect and next bank. For these the mouse sends a key F13–F24, and SVITAC turns it into the action while it's running.
+- **Performance and memory:** report rate (125–1000 Hz), five onboard profiles (clicking a slot reads it, *Apply* writes and activates it), the mouse's operating mode and battery status. The battery is also shown in the sidebar.
+- Before writing, the program reads the existing profile from the mouse (or the factory one, if the slot hasn't been written yet) and changes only the DPI, rate and buttons, so the lighting and other profile fields stay untouched. Everything that is read and written is recorded in `log.txt`.
+
+## v2.1.0
+- **Colour palettes:** a new *Lighting → Colour palettes* card with 65 ready-made palettes of eight colours each, in the categories Neon, Nature, Fire and ice, Games, Pastel, Monochrome and Flags. Clicking a palette applies it immediately to the selected effect or, with *Apply to: All effects*, to all effects at once. Effects with two colours take the most vivid colour from the palette and the colour that differs from it the most.
+- **Your own palettes:** *Save as palette* saves the effect's current colours to the *Custom* category (right-click a palette: rename or delete). There are also *Reverse order* and *Random palette*.
+- **Up to eight colours per effect:** effects with colour transitions (wave, colour cycle, spiral, radial rainbow, gradient, mosaic, VU meter, spectrum) now blend 2, 4, 6 or 8 colours. The number is chosen in *Effect colours → Use colours*, and Colours 1–8 are in two columns. Colours not currently in use stay remembered.
+- **Futuristic scroll bars:** the lighting controls list, Settings, the G key, macro step, profile and application lists and the palette list have a thin HUD bar with a cyan thumb (dragging, clicking the track and the mouse wheel). Multi-line text fields and drop-down lists get dark Windows scroll bars.
+- Settings from older versions still work: an effect with Colours 3 and 4 opens with four colours.
+
+## v2.0.1
+- **Faster keyboard with no "busy" errors (like SignalRGB):** colour packets go out without waiting for acknowledgement, but each packet is followed by a pause of about 1 ms, which is how long the keyboard needs to process it. That way the keyboard's queue doesn't overflow. If it still reports "busy", the pause gets longer by itself, and when things are calm it goes back to 1 ms. The commit also goes out without waiting.
+- **Fewer packets per frame:** partial packets end with an end marker (0xFF) as in OpenRGB, so there's no longer any need to pad them with other keys or to send only full large packets. A colour with more than 4 keys goes in one large packet. If the keyboard doesn't accept this, the program falls back to the old method by itself.
+- **Number of packets based on keyboard speed:** the program measures how long one packet takes and gives each frame only as many packets as fit in the frame time. When exact colours need more, similar shades are merged into the same large packet, and if even that doesn't fit, the remaining keys are refreshed in the next frame.
+- **Animations are just as fast when the program isn't in focus:** Windows slows down background programs (EcoQoS power throttling, and Windows 11 then ignores the precise timer, so pauses last ~15 ms). SVITAC turns this off for itself and uses a high-resolution timer for pauses.
+- **The keyboard has its own thread:** effects, the mouse, motherboard and memory no longer wait for the keyboard, and the keyboard always gets the newest frame (intermediate frames are skipped instead of piling up). Colour and effect changes show up immediately.
+- **Interface:** the drop-down menus are in HUD style (dark, border with a cut corner, cyan accent, "V" arrow), and the bottom edge of the profile menu is no longer cut off. The telemetry fields in the header are as wide and tall as needed (no clipping and no gap below the numbers). Tiles in Settings are the same width. In macros the G1–G5 column is wider, and the buttons on the right are no longer cut off.
+
+## v2.0.0
+- **New name: SVITAC.** The program is no longer just for the G815; it also controls the mouse, motherboard and memory, so it is now called SVITAC. The exe is `SVITAC.exe`, and the settings are in `%APPDATA%\SVITAC`. On first launch, settings, profiles and macros from the old `%APPDATA%\G815Studio` folder are copied over automatically, and starting with Windows switches to the new name.
+- **New futuristic interface:** a dark HUD theme with cut corners and a cyan accent, embedded fonts (Chakra Petch, Barlow, JetBrains Mono), devices in the sidebar with a status indicator, hexagonal M1–M3 bank buttons, telemetry in the header (FPS with a graph, packets, send time, busy), effect tiles with animated LEDs, round dials for speed and brightness, a segmented direction picker, macro steps as a timeline and a bloom glow around the keys in the keyboard picture.
+- **New icons:** a firefly in a hexagon for the app, the tray and the logo.
+- **Six languages:** Croatian, English, German, French, Spanish and Italian. By default it follows the Windows language (Bosnian and Serbian use Croatian, all others English), and it can be changed in *Settings → Jezik / Language* without restarting.
+- Macro variables also have English names: `{date}`, `{time}` and `{response}` (the old `{datum}`, `{vrijeme}` and `{odgovor}` still work).
+
+## v1.8.1
+- **Lighting follows the monitors:** when the monitors turn off to save power, the program turns off all lighting (keyboard, mouse, PC and memory). When the monitors turn back on (e.g. by moving the mouse or pressing a key), the lighting comes back as it was. Dimmed screens don't turn off the lighting. It is on by default and can be turned off in *Settings → General*. If the lighting was turned off from the tray (*Turn off lighting*), it stays off when the monitors turn on.
+
+## v1.8.0
+- **Mouse in the picture:** the G502 X PLUS is drawn to the right of the keyboard, with an arc of 8 LEDs. The LEDs are selected and painted with the brush like keys, clicking the mouse body selects all of them, and a "Mouse" button has been added to the quick selection. Effects carry over to the mouse according to the real position of the LEDs.
+- **PC RGB lighting (ASRock Polychrome USB):** the program finds the RGB controller on ASRock motherboards (e.g. B760M Pro RS), switches it to direct mode and sends colours to all LEDs on the ARGB and RGB headers. The outputs are drawn as strips below the keyboard, so all effects carry over to the fans and LED strips too (every ARGB LED gets its own colour from the effect, so effects flow smoothly along fans and strips). It is enabled in *Settings → PC (ASRock RGB)*, and a single colour, swapping red and green and entering the number of LEDs per ARGB output are also possible. On exit the motherboard returns to its previous lighting.
+- **Everything turns off on exit:** the keyboard, mouse and ASRock outputs stay off after the program closes (the keyboard doesn't go back to its built-in effects). This can be disabled in *Settings → General*. After the PC restarts, the keyboard and mouse bring back their built-in effects by themselves until the program starts.
+- **Device layout:** the mouse, memory and each PC output can be moved around the picture with the mouse (*Lighting → Device layout → Move devices with the mouse on the picture*). An output can be a strip (horizontal or vertical) or a circle for fans, with its own size. The LED direction can be reversed on every device except the keyboard (including the mouse and memory). Effects reach devices according to their place in the picture, so a wave or scanner moves smoothly across all devices.
+- **Mirror:** every device except the keyboard can be mirrored, so the second half of a strip, fan, mouse or memory repeats the first.
+- **Four colours:** effects with colour transitions (wave, colour cycle, spiral and radial rainbow, gradient wave, mosaic, VU meter, spectrum) can blend up to four of your own colours.
+- **Default colours:** the *Default colours for this effect* and *Default colours for all effects* buttons restore the factory colours (speed and direction stay).
+- **More reliable and faster keyboard:** a packet the keyboard rejects (busy) no longer repeats the whole frame; only its keys are resent. Packets go in smaller groups, nearly identical colours share a packet, and when the picture settles all keys are refreshed once more, so none is left lit.
+- Zones the keyboard rejects as non-existent (error 0x02, e.g. left over from the zone tester) are recognised by the program and no longer sent, so the repeated errors in the log disappear.
+- A circle (fan) can also light up linearly: the effect reaches it LED by LED like a straight strip (*Circle lights linearly*).
+- *Off* and *Turn off lighting* also turn off the mouse and PC when they are in single-colour mode.
+- The scanner has a direction choice (left-right or up-down), and the wave and gradient wave also have a *Bottom → top* direction.
+- The LEDs on the motherboard (PCB) light up individually and are shown in the output menu under *Settings → PC*.
+- The mouse and ASRock strips appear in the picture even when they connect only after the window opens (before, the picture didn't refresh).
+- **Memory (Kingston Fury DDR4/DDR5):** the program finds modules by their "FURY" signature (DDR5 at 0x60–0x67, DDR4 at 0x58–0x5F), switches them to direct mode and colours all 12 LEDs per module, so the memory follows the effects. The modules are drawn below the mouse. It is enabled in *Settings → Memory*. On exit they turn off or go back to their previous mode. Nothing is ever written to SPD. This needs the PawnIO driver: the program carries the official PawnIO 2.2.0 and SMBus module inside, installs it only when needed and removes it on exit (if you didn't have it before). The program then has to run as administrator (the "Restart as administrator" button). SignalRGB and similar programs must not run at the same time. Licences and sources are in `third_party/pawnio`.
+- `log.txt` records what was found on the ASRock controller (outputs, number of LEDs, raw responses), for checking on a real motherboard.
+
+## v1.7.1
+- Keyboard: if it does reject a colour packet (error 0x02), all colours are resent immediately, so no key is left un-refreshed.
+- Mouse: while it sleeps, only the first failed attempt to take control is written to the log, not every one.
+
+## v1.7.0
+- **Mouse – every LED separately:** if the mouse has feature 0x8081 (e.g. the G502 X PLUS with 8 LEDs), the program controls every LED separately. In "Follow keyboard effect" mode the LEDs are arranged in a column to the right of the numpad, so wave, fire, spectrum and other effects are visible along the length of the mouse too.
+
+## v1.6.4
+- **Keyboard:** large colour packets are sent only when full (13 keys); the rest go in small packets padded with other keys. This also gets rid of the last 0x02 errors.
+- **Mouse:** all of the mouse's HID++ features and the list of its built-in effects are written to the log (to evaluate controlling individual LEDs).
+
+## v1.6.3
+- **Mouse:** the colour is now actually set. The colour command sends the "temporary (RAM)" flag (previously 0, so the mouse ignored it), and only colour control is taken over, not power. When the mouse rejects a colour after sleeping, control is taken over again immediately.
+- **Keyboard:** removed two zones that made it reject whole colour packets (error 0x02): the game mode key (it only has a white light, it isn't RGB) and a virtual mouse zone that could leak into keyboard packets.
+
+## v1.6.2
+- Mouse: a new option *Full control (host mode)* for mice whose onboard profile overwrites the colour; more detailed logging of the mouse's responses.
+- Keyboard: empty slots in small colour packets are filled with other real keys (the G815 rejects both zeros and repeating the same key); on an error the log lists the zones of the rejected packet.
+
+## v1.6.1
+- An attempt to fix error 0x02 with partial colour packets (by repeating the last key).
+- The same HID++ error is written to the log at most once a minute.
+
+## v1.6.0
+- **Logitech mouse lighting** (e.g. G502 X PLUS), over the LIGHTSPEED receiver or cable: the mouse follows the keyboard effect (it sits to the right of the numpad, so wave, fire and spectrum carry over to it) or lights up in a single colour. It is enabled in *Settings → Mouse*.
+- The mouse's DPI and buttons stay as they are set in the mouse itself; on exit the mouse gets its own effects back.
+
+## v1.5.0
+- **Colours per effect:** every effect remembers its own colours, speed and direction. Clicking an effect tile shows exactly its colours, named by purpose (e.g. *Flame / Flame tips*, *Column bottom / top*, *Star / Sky*).
+- **Rainbow or your own colours:** Rainbow wave, Colour cycle, Spiral rainbow, Radial rainbow and Mosaic can blend two chosen colours instead of a rainbow.
+- Fire, Rain, Scanner and Lightning now also use a second colour.
+- **Effects on all keys:** the logo, G keys and round keys take part in waves, fire, spectrum and other effects.
+- **Media keys:** correct zones (Previous 0x9E, Play/Pause 0x9B, Next 0x9D, Mute 0x9C).
+
+## v1.4.0
+- Added RGB lighting for the game mode key, the brightness key and the media keys. They can be selected and painted, and in the picture they light up in the key's colour.
+- Quick selection *Media and top keys*.
+- Zone tester: stepping through free zones, manually or automatically.
+
+## v1.3.1
+- **Sending colours like OpenRGB:** packets go out without waiting for acknowledgement, and unused bytes are zeros. Colour changes are several times faster.
+- Fixed: *Off* and *Turn off lighting* now turn off all keys.
+- Error 0x08 (busy) no longer slows down the lighting.
+
+## v1.3.0
+- **Real-time audio:** capturing sound from the speakers (WASAPI loopback) and FFT, with a delay of about 20 ms.
+- VU meter: instant rise, fast fall, 12 steps. Audio effects run at least at 60 FPS.
+- **11 new effects inspired by OpenRGB:** Audio spectrum, Bass pulse, Spiral rainbow, Radial rainbow, Gradient wave, Starry sky, Rain/Matrix, Fire, Scanner, Lightning, Mosaic.
+
+## v1.2.1
+- Fewer packets per frame in animations.
+- Send diagnostics in the status bar: FPS, packets per frame, send time.
+
+## v1.2.0
+- **Macros – HTTP request:** method, URL, headers, body, timeout, notification with the result.
+- **Macros – Value input:** the macro asks for a value in a window on top of all the others.
+- Variables in steps: `{naziv}` (name), `{naziv:url}`, `{datum}` (date), `{vrijeme}` (time), `{clipboard}`, `{status}`, `{odgovor}` (response).
+
+## v1.1.0
+- **New interface:** dark theme, side menu, header with status, cards and effect tiles, dark dialogs and a tray menu.
+- **New keyboard picture:** black raised keys with a sheen, round M1–MR keys and media keys, Caps/Num Lock indicators, a volume wheel.
+- The bank is changed by clicking M1/M2/M3 in the picture.
+- Layout: left Shift without a key to the left of Y, G1–G5 aligned to the Ctrl row.
+
+## v1.0.1
+- Faster animated lighting, more precise frame timing, a VU meter that depends on real time.
+
+## v1.0.0
+- First version: a colour for every key, effects, macros on G1–G5 in three banks (recording from the keyboard too), profiles with automatic switching by application, a tray icon, starting with Windows.
