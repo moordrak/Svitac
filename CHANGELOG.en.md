@@ -4,6 +4,14 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.16.0
+- **Google Home / Matter: colour palettes.** On the *Google Home* page, in the *Effects in Google Home* box, there is a new *Colour palettes* list with an *Add palette* button. Each palette in the list is a separate switch in Google Home and Home Assistant: turned on, it colours the effect that is currently running with that palette (the same as clicking a palette on the *Lighting* page). So “turn on Matrix” and then “turn on Forest” gives Matrix in the Forest palette. Defaults: Šuma, Ocean, Vatra paleta, Cyberpunk, Polarna svjetlost (rename them as you like); your own palettes can be added too.
+  - Every effect in the list can now also have a palette. Such a switch (e.g. “Matrix forest”) turns on the effect in that palette with one command. The same effect can be in the list several times with different palettes.
+  - A palette switch shows whether that palette is currently on the effect; an effect-with-palette switch is on only while the effect runs in that palette.
+  - Switch names (effects and palettes) must be different; a row with a name that already exists is skipped. The name shown in Google Home and Home Assistant is cut to 32 bytes (a Matter limit).
+  - Existing effect switches keep the same Matter device, so they don't need to be added to Home Assistant again.
+  - `log.txt` contains the lines `Matter: Google Home → paleta …` and `Matter: paleta … primijenjena na efekt …`.
+
 ## v2.15.0
 - **WLED strip around a desk: sections.** On the *WLED* page every device has a checkbox *The strip is laid out as a rectangle (e.g. around a desk) – split it into sections* and a *Sections…* button. In the dialog the sections are entered in order along the strip, starting from the first LED: which side it runs along (top, right, bottom, left, or *Skip* for LEDs that shouldn't light up, e.g. a cable or a corner), how many LEDs it has and which direction it goes.
   - *Fill 4 sides* builds all four sides at once, starting from the chosen side, clockwise or anticlockwise; then you only correct the number of LEDs per side.
