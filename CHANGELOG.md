@@ -1,5 +1,14 @@
 # Popis promjena
 
+## v2.15.0
+- **WLED traka oko stola: sekcije.** Na stranici *WLED* svaki uređaj ima kvačicu *Traka je položena u pravokutnik (npr. oko stola) – podijeli je u sekcije* i gumb *Sekcije…*. U dijalogu se sekcije upisuju redom duž trake, od prve LED-ice: uz koju stranu leži (gore, desno, dolje, lijevo ili *Preskoči* za LED-ice koje ne trebaju svijetliti, npr. kabel ili kut), koliko LED-ica ima i u kojem smjeru ide.
+  - *Popuni 4 strane* odjednom složi četiri strane od odabrane strane, u smjeru kazaljke na satu ili suprotno; zatim samo ispraviš broj LED-ica po strani.
+  - Pregled u dijalogu crta stol s LED-icama u boji svake sekcije, strelicom smjera i oznakom prve LED-ice.
+  - *Prikaži sekcije na traci* oboji svaku sekciju i na stvarnoj traci (prva LED-ica sekcije je bijela), pa se lako vidi gdje koja počinje.
+  - Na stranici *Osvjetljenje* takva traka je pravokutnik, a zone su na svojim stranama, pa val, skener i ostali efekti koji idu lijevo-desno ili gore-dolje prate oblik stola. Uređaj se i dalje može premjestiti mišem, a *Veličina* u *Rasporedu uređaja* određuje širinu pravokutnika.
+  - Zone u efektima dijele se po sekcijama razmjerno broju LED-ica, pa se boje ne prelijevaju preko kutova.
+  - U `log.txt` su retci `WLED: "…" sekcije: …` i `WLED: … provjera sekcija na traci …`.
+
 ## v2.14.0
 - **Nova stranica *Google Home*: SVITAC kao Matter uređaj.** Uz SVITAC radi mali most (matter.js) koji se Google Homeu predstavi preko Wi-Fi mreže, bez Home Assistanta. Radi s Google Home zvučnicima i ekranima koji su Matter hubovi (i s Google Home Mini).
   - **Svjetlo „Svitac“ u boji:** paljenje i gašenje sve rasvjete (isto kao *Ugasi osvjetljenje* u traci), svjetlina profila i boja. Boja iz Google Homea privremeno oboji sve uređaje jednom bojom; čim u SVITCU promijeniš efekt, boju ili profil, vraća se efekt profila (ili klikni *Vrati efekt profila*).

@@ -533,6 +533,7 @@ public static class SettingsStore
         s.RgbDevices.RemoveAll(d => d == null || string.IsNullOrWhiteSpace(d.Id) || string.IsNullOrWhiteSpace(d.Kind));
         s.ScanSources ??= new();
         s.WledDevices.RemoveAll(w => w == null || string.IsNullOrWhiteSpace(w.Id));
+        foreach (var w in s.WledDevices) { w.Sections ??= new(); w.Sections.RemoveAll(x => x == null); }
         s.Wallpaper ??= new();
         s.Wallpaper.Video ??= "";
         s.Wallpaper.Layout ??= "span";

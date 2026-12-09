@@ -794,8 +794,8 @@ public sealed class AppController : IDisposable
         // WLED trake idu iza izlaza računala, pa zone ASRock LED-ica ostaju iste
         if (Settings.WledEnabled)
         {
-            var wled = Wled.Devices.Where(d => d.Online && d.Config.Enabled && d.Config.Follow && d.Points > 0)
-                .Select(d => new PcChannelLayout(d.LayoutId, d.DisplayName, d.Points)).ToList();
+            var wled = Wled.Devices.Where(d => d.Online && d.Config.Enabled && d.Config.Follow && d.Zones > 0)
+                .Select(d => new PcChannelLayout(d.LayoutId, d.DisplayName, d.Zones, d.Rect)).ToList();
             if (wled.Count == 0 && PreviewWledChannels != null) wled = PreviewWledChannels;
             list.AddRange(wled);
         }
@@ -808,7 +808,7 @@ public sealed class AppController : IDisposable
     public static string PcDeviceId(byte zoneType) => "pc:" + zoneType;
 
     private static string PcLayoutKey(List<PcChannelLayout> pc) =>
-        pc == null ? "" : string.Join("|", pc.Select(c => c.Id + ":" + c.Leds));
+        pc == null ? "" : string.Join("|", pc.Select(c => c.Id + ":" + c.Leds + (c.Rect != null ? ":" + c.Rect.Key : "")));
 
     // ------------------------------------------------------------ raspored uređaja na slici
 
@@ -968,7 +968,8 @@ public sealed class AppController : IDisposable
         if (_disposed) return;
         if (PcLayoutKey(PcChannelsForLayout()) != _pcLayoutKey) RebuildKeys();
         // spremi samo kad se promijenilo nešto što se pamti (novi uređaj, adresa, broj LED-ica, postavke)
-        string key = string.Join("|", Wled.SnapshotConfigs().Select(c => $"{c.Id},{c.Host},{c.Name},{c.Leds},{c.Enabled},{c.Follow},{c.OffOnExit},{c.Points}"));
+        string key = string.Join("|", Wled.SnapshotConfigs().Select(c => $"{c.Id},{c.Host},{c.Name},{c.Leds},{c.Enabled},{c.Follow},{c.OffOnExit},{c.Points},{c.UseSections}," +
+            string.Join(";", (c.Sections ?? new()).Select(x => x == null ? "" : x.Side + x.Count + (x.Reverse ? "r" : "")))));
         if (key != _wledSavedKey) { _wledSavedKey = key; SaveSoon(); }
         WledChanged?.Invoke();
         StateChanged?.Invoke();

@@ -513,6 +513,12 @@ public sealed class KeyboardView : Control
             var k0 = dev[0];
             var r = g.Dev(k0);
             bool ring = k0.DevShape == "ring";
+            if (k0.DevShape == "rect")
+            {
+                DrawRectFrame(gr, g, k0, r);
+                gr.DrawString(ShortName(k0.DeviceName), font, textBrush, new RectangleF(r.X + 4 * f, r.Y - 16 * f, Math.Max(r.Width, 160 * f), 14 * f), sfNear);
+                continue;
+            }
             using (var sh = new GraphicsPath())
             {
                 if (ring) sh.AddEllipse(r.X + 3 * f, r.Y + 5 * f, r.Width, r.Height);
@@ -559,6 +565,30 @@ public sealed class KeyboardView : Control
         }
     }
 
+    /// <summary>WLED traka u pravokutniku (oko stola): okvir trake i tamna ploča stola unutra.</summary>
+    private static void DrawRectFrame(Graphics gr, Geo g, KeyDef k0, RectangleF r)
+    {
+        float f = g.F;
+        float t = KeyLayouts.PcThick * g.S;
+        var inner = RectangleF.Inflate(r, -t, -t);
+        using (var sh = Rounded(new RectangleF(r.X + 3 * f, r.Y + 5 * f, r.Width, r.Height), t / 2))
+        using (var sb = new SolidBrush(Color.FromArgb(110, 0, 0, 0)))
+            gr.FillPath(sb, sh);
+        using (var body = Rounded(r, t / 2))
+        {
+            using (var lg = new LinearGradientBrush(r, C("#24262b"), C("#0b0c0e"), 90f)) gr.FillPath(lg, body);
+            using var hi = new Pen(Color.FromArgb(28, 255, 255, 255), Math.Max(1, f));
+            gr.DrawPath(hi, body);
+        }
+        if (inner.Width > 2 && inner.Height > 2)
+        {
+            using var top = Rounded(inner, Math.Max(2, t / 4));
+            using (var tb = new SolidBrush(C("#08090b"))) gr.FillPath(tb, top);
+            using var edge = new Pen(Color.FromArgb(22, 255, 255, 255), Math.Max(1, f));
+            gr.DrawPath(edge, top);
+        }
+    }
+
     private void DrawPcLeds(Graphics gr, Geo g, Pen selPen)
     {
         float f = g.F;
@@ -566,7 +596,19 @@ public sealed class KeyboardView : Control
         {
             var k0 = dev[0];
             var cols = dev.Select(k => ColorOf?.Invoke(k) ?? Color.Black).ToArray();
-            if (k0.DevShape == "ring")
+            if (k0.DevShape == "rect")
+            {
+                // svaka zona kao svjetlo na okviru, prema susjednim zonama (kutovi ostaju razdvojeni)
+                float t = KeyLayouts.PcThick * g.S;
+                for (int i = 0; i < dev.Count; i++)
+                {
+                    var p = g.Pt(dev[i].CenterX, dev[i].CenterY);
+                    float half = Math.Max(2, t * 0.32f);
+                    using var lb = new SolidBrush(IsDark(cols[i]) ? C("#1a1b1f") : cols[i]);
+                    gr.FillEllipse(lb, p.X - half, p.Y - half, half * 2, half * 2);
+                }
+            }
+            else if (k0.DevShape == "ring")
             {
                 var band = RingBand(g, k0, out var c, out float radius);
                 if (radius < 2) continue;
