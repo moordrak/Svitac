@@ -82,7 +82,7 @@ public static class KeyLayouts
 
     public static List<KeyDef> Build(bool iso, IDictionary<string, int> overrides, int mouseZones = 0,
                                      IReadOnlyList<PcChannelLayout> pcChannels = null, int ramSticks = 0,
-                                     IReadOnlyDictionary<string, DevicePlacement> placements = null)
+                                     IReadOnlyDictionary<string, DevicePlacement> placements = null, Scene3D scene = null)
     {
         DevicePlacement Place(string id) => placements != null && placements.TryGetValue(id, out var p) && p != null ? p : null;
         var keys = new List<KeyDef>();
@@ -385,6 +385,9 @@ public static class KeyLayouts
                 k.SampleY = vertical ? 2 * mid - ey : ey;
             }
         }
+
+        // 3D prikaz: efekti boje LED-ice po njihovom mjestu u prostoru (kućište, stol, tipkovnica, miš)
+        if (scene != null) SceneGeo.ApplyToEffects(scene, keys);
 
         if (overrides != null)
         {

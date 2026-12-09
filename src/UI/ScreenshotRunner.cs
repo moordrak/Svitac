@@ -44,6 +44,29 @@ internal sealed class ScreenshotRunner : ApplicationContext
             await Shot(c, form, dir, "osvjetljenje-vatra.png", EffectType.Fire);
             await Shot(c, form, dir, "osvjetljenje-zvijezde.png", EffectType.Starry);
 
+            // 3D prikaz platna rasporeda (kućište, stol s WLED trakom, tipkovnica i miš) s valom kroz cijelu scenu
+            SetEffect(c, EffectType.Wave);
+            form.ReloadAll();
+            form.ShowPage(0);
+            var sc = c.Settings.Scene;
+            sc.Items.Clear();
+            sc.Items.Add(new Scene3DItem { Type = "fan", Face = "front", V = 0.25f, Len = 120, Device = "pc:2", Start = 0, Count = 12 });
+            sc.Items.Add(new Scene3DItem { Type = "fan", Face = "front", V = -0.05f, Len = 120, Device = "pc:2", Start = 12, Count = 12 });
+            sc.Items.Add(new Scene3DItem { Type = "fan", Face = "top", U = 0.05f, Len = 140, Device = "pc:7" });
+            for (int i = 0; i < 4; i++)
+                sc.Items.Add(new Scene3DItem { Type = "ram", Face = "right", U = -0.14f + i * 0.03f, V = 0.2f, Rot = 90, Len = 133, Device = "ram", Start = i * 4, Count = 4 });
+            sc.Items.Add(new Scene3DItem { Type = "gpu", Face = "right", V = -0.12f, Len = 280 });
+            sc.Items.Add(new Scene3DItem { Type = "strip", Face = "right", V = -0.42f, Len = 360, Device = "pc:3" });
+            sc.Items.Add(new Scene3DItem { Type = "mbo", Face = "right", U = -0.2f, V = 0.38f, Len = 110, Device = "pc:6" });
+            sc.Initialized = true;
+            form.SetCanvas3DForScreenshots(true);
+            await Task.Delay(1800);
+            Save(form, dir, "osvjetljenje-3d.png");
+            form.SetCanvas3DForScreenshots(true, showControls: true);
+            await Task.Delay(1200);
+            Save(form, dir, "osvjetljenje-3d-kontrole.png");
+            form.SetCanvas3DForScreenshots(false);
+
             SetEffect(c, EffectType.Static);
             form.ReloadAll();
             form.ShowPage(0);
