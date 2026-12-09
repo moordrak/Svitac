@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/svitac.png" width="128" alt="SVITAC"></p>
 
+<p align="center"><b>Hrvatski</b> · <a href="README.en.md">English</a></p>
+
 # SVITAC
 
 Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury**, uređajima **ASUS Aura, MSI Mystic Light, Corsair i Razer Chroma** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**, a u **Google Homeu** se pojavi kao Matter svjetlo. Svi uređaji prate iste efekte.

@@ -1,3 +1,5 @@
+<p><b>Hrvatski</b> · <a href="CHANGELOG.en.md">English</a></p>
+
 # Popis promjena
 
 ## v2.16.0

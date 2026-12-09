@@ -1,3 +1,5 @@
+<p><b>Hrvatski</b> · <a href="README.en.md">English</a></p>
+
 # SVITAC Matter most
 
 Mali pomoćni program (`svitac-matter.exe`) koji SVITAC predstavlja Google Homeu (i drugim Matter kontrolerima) kao Matter most preko Wi-Fi/IP mreže:
