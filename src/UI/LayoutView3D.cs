@@ -80,7 +80,7 @@ internal sealed class LayoutView3D : Control
     {
         var s = Scene ?? new Scene3D();
         float m = Math.Max(s.DeskW, s.DeskD * 1.4f);
-        _dist = m * 1.25f;
+        _dist = m * 0.95f;
         _yaw = 0.35f;
         _pitch = 0.6f;
         _target = new Vector3(0, s.CaseH * 0.25f, 0);
@@ -423,8 +423,8 @@ internal sealed class LayoutView3D : Control
         if (!above) foreach (var p in desk) p.Draw(g);
 
         // --- natpisi
-        float fs = 9f * DeviceDpi / 96f;
-        using var font = new Font("Segoe UI", fs, FontStyle.Regular, GraphicsUnit.Point);
+        float fs = 12f * DeviceDpi / 96f;
+        using var font = new Font("Segoe UI", fs, FontStyle.Regular, GraphicsUnit.Pixel);
         using var soft = new SolidBrush(Color.FromArgb(200, Theme.TextSoft));
         string head = L.T("Stranica") + ": " + SceneGeo.FaceName(SelectedFace);
         if (SelectedItem != null) head += "   ·   " + SceneGeo.TypeName(SelectedItem.Type) + (SelectedItem.Device != null ? "" : " (" + L.T("bez uređaja") + ")");

@@ -308,8 +308,8 @@ public sealed partial class MainForm
         if (!on) return;
         _view3d.SelectItem(_c.Settings.Scene.Items.FirstOrDefault(i => i.Type == "fan" && i.Device != null) ?? _c.Settings.Scene.Items.FirstOrDefault());
         if (showControls)
-            for (Control p = _lay3d.Parent; p != null; p = p.Parent)
-                if (p is ScrollableControl { AutoScroll: true } sc) { sc.ScrollControlIntoView(_lay3d); break; }
+            for (Control p = _lay3d; p?.Parent != null; p = p.Parent)
+                if (p.Parent is ScrollFlow sf) { sf.Reveal(p); break; }
     }
 
     /// <summary>Prikaži 2D ili 3D platno i pripadne kontrole.</summary>
