@@ -18,6 +18,106 @@ public sealed class WledDeviceConfig
     public bool Follow = true;      // true = prati efekte SVITCA (UDP u stvarnom vremenu), false = vlastiti efekt WLED-a
     public bool OffOnExit = true;   // pri izlazu (uz opću kvačicu „Pri izlazu ugasi LED-ice“) ugasi uređaj
     public int Points;              // točaka na slici i u efektima (0 = automatski, najviše 60)
+    public bool UseSections;        // traka je položena u pravokutnik (npr. oko stola) i podijeljena u sekcije
+    public List<WledSection> Sections = new();   // sekcije redom duž trake (od prve LED-ice)
+}
+
+/// <summary>Dio WLED trake koji leži uz jednu stranu pravokutnika (ili se preskače).</summary>
+public sealed class WledSection
+{
+    public string Side = "top";     // "top", "right", "bottom", "left" ili "skip" (LED-ice koje ne svijetle, npr. kabel ili kut)
+    public int Count;               // broj LED-ica u sekciji
+    public bool Reverse;            // false = u smjeru kazaljke na satu (gore →, desno ↓, dolje ←, lijevo ↑), true = suprotno
+
+    public WledSection Clone() => new() { Side = Side, Count = Count, Reverse = Reverse };
+}
+
+/// <summary>Jedna sekcija s izračunatim položajem: prva LED-ica, broj zona u efektima i mjesto uz stranu pravokutnika.</summary>
+public readonly record struct WledSectionPlan(string Side, int Start, int Count, bool Reverse, int ZoneStart, int Zones, double Offset)
+{
+    public bool Lit => Side != "skip" && Zones > 0;
+
+    /// <summary>Udaljenost (u LED-icama) od početka strane u smjeru kazaljke na satu za LED-icu k (može biti necijeli broj).</summary>
+    public double Along(double k) => Reverse ? Offset + Count - k - 0.5 : Offset + k + 0.5;
+
+    /// <summary>LED-ica (necijeli indeks unutar sekcije) koju predstavlja zona j.</summary>
+    public double ZoneLed(int j) => Zones <= 1 || Count <= 1 ? (Count - 1) / 2.0 : (double)j * (Count - 1) / (Zones - 1);
+}
+
+/// <summary>
+/// Raspored trake položene u pravokutnik: sekcije redom duž trake, zone u efektima po sekcijama i veličina
+/// pravokutnika u LED-icama (širina = dulja od gornje i donje strane, visina = dulja od lijeve i desne).
+/// </summary>
+public sealed class WledRectPlan
+{
+    public WledSectionPlan[] Sections = Array.Empty<WledSectionPlan>();
+    public int Zones;               // ukupno zona u efektima
+    public int Covered;             // LED-ica obuhvaćenih sekcijama (uključujući preskočene)
+    public double W, H;             // pravokutnik u LED-icama
+    public string Key = "";         // potpis za usporedbu (promjena = nova slika)
+
+    public static readonly string[] Sides = { "top", "right", "bottom", "left", "skip" };
+
+    /// <summary>Točka na obodu pravokutnika (u LED-icama, od gornjeg lijevog kuta) za stranu i udaljenost u smjeru kazaljke.</summary>
+    public (double X, double Y) Point(string side, double s) => side switch
+    {
+        "right" => (W, s),
+        "bottom" => (W - s, H),
+        "left" => (0, H - s),
+        _ => (s, 0)
+    };
+
+    /// <summary>Izračunaj raspored. <paramref name="points"/> je željeni ukupan broj zona (dijeli se razmjerno broju LED-ica).</summary>
+    public static WledRectPlan Build(IReadOnlyList<WledSection> sections, int leds, int points)
+    {
+        var plan = new WledRectPlan();
+        if (sections == null || leds <= 0) return plan;
+        var list = new List<(string Side, int Start, int Count, bool Reverse)>();
+        int start = 0;
+        foreach (var s in sections)
+        {
+            if (s == null || s.Count <= 0 || start >= leds) continue;
+            int n = Math.Min(s.Count, leds - start);
+            string side = Sides.Contains(s.Side) ? s.Side : "top";
+            list.Add((side, start, n, s.Reverse));
+            start += n;
+        }
+        plan.Covered = start;
+        int lit = list.Where(x => x.Side != "skip").Sum(x => x.Count);
+        if (lit == 0) return plan;
+        points = Math.Max(points, 1);
+
+        int Total(string side) => list.Where(x => x.Side == side).Sum(x => x.Count);
+        double w = Math.Max(Total("top"), Total("bottom")), h = Math.Max(Total("left"), Total("right"));
+        if (w <= 0) w = Math.Max(1, h * 1.6);
+        if (h <= 0) h = Math.Max(1, w * 0.5);
+        plan.W = w;
+        plan.H = h;
+
+        var cw = new Dictionary<string, double>();
+        var ccw = new Dictionary<string, double>();
+        var result = new List<WledSectionPlan>();
+        int zone = 0;
+        foreach (var (side, st, n, rev) in list)
+        {
+            int z = 0;
+            double off = 0;
+            if (side != "skip")
+            {
+                // zone razmjerno LED-icama, najmanje dvije (smjer prijelaza), najviše jedna po LED-ici
+                z = Math.Clamp((int)Math.Round((double)points * n / lit), Math.Min(n, 2), n);
+                double len = side is "top" or "bottom" ? w : h;
+                if (!rev) { off = cw.GetValueOrDefault(side); cw[side] = off + n; }
+                else { double used = ccw.GetValueOrDefault(side); off = len - used - n; ccw[side] = used + n; }
+            }
+            result.Add(new WledSectionPlan(side, st, n, rev, zone, z, off));
+            zone += z;
+        }
+        plan.Sections = result.ToArray();
+        plan.Zones = zone;
+        plan.Key = $"{leds}/{points}:" + string.Join(",", list.Select(x => $"{x.Side[0]}{x.Count}{(x.Reverse ? "r" : "")}"));
+        return plan;
+    }
 }
 
 /// <summary>Stanje WLED-a kako ga javlja JSON API (/json/state).</summary>
@@ -47,6 +147,32 @@ public sealed class WledDevice
     /// <summary>Broj zona u efektima: svaka zona boji jednak dio trake (među zonama se boje prelijevaju).</summary>
     public int Points => LedCount <= 0 ? 0 : Math.Min(LedCount, Config.Points > 0 ? Math.Min(Config.Points, 300) : 60);
 
+    private WledRectPlan _plan;
+    private string _planSig;
+
+    /// <summary>Raspored po sekcijama (traka u pravokutniku) ili null kad je traka ravna.</summary>
+    public WledRectPlan Rect
+    {
+        get
+        {
+            var cfg = Config;
+            var secs = cfg.Sections;
+            if (!cfg.UseSections || secs == null || secs.Count == 0 || LedCount <= 0) return null;
+            string sig = LedCount + "/" + Points + ":" + string.Join(",", secs.Select(s => s == null ? "" : s.Side + s.Count + (s.Reverse ? "r" : "")));
+            if (sig != _planSig)
+            {
+                var p = WledRectPlan.Build(secs, LedCount, Points);
+                _plan = p.Zones > 0 ? p : null;
+                _planSig = sig;
+                LoggedFirstFrame = false;
+            }
+            return _plan;
+        }
+    }
+
+    /// <summary>Broj zona u efektima (po sekcijama ili za cijelu traku).</summary>
+    public int Zones => Rect?.Zones ?? Points;
+
     public volatile bool Online;
     public string Version = "";
     public string Arch = "";
@@ -68,6 +194,10 @@ public sealed class WledDevice
     internal bool Streaming;
     internal IPEndPoint Endpoint;
     internal bool LoggedFirstFrame;
+    // provjera sekcija (dijalog „Sekcije trake“): boje svih LED-ica koje se šalju umjesto efekata
+    internal volatile byte[] TestRgb;
+    internal volatile bool TestDirty;
+    internal long TestSentMs;
 }
 
 /// <summary>
@@ -716,6 +846,16 @@ public sealed class WledManager : IDisposable
             lock (_lock) list = _devices.ToArray();
             foreach (var d in list)
             {
+                var test = d.TestRgb;
+                if (test != null)
+                {
+                    if (!d.Online || d.Endpoint == null) continue;
+                    if (!d.TestDirty && now - d.TestSentMs < 500) continue;
+                    d.TestDirty = false;
+                    d.TestSentMs = now;
+                    SendRgb(d, test, 0, false, test: true);
+                    continue;
+                }
                 if (!d.Online || !d.Config.Enabled || !d.Config.Follow || d.Endpoint == null) continue;
                 Color[] frame = null;
                 lock (d.FrameLock)
@@ -741,6 +881,32 @@ public sealed class WledManager : IDisposable
         if (n <= 0 || zones.Length == 0) return;
         var rgb = new byte[n * 3];
         int pts = zones.Length;
+        var rect = d.Rect;
+        if (rect != null && rect.Zones == pts)
+        {
+            // traka u pravokutniku: svaka sekcija prelijeva svoje zone, preskočene LED-ice ostaju ugašene
+            foreach (var s in rect.Sections)
+            {
+                if (!s.Lit) continue;
+                for (int k = 0; k < s.Count; k++)
+                {
+                    int i = s.Start + k;
+                    if (i >= n) break;
+                    Color c;
+                    if (s.Zones == 1 || s.Count == 1) c = zones[s.ZoneStart];
+                    else
+                    {
+                        double pos = (double)k * (s.Zones - 1) / (s.Count - 1);
+                        int a = (int)pos, b = Math.Min(a + 1, s.Zones - 1);
+                        c = ColorUtil.Lerp(zones[s.ZoneStart + a], zones[s.ZoneStart + b], pos - a);
+                    }
+                    rgb[i * 3] = c.R;
+                    rgb[i * 3 + 1] = c.G;
+                    rgb[i * 3 + 2] = c.B;
+                }
+            }
+        }
+        else
         for (int i = 0; i < n; i++)
         {
             Color c;
@@ -755,6 +921,13 @@ public sealed class WledManager : IDisposable
             rgb[i * 3 + 1] = c.G;
             rgb[i * 3 + 2] = c.B;
         }
+        SendRgb(d, rgb, pts, rect != null && rect.Zones == pts);
+    }
+
+    /// <summary>Pošalji boje svih LED-ica (n × RGB) u DNRGB paketima.</summary>
+    private void SendRgb(WledDevice d, byte[] rgb, int pts, bool sections, bool test = false)
+    {
+        int n = rgb.Length / 3;
         try
         {
             // DNRGB: [4, timeout s, početni indeks (hi, lo), R, G, B, …], najviše 489 LED-ica po paketu
@@ -769,10 +942,10 @@ public sealed class WledManager : IDisposable
                 Buffer.BlockCopy(rgb, start * 3, pkt, 4, count * 3);
                 _udp.Send(pkt, pkt.Length, d.Endpoint);
             }
-            if (!d.LoggedFirstFrame)
+            if (!d.LoggedFirstFrame && !test)
             {
                 d.LoggedFirstFrame = true;
-                Log.Write($"WLED: \"{d.DisplayName}\" prima efekte SVITCA (UDP DNRGB na {d.Endpoint}, {n} LED-ica, {pts} zona, {(n + MaxLedsPerPacket - 1) / MaxLedsPerPacket} paketa po okviru).");
+                Log.Write($"WLED: \"{d.DisplayName}\" prima efekte SVITCA (UDP DNRGB na {d.Endpoint}, {n} LED-ica, {pts} zona{(sections ? $", sekcije {d.Rect?.Key}" : "")}, {(n + MaxLedsPerPacket - 1) / MaxLedsPerPacket} paketa po okviru).");
             }
             d.Streaming = true;
         }
@@ -781,6 +954,31 @@ public sealed class WledManager : IDisposable
             if (!_udpErrorLogged) Log.Write($"WLED: slanje na {d.Endpoint} nije uspjelo: {ex.Message}");
             _udpErrorLogged = true;
         }
+    }
+
+    /// <summary>
+    /// Provjera sekcija: dok je <paramref name="rgb"/> zadan (n × RGB), uređaj prikazuje te boje umjesto efekata
+    /// (i kad vrti vlastiti efekt). null = kraj provjere.
+    /// </summary>
+    public void ShowTest(WledDevice dev, byte[] rgb)
+    {
+        if (dev == null) return;
+        bool was = dev.TestRgb != null;
+        dev.TestRgb = rgb;
+        dev.TestDirty = true;
+        if (rgb != null)
+        {
+            if (!was) Log.Write($"WLED: \"{dev.DisplayName}\" provjera sekcija na traci uključena.");
+            if (!dev.State.On) Send(dev, "{\"on\":true}");
+            _wake.Set();
+            return;
+        }
+        if (!was) return;
+        Log.Write($"WLED: \"{dev.DisplayName}\" provjera sekcija na traci završena.");
+        // vlastiti efekt: WLED se odmah vraća na njega; prati efekte: sljedeći okvir stiže sam
+        if (!dev.Config.Follow || !dev.Config.Enabled) { Send(dev, "{\"live\":false}"); dev.Streaming = false; }
+        else lock (dev.FrameLock) dev.FrameDirty = true;
+        _wake.Set();
     }
 
     // ================================================================= izlaz

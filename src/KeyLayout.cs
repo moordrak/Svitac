@@ -36,7 +36,8 @@ public sealed class KeyDef
 }
 
 /// <summary>Izlaz računala ili WLED traka kako ih crta slika: id uređaja ("pc:&lt;izlaz&gt;", "wled:&lt;mac&gt;"), naziv i broj LED-ica.</summary>
-public readonly record struct PcChannelLayout(string Id, string Name, int Leds);
+/// <summary>Rect: WLED traka položena u pravokutnik (sekcije po stranama), inače null.</summary>
+public readonly record struct PcChannelLayout(string Id, string Name, int Leds, WledRectPlan Rect = null);
 
 public static class KeyLayouts
 {
@@ -255,6 +256,38 @@ public static class KeyLayouts
                 var p = Place(ch.Id);
                 bool wled = ch.Id.StartsWith("wled:", StringComparison.Ordinal);   // WLED traka na mreži (ista slika kao izlaz računala)
                 bool other = ch.Id.StartsWith("rgb:", StringComparison.Ordinal);   // ASUS, MSI, Corsair, Razer
+                if (wled && ch.Rect != null && ch.Rect.Zones == ch.Leds)
+                {
+                    // WLED traka položena u pravokutnik (npr. oko stola): zone sekcija stoje uz svoje strane,
+                    // pa efekti koji idu lijevo-desno ili gore-dolje prate oblik stola
+                    var wp = ch.Rect;
+                    float ww = p != null && p.Size > 0 ? p.Size : Math.Clamp((float)wp.W * 0.25f, 6f, 16f);
+                    float u = ww / (float)wp.W;                     // jedinica tipke po LED-ici
+                    if (wp.H * u > 8f) u = 8f / (float)wp.H;
+                    float wdw = (float)wp.W * u + PcThick, wdh = (float)wp.H * u + PcThick;
+                    float wx = p?.X ?? PcX, wy = p?.Y ?? nextY;
+                    if (p?.Y == null) nextY = wy + wdh + 0.55f;
+                    float dot = Math.Clamp(u * 0.8f, 0.14f, 0.5f);
+                    int idx = 0;
+                    foreach (var sec in wp.Sections)
+                    {
+                        if (!sec.Lit) continue;
+                        for (int j = 0; j < sec.Zones && zi < PcMaxLeds; j++, zi++, idx++)
+                        {
+                            int z = PcZoneBase + zi;
+                            var (px, py) = wp.Point(sec.Side, sec.Along(sec.ZoneLed(j)));
+                            float cx = wx + PcThick / 2 + (float)px * u, cy = wy + PcThick / 2 + (float)py * u;
+                            keys.Add(new KeyDef
+                            {
+                                Id = ch.Id + "#" + idx, Label = $"{ch.Name} · {idx + 1}", DefaultZone = z, Zone = z,
+                                X = cx - dot / 2, Y = cy - dot / 2, W = dot, H = dot, Group = "wled", Shape = "pc",
+                                Device = ch.Id, DeviceName = ch.Name, DevX = wx, DevY = wy, DevW = wdw, DevH = wdh,
+                                DevShape = "rect"
+                            });
+                        }
+                    }
+                    continue;
+                }
                 string shape = p?.Shape == "ring" ? "ring" : "line";
                 bool vertical = shape == "line" && p?.Vertical == true;
                 bool reverse = p?.Reverse == true;

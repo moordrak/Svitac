@@ -39,7 +39,8 @@ internal sealed class WledPage : Panel
     public void ShowDemo()
     {
         _demo = true;
-        var a = new WledDevice(new WledDeviceConfig { Id = "a1b2c3d4e5f6", Host = "192.168.1.48", Name = "Stol", Leds = 120 })
+        var a = new WledDevice(new WledDeviceConfig { Id = "a1b2c3d4e5f6", Host = "192.168.1.48", Name = "Stol", Leds = 120, UseSections = true,
+            Sections = { new() { Side = "top", Count = 40 }, new() { Side = "right", Count = 20 }, new() { Side = "bottom", Count = 40 }, new() { Side = "left", Count = 20 } } })
         {
             Online = true, Version = "0.15.0", Arch = "esp32",
             State = new WledState { On = true, Bri = 180, Fx = 9, Pal = 6, Color = Color.FromArgb(0, 200, 255) },
@@ -213,7 +214,8 @@ internal sealed class WledPage : Panel
         private readonly AppController _c;
         public Control Root { get; }
         private readonly Label _info, _note;
-        private readonly CheckBox _enabled, _on, _offOnExit;
+        private readonly CheckBox _enabled, _on, _offOnExit, _sectionsChk;
+        private readonly Button _sectionsBtn;
         private readonly RadioButton _follow, _own;
         private readonly TrackBar _bri, _sx, _ix;
         private readonly Label _briLbl, _sxLbl, _ixLbl;
@@ -328,11 +330,47 @@ internal sealed class WledPage : Panel
             r5.Controls.Add(_points);
             body.Controls.Add(r5);
 
+            // traka položena u pravokutnik (oko stola): sekcije po stranama
+            var r6 = Ui.Flow();
+            _sectionsChk = new CheckBox { AutoSize = true, Text = L.T("Traka je položena u pravokutnik (npr. oko stola) – podijeli je u sekcije"), Margin = new Padding(3, 9, 12, 3) };
+            _sectionsChk.CheckedChanged += (_, _) =>
+            {
+                if (_loading) return;
+                if (_sectionsChk.Checked && (_d.Config.Sections == null || _d.Config.Sections.Count == 0))
+                {
+                    // prvi put: odmah otvori dijalog; bez sekcija traka ostaje ravna
+                    if (!EditSections()) { _loading = true; _sectionsChk.Checked = false; _loading = false; }
+                    return;
+                }
+                _d.Config.UseSections = _sectionsChk.Checked;
+                Log.Write($"WLED: \"{_d.DisplayName}\" sekcije {(_d.Config.UseSections ? "uključene" : "isključene")}.");
+                _c.WledSettingsChanged();
+            };
+            _sectionsBtn = Ui.Btn(L.T("Sekcije…"), (_, _) => EditSections(), 120);
+            _sectionsBtn.Margin = new Padding(3, 4, 3, 3);
+            r6.Controls.Add(_sectionsChk);
+            r6.Controls.Add(_sectionsBtn);
+            body.Controls.Add(r6);
+
             _note = new Label { AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 3) };
             body.Controls.Add(_note);
 
             Root = Ui.Group(d.DisplayName, body);
             Root.Disposed += (_, _) => _debounce.Dispose();
+        }
+
+        /// <summary>Otvori dijalog sekcija. Vraća true ako je spremljeno.</summary>
+        private bool EditSections()
+        {
+            if (_d.LedCount <= 0) return false;
+            using var dlg = new WledSectionsDialog(W, _d);
+            if (dlg.ShowDialog(_page) != DialogResult.OK || dlg.Result == null) return false;
+            // novi popis (ne mijenjati stari na mjestu: nit „WLED“ ga može upravo čitati)
+            _d.Config.Sections = dlg.Result;
+            _d.Config.UseSections = dlg.Result.Count > 0;
+            Log.Write($"WLED: \"{_d.DisplayName}\" sekcije: " + string.Join(", ", dlg.Result.Select(x => $"{x.Side} {x.Count}{(x.Reverse ? " obrnuto" : "")}")));
+            _c.WledSettingsChanged();
+            return true;
         }
 
         private static TrackBar Slider(int min, int max, int width) =>
@@ -396,9 +434,10 @@ internal sealed class WledPage : Panel
                 Ui.PaintSwatch(_colorBtn, s.Color);
                 _offOnExit.Checked = cfg.OffOnExit;
                 _points.Value = Math.Clamp(cfg.Points, 0, 300);
+                _sectionsChk.Checked = cfg.UseSections && cfg.Sections?.Count > 0;
 
                 bool usable = managerEnabled && cfg.Enabled && _d.Online;
-                foreach (Control ctl in new Control[] { _follow, _own, _on, _bri, _fx, _pal, _colorBtn, _sx, _ix, _points }) ctl.Enabled = usable;
+                foreach (Control ctl in new Control[] { _follow, _own, _on, _bri, _fx, _pal, _colorBtn, _sx, _ix, _points, _sectionsChk, _sectionsBtn }) ctl.Enabled = usable;
                 _ownRow.Visible = !cfg.Follow;
                 _ownRow2.Visible = !cfg.Follow;
 
@@ -406,6 +445,7 @@ internal sealed class WledPage : Panel
                     : !cfg.Enabled ? L.T("SVITAC ne dira ovaj uređaj.")
                     : !_d.Online ? L.T("Uređaj ne odgovara. SVITAC ga traži svakih 30 s (i preko mDNS-a, ako mu se promijenila adresa).")
                     : s.LiveOverride != 0 ? L.T("U WLED-u je uključeno „live override“, pa uređaj ne prikazuje efekte SVITCA dok se to ne isključi.")
+                    : cfg.Follow && _d.Rect != null ? L.F("Prati efekte SVITCA: {0} sekcija, {1} zona na {2} LED-ica. Na stranici Osvjetljenje uređaj je pravokutnik „{3}“, pa efekti prate oblik stola.", _d.Rect.Sections.Count(x => x.Lit), _d.Zones, _d.LedCount, _d.DisplayName)
                     : cfg.Follow ? L.F("Prati efekte SVITCA: {0} zona prelijeva se na {1} LED-ica. Na stranici Osvjetljenje uređaj je traka „{2}“.", _d.Points, _d.LedCount, _d.DisplayName)
                     : L.T("WLED vrti svoj efekt. SVITAC ga gasi kad se ugase monitori ili sve osvjetljenje, i ponovno pali.");
             }

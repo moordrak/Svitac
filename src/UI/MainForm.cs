@@ -1916,7 +1916,7 @@ public sealed partial class MainForm : Form
     private void LoadDevicePlacement()
     {
         var item = _devCombo.SelectedItem as DeviceItem;
-        bool pc = item != null && (item.Id.StartsWith("pc:", StringComparison.Ordinal) || item.Id.StartsWith("rgb:", StringComparison.Ordinal));
+        bool pc = item != null && IsStripDevice(item.Id);
         bool was = _loading;
         _loading = true;
         try
@@ -1937,11 +1937,15 @@ public sealed partial class MainForm : Form
         finally { _loading = was; }
     }
 
+    /// <summary>Uređaj s oblikom trake ili kruga: izlazi računala, ostali RGB i WLED trake.</summary>
+    private static bool IsStripDevice(string id) =>
+        id.StartsWith("pc:", StringComparison.Ordinal) || id.StartsWith("rgb:", StringComparison.Ordinal) || id.StartsWith("wled:", StringComparison.Ordinal);
+
     private void SaveDevicePlacement(bool shapeChanged = false)
     {
         if (_loading || _devCombo.SelectedItem is not DeviceItem item) return;
         var p = _c.GetPlacement(item.Id);
-        if (!item.Id.StartsWith("pc:", StringComparison.Ordinal) && !item.Id.StartsWith("rgb:", StringComparison.Ordinal))
+        if (!IsStripDevice(item.Id))
         {
             p.Reverse = _devReverse.Checked;    // miš i memorija: smjer, zrcalo (i položaj povlačenjem)
             p.Mirror = _devMirror.Checked;

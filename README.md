@@ -51,6 +51,7 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 ### WLED (LED trake na mreži)
 - **Automatsko otkrivanje** WLED kontrolera (ESP8266/ESP32) preko mDNS-a (`_wled._tcp`), sken lokalne podmreže ili ručni unos adrese. Uređaj se pamti po MAC adresi, pa ga SVITAC nađe i kad dobije novu IP adresu.
 - **Prati efekte SVITCA:** boje se šalju u stvarnom vremenu (UDP DNRGB, port 21324, do ~60 FPS). Traka se pojavi na slici na stranici Osvjetljenje i može se premjestiti, okrenuti ili složiti u krug kao i izlazi računala.
+- **Traka u pravokutniku (npr. oko stola):** traka se dijeli u sekcije po stranama (broj LED-ica, smjer, preskakanje), pa efekti prate oblik stola. Sekcije se mogu provjeriti bojama na samoj traci.
 - **Vlastiti efekt WLED-a:** uključivanje, svjetlina, boja, efekt, paleta, brzina i jačina iz SVITCA (JSON API).
 - Pri izlazu se uređaj gasi (ili vraća na svoj efekt), a gasi se i kad se ugase monitori. Nakon rušenja programa WLED se sam vrati na svoj efekt za 2 s.
 
