@@ -63,6 +63,106 @@ internal sealed class AudioAnalyzer : IDisposable
     public int SampleRate { get; private set; } = 48000;
     public bool Active { get; private set; }
 
+    // ---- detekcija udaraca basa (radi na svakom uzorku, u niti za snimanje) ----
+    // Signal ide kroz niskopropusni filtar (~150 Hz, 24 dB/okt.), energija se mjeri u koracima od 5 ms.
+    // Udarac = kratkoročna energija basa naglo poraste iznad prosjeka zadnjih ~1,2 s (omjer energija,
+    // ne dB, pa ne ovisi o glasnoći). Osjetljivost određuje potreban omjer.
+    private double _b0, _b1, _b2, _a1, _a2;                  // koeficijenti biquada
+    private double _x1a, _x2a, _y1a, _y2a, _x1b, _x2b, _y1b, _y2b;
+    private int _hopLen = 240, _hopN;
+    private double _hopAcc;
+    private double _eShort, _eLong, _ePeak, _eFull, _fullAcc;
+    private double _aLong, _aPeak, _eSum;
+    private readonly double[] _eHist = new double[4];
+    private int _eHistI;
+    private bool _armed = true;
+    private long _hopIndex, _lastBeatHop = -1000;
+    private int _beatCount;
+    private float _bassLevel, _sensitivity = 0.5f;
+    // statistika za log.txt
+    private int _statBeats, _statHops;
+    private double _statMaxRatio, _statSum;
+    private long _statFrames;
+    private float _statPeak;
+
+    /// <summary>Broj otkrivenih udaraca basa od pokretanja (raste za 1 na svaki udarac).</summary>
+    public int BeatCount => Volatile.Read(ref _beatCount);
+    /// <summary>Trenutna jačina basa 0..1 (u odnosu na najglasniji bas zadnjih sekundi).</summary>
+    public float BassLevel => Volatile.Read(ref _bassLevel);
+    /// <summary>Osjetljivost na udarce basa 0..1 (0,5 = zadano).</summary>
+    public float Sensitivity { get => _sensitivity; set => _sensitivity = Math.Clamp(value, 0f, 1f); }
+
+    /// <summary>Potreban omjer kratkoročne i prosječne energije basa za udarac (2,2 … 1,08).</summary>
+    private double BeatThreshold => Math.Exp(Math.Log(2.2) + (Math.Log(1.08) - Math.Log(2.2)) * _sensitivity);
+
+    private void InitBass(int rate)
+    {
+        // RBJ niskopropusni biquad, 150 Hz, Q = 0,707; dva u nizu
+        double w = 2 * Math.PI * 150 / rate, cs = Math.Cos(w), al = Math.Sin(w) / (2 * 0.7071);
+        double a0 = 1 + al;
+        _b0 = (1 - cs) / 2 / a0; _b1 = (1 - cs) / a0; _b2 = _b0;
+        _a1 = -2 * cs / a0; _a2 = (1 - al) / a0;
+        _x1a = _x2a = _y1a = _y2a = _x1b = _x2b = _y1b = _y2b = 0;
+        _hopLen = Math.Max(32, rate / 200);                      // 5 ms
+        _hopN = 0; _hopAcc = 0;
+        const double hop = 0.005;
+        _aLong = 1 - Math.Exp(-hop / 1.2);
+        _aPeak = Math.Exp(-hop / 4.0);
+        _eShort = _eLong = _ePeak = _eFull = _fullAcc = _eSum = 0;
+        Array.Clear(_eHist); _eHistI = 0;
+        _armed = true;
+    }
+
+    private void ProcessBass(float v)
+    {
+        double xa = v;
+        double ya = _b0 * xa + _b1 * _x1a + _b2 * _x2a - _a1 * _y1a - _a2 * _y2a;
+        _x2a = _x1a; _x1a = xa; _y2a = _y1a; _y1a = ya;
+        double yb = _b0 * ya + _b1 * _x1b + _b2 * _x2b - _a1 * _y1b - _a2 * _y2b;
+        _x2b = _x1b; _x1b = ya; _y2b = _y1b; _y1b = yb;
+        _hopAcc += yb * yb;
+        _fullAcc += xa * xa;
+        if (++_hopN < _hopLen) return;
+
+        double e = _hopAcc / _hopN;
+        _eFull += (_fullAcc / _hopN - _eFull) * _aLong;
+        _hopAcc = 0; _fullAcc = 0; _hopN = 0;
+        _hopIndex++;
+        // kratkoročna energija = prosjek zadnja 4 koraka (20 ms, barem jedna perioda basa od 50 Hz)
+        _eSum += e - _eHist[_eHistI];
+        _eHist[_eHistI] = e;
+        _eHistI = (_eHistI + 1) % _eHist.Length;
+        _eShort = Math.Max(0, _eSum / _eHist.Length);
+        _eLong += (_eShort - _eLong) * _aLong;
+        _ePeak = Math.Max(_eShort, _ePeak * _aPeak);
+
+        double thr = BeatThreshold;
+        double ratio = _eLong > 1e-12 ? _eShort / _eLong : 0;
+        // ne reagira na šum, tihe dijelove ni na glazbu bez basa (bas mora nositi barem ~2 % ukupne energije)
+        bool loudEnough = _eShort > 1e-8 && _eShort > _ePeak * 0.03 && _eLong > _eFull * 0.02;
+        if (_armed && loudEnough && ratio > thr && _hopIndex - _lastBeatHop >= 36)   // najmanje 180 ms između udaraca
+        {
+            _armed = false;
+            _lastBeatHop = _hopIndex;
+            Interlocked.Increment(ref _beatCount);
+            _statBeats++;
+        }
+        else if (!_armed && ratio < 1 + (thr - 1) * 0.5) _armed = true;   // histereza: čeka pad prije novog udarca
+
+        Volatile.Write(ref _bassLevel, _ePeak > 1e-9 ? (float)Math.Sqrt(Math.Min(1, _eShort / _ePeak)) : 0f);
+
+        if (loudEnough) { _statHops++; _statSum += _eShort; _statMaxRatio = Math.Max(_statMaxRatio, ratio); }
+    }
+
+    private void LogBassStats()
+    {
+        // jedan redak svakih 30 s: stižu li uzorci, koliko je glasno i koliko je udaraca basa
+        string bass = _statHops > 0 ? $"{10 * Math.Log10(Math.Max(1e-12, _statSum / _statHops)):0} dBFS" : "tiho";
+        double peakDb = 20 * Math.Log10(Math.Max(1e-6, _statPeak));
+        Log.Write($"Zvuk: {_statFrames} uzoraka u 30 s, vrh {peakDb:0} dBFS, bas {bass}, udaraca basa {_statBeats}, najveći omjer {_statMaxRatio:0.00} (prag {BeatThreshold:0.00}, osjetljivost {_sensitivity * 100:0})");
+        _statBeats = _statHops = 0; _statSum = _statMaxRatio = 0; _statFrames = 0; _statPeak = 0;
+    }
+
     public AudioAnalyzer()
     {
         for (int i = 0; i < FftSize; i++)
@@ -138,6 +238,7 @@ internal sealed class AudioAnalyzer : IDisposable
             SampleRate = fmt.nSamplesPerSec;
             int channels = Math.Max(1, (int)fmt.nChannels);
             int bits = fmt.wBitsPerSample;
+            lock (_lock) InitBass(SampleRate);
             Active = true;
             Log.Write($"Zvuk (loopback): {SampleRate} Hz, {channels} kan., {bits} bit{(isFloat ? " float" : "")}");
 
@@ -145,6 +246,7 @@ internal sealed class AudioAnalyzer : IDisposable
             var sbuf = new short[0];
             var ibuf = new int[0];
             var check = Stopwatch.StartNew();
+            var stats = Stopwatch.StartNew();
 
             while (!_stop)
             {
@@ -200,6 +302,12 @@ internal sealed class AudioAnalyzer : IDisposable
                     Check(cap.GetNextPacketSize(out packet));
                 }
 
+                if (stats.ElapsedMilliseconds > 30000)
+                {
+                    stats.Restart();
+                    lock (_lock) LogBassStats();
+                }
+
                 // promjena zadanog izlaza (npr. slušalice) → ponovno spajanje
                 if (check.ElapsedMilliseconds > 3000)
                 {
@@ -227,6 +335,10 @@ internal sealed class AudioAnalyzer : IDisposable
     {
         _ring[_write] = v;
         _write = (_write + 1) % Ring;
+        _statFrames++;
+        float av = Math.Abs(v);
+        if (av > _statPeak) _statPeak = av;
+        ProcessBass(v);
     }
 
     /// <summary>

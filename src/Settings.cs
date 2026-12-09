@@ -67,6 +67,7 @@ public sealed class EffectParams
     public string Picture;          // efekt "Slika": Id slike iz PixelArt.All
     public string Font;             // "Tekst koji prolazi": Id fonta iz PixelFont.Fonts (null = visoki tanki)
     public int LetterSpacing = 1;   // "Tekst koji prolazi": prazni stupci između slova (0..6)
+    public int Sensitivity = 50;    // "Bas puls": osjetljivost na udarce basa (1..100)
 
     /// <summary>Zamjenske boje kad dodatna boja još nije postavljena (Boja 3 … Boja 8).</summary>
     public static readonly string[] ExtraDefaults = { "#FFD000", "#00FF88", "#FF2A6D", "#7A2BFF", "#FFFFFF", "#00C8FF" };
