@@ -1042,5 +1042,6 @@
   "Zvuk za zvučne efekte:": "Sonido para efectos de audio:",
   "Zadani izlaz u Windowsima": "Salida predeterminada de Windows",
   "Odabrani uređaj (nije spojen)": "Dispositivo elegido (no conectado)",
-  "Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.": "El dispositivo en el que suena la música (altavoces, auriculares …). Sonido (vúmetro), Espectro y Pulso de graves escuchan el sonido que va a él. Si el dispositivo elegido no está conectado, se usa la salida predeterminada de Windows."
+  "Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Neki virtualni izlazi (npr. Voicemeeter VAIO) ne daju zvuk za snimanje: tada odaberi stvarne zvučnike ili ulaz (npr. „Ulaz: Voicemeeter Out B1“). Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.": "El dispositivo en el que suena la música (altavoces, auriculares …). Sonido (vúmetro), Espectro y Pulso de graves escuchan el sonido que va a él. Algunas salidas virtuales (p. ej. Voicemeeter VAIO) no dan sonido para capturar: elige entonces los altavoces reales o una entrada (p. ej. «Entrada: Voicemeeter Out B1»). Si el dispositivo elegido no está conectado, se usa la salida predeterminada de Windows.",
+  "Ulaz: {0}": "Entrada: {0}"
 }

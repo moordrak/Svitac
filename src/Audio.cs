@@ -158,6 +158,8 @@ internal sealed class AudioAnalyzer : IDisposable
     private void LogBassStats()
     {
         // jedan redak svakih 30 s: stižu li uzorci, koliko je glasno i koliko je udaraca basa
+        if (_statFrames > 0 && _statPeak < 1e-6f)
+            Log.Write("Zvuk: stižu samo nule (digitalna tišina) iako je hvatanje spojeno. Ako glazba svira, uređaj ne daje zvuk za snimanje (npr. Voicemeeter VAIO) – u Postavkama odaberi drugi izlaz ili ulaz (npr. Voicemeeter Out B1 ili stvarne zvučnike).");
         string bass = _statHops > 0 ? $"{10 * Math.Log10(Math.Max(1e-12, _statSum / _statHops)):0} dBFS" : "tiho";
         double peakDb = 20 * Math.Log10(Math.Max(1e-6, _statPeak));
         Log.Write($"Zvuk: {_statPackets} paketa ({_statSilent} tihih), {_statFrames} uzoraka u 30 s, vrh {peakDb:0} dBFS, bas {bass}, udaraca basa {_statBeats}, najveći omjer {_statMaxRatio:0.00} (prag {BeatThreshold:0.00}, osjetljivost {_sensitivity * 100:0})");
@@ -206,6 +208,7 @@ internal sealed class AudioAnalyzer : IDisposable
         {
             dev = AudioDevices.Open(en, out string deviceName);
             dev.GetId(out string deviceId);
+            bool isInput = AudioDevices.IsCapture(dev);   // ulaz (npr. Voicemeeter Out B1): snima se izravno, bez loopbacka
             string wanted = AudioDevices.SelectedId;
             Guid iidClient = typeof(IAudioClient).GUID;
             Check(dev.Activate(ref iidClient, 23, IntPtr.Zero, out object o));
@@ -224,8 +227,8 @@ internal sealed class AudioAnalyzer : IDisposable
                     Marshal.Copy(pwfx + 24, sub, 0, 16);
                     isFloat = new Guid(sub) == FloatSubtype;
                 }
-                // 20 ms međuspremnik, loopback
-                Check(client.Initialize(0 /* shared */, 0x00020000 /* LOOPBACK */, 200_000, 0, pwfx, IntPtr.Zero));
+                // 20 ms međuspremnik; izlaz se hvata kao loopback, ulaz izravno
+                Check(client.Initialize(0 /* shared */, isInput ? 0 : 0x00020000 /* LOOPBACK */, 200_000, 0, pwfx, IntPtr.Zero));
             }
             finally
             {
@@ -242,7 +245,7 @@ internal sealed class AudioAnalyzer : IDisposable
             int bits = fmt.wBitsPerSample;
             lock (_lock) InitBass(SampleRate);
             Active = true;
-            Log.Write($"Zvuk (loopback): \"{deviceName}\" {SampleRate} Hz, {channels} kan., {bits} bit{(isFloat ? " float" : "")}");
+            Log.Write($"Zvuk ({(isInput ? "ulaz" : "loopback")}): \"{deviceName}\" {SampleRate} Hz, {channels} kan., {bits} bit{(isFloat ? " float" : "")}");
 
             var fbuf = new float[0];
             var sbuf = new short[0];
@@ -456,6 +459,12 @@ internal interface IMMDeviceCollection
     [PreserveSig] int Item(int index, out IMMDevice device);
 }
 
+[ComImport, Guid("1BE09788-6894-4089-8586-9A2A6C265AC5"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IMMEndpoint
+{
+    [PreserveSig] int GetDataFlow(out int flow);
+}
+
 [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 internal interface IPropertyStore
 {
@@ -493,33 +502,43 @@ internal static class AudioDevices
 
     private static PROPERTYKEY FriendlyName => new() { fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 14 };
 
-    /// <summary>Svi aktivni izlazni uređaji: (Id, ime).</summary>
-    public static List<(string Id, string Name)> List()
+    /// <summary>Svi aktivni izlazni uređaji, pa ulazi (snimanje): (Id, ime, je li ulaz).</summary>
+    public static List<(string Id, string Name, bool Input)> List()
     {
-        var list = new List<(string, string)>();
+        var list = new List<(string, string, bool)>();
         IMMDeviceEnumerator en = null;
         try
         {
             en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
-            if (en.EnumAudioEndpoints(0 /* eRender */, 1 /* ACTIVE */, out IntPtr pc) < 0 || pc == IntPtr.Zero) return list;
-            var col = (IMMDeviceCollection)Marshal.GetObjectForIUnknown(pc);
-            Marshal.Release(pc);
-            col.GetCount(out int n);
-            for (int i = 0; i < n; i++)
+            foreach (int flow in new[] { 0 /* eRender */, 1 /* eCapture */ })
             {
-                if (col.Item(i, out IMMDevice d) < 0 || d == null) continue;
-                try
+                if (en.EnumAudioEndpoints(flow, 1 /* ACTIVE */, out IntPtr pc) < 0 || pc == IntPtr.Zero) continue;
+                var col = (IMMDeviceCollection)Marshal.GetObjectForIUnknown(pc);
+                Marshal.Release(pc);
+                col.GetCount(out int n);
+                for (int i = 0; i < n; i++)
                 {
-                    d.GetId(out string id);
-                    list.Add((id, NameOf(d) ?? id));
+                    if (col.Item(i, out IMMDevice d) < 0 || d == null) continue;
+                    try
+                    {
+                        d.GetId(out string id);
+                        list.Add((id, NameOf(d) ?? id, flow == 1));
+                    }
+                    finally { Marshal.ReleaseComObject(d); }
                 }
-                finally { Marshal.ReleaseComObject(d); }
+                Marshal.ReleaseComObject(col);
             }
-            Marshal.ReleaseComObject(col);
         }
-        catch (Exception ex) { Log.Write("Zvuk: popis izlaza nije uspio: " + ex.Message); }
+        catch (Exception ex) { Log.Write("Zvuk: popis uređaja nije uspio: " + ex.Message); }
         finally { if (en != null) Marshal.ReleaseComObject(en); }
         return list;
+    }
+
+    /// <summary>Je li uređaj ulaz (snimanje), a ne izlaz.</summary>
+    public static bool IsCapture(IMMDevice d)
+    {
+        try { return d is IMMEndpoint ep && ep.GetDataFlow(out int flow) >= 0 && flow == 1; }
+        catch { return false; }
     }
 
     public static string NameOf(IMMDevice d)

@@ -1125,6 +1125,12 @@ internal sealed class AudioMeter : IDisposable
     {
         var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
         var dev = AudioDevices.Open(en, out _);
+        if (AudioDevices.IsCapture(dev))
+        {
+            // mjerač ulaza radi samo dok netko snima; VU tada čita zadani izlaz u Windowsima
+            Marshal.ReleaseComObject(dev);
+            Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0 /* eRender */, 1 /* eMultimedia */, out dev));
+        }
         Guid iid = typeof(IAudioMeterInformation).GUID;
         Marshal.ThrowExceptionForHR(dev.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out object o));
         return (IAudioMeterInformation)o;

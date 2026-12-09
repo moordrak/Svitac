@@ -1471,7 +1471,7 @@ public sealed partial class MainForm : Form
             _audioCombo.Items.Clear();
             _audioIds = devs.Select(d => d.Id).ToList();
             _audioCombo.Items.Add(L.T("Zadani izlaz u Windowsima"));
-            foreach (var d in devs) _audioCombo.Items.Add(d.Name);
+            foreach (var d in devs) _audioCombo.Items.Add(d.Input ? L.F("Ulaz: {0}", d.Name) : d.Name);
             int idx = sel == null ? 0 : _audioIds.IndexOf(sel) + 1;
             if (sel != null && idx == 0)
             {
@@ -1622,7 +1622,7 @@ public sealed partial class MainForm : Form
         general.Controls.Add(new Label
         {
             AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 0, 3, 6),
-            Text = L.T("Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.")
+            Text = L.T("Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Neki virtualni izlazi (npr. Voicemeeter VAIO) ne daju zvuk za snimanje: tada odaberi stvarne zvučnike ili ulaz (npr. „Ulaz: Voicemeeter Out B1“). Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.")
         });
         // padajući izbornici poravnati po lijevom rubu: sve oznake u stupcu iste širine
         var rowLabels = new[] { _exitLbl, langLbl, themeLbl, layoutLbl, audioLbl };
