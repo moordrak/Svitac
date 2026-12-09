@@ -1056,6 +1056,7 @@ internal interface IMMDeviceEnumerator
 {
     [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IntPtr devices);
     [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice endpoint);
+    [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
 }
 
 [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -1123,7 +1124,7 @@ internal sealed class AudioMeter : IDisposable
     private static IAudioMeterInformation Create()
     {
         var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
-        Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0 /* eRender */, 1 /* eMultimedia */, out IMMDevice dev));
+        var dev = AudioDevices.Open(en, out _);
         Guid iid = typeof(IAudioMeterInformation).GUID;
         Marshal.ThrowExceptionForHR(dev.Activate(ref iid, 23 /* CLSCTX_ALL */, IntPtr.Zero, out object o));
         return (IAudioMeterInformation)o;

@@ -248,6 +248,8 @@ public sealed class AppSettings
     public bool AutoSwitch = true;
     public string Layout = "ISO";
     public int Fps = 30;
+    /// <summary>Izlaz zvuka s kojeg zvučni efekti hvataju zvuk (Id uređaja); null = zadani izlaz u Windowsima.</summary>
+    public string AudioDevice;
     public bool RecordDelays = true;
     public Dictionary<string, int> ZoneOverrides = new();
     public int ConfigVersion;

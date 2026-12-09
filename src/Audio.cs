@@ -204,8 +204,9 @@ internal sealed class AudioAnalyzer : IDisposable
         IAudioCaptureClient cap = null;
         try
         {
-            Check(en.GetDefaultAudioEndpoint(0 /* eRender */, 1 /* eMultimedia */, out dev));
+            dev = AudioDevices.Open(en, out string deviceName);
             dev.GetId(out string deviceId);
+            string wanted = AudioDevices.SelectedId;
             Guid iidClient = typeof(IAudioClient).GUID;
             Check(dev.Activate(ref iidClient, 23, IntPtr.Zero, out object o));
             client = (IAudioClient)o;
@@ -241,7 +242,7 @@ internal sealed class AudioAnalyzer : IDisposable
             int bits = fmt.wBitsPerSample;
             lock (_lock) InitBass(SampleRate);
             Active = true;
-            Log.Write($"Zvuk (loopback): {SampleRate} Hz, {channels} kan., {bits} bit{(isFloat ? " float" : "")}");
+            Log.Write($"Zvuk (loopback): \"{deviceName}\" {SampleRate} Hz, {channels} kan., {bits} bit{(isFloat ? " float" : "")}");
 
             var fbuf = new float[0];
             var sbuf = new short[0];
@@ -311,15 +312,16 @@ internal sealed class AudioAnalyzer : IDisposable
                     lock (_lock) LogBassStats();
                 }
 
-                // promjena zadanog izlaza (npr. slušalice) → ponovno spajanje
+                // promjena izlaza (zadani u Windowsima ili odabrani u Postavkama) → ponovno spajanje
                 if (check.ElapsedMilliseconds > 3000)
                 {
                     check.Restart();
-                    if (en.GetDefaultAudioEndpoint(0, 1, out IMMDevice now) >= 0 && now != null)
+                    if (AudioDevices.SelectedId != wanted) { Log.Write("Zvuk: odabran drugi izlaz, ponovno spajanje."); return; }
+                    if (string.IsNullOrEmpty(wanted) && en.GetDefaultAudioEndpoint(0, 1, out IMMDevice now) >= 0 && now != null)
                     {
                         now.GetId(out string nowId);
                         Marshal.ReleaseComObject(now);
-                        if (nowId != deviceId) { Log.Write("Zvuk: promijenjen izlaz, ponovno spajanje."); return; }
+                        if (nowId != deviceId) { Log.Write("Zvuk: promijenjen zadani izlaz, ponovno spajanje."); return; }
                     }
                 }
             }
@@ -445,4 +447,118 @@ internal sealed class AudioAnalyzer : IDisposable
         _stop = true;
         _thread?.Join(500);
     }
+}
+
+[ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IMMDeviceCollection
+{
+    [PreserveSig] int GetCount(out int count);
+    [PreserveSig] int Item(int index, out IMMDevice device);
+}
+
+[ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IPropertyStore
+{
+    [PreserveSig] int GetCount(out int count);
+    [PreserveSig] int GetAt(int index, out PROPERTYKEY key);
+    [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT value);
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct PROPERTYKEY
+{
+    public Guid fmtid;
+    public int pid;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct PROPVARIANT
+{
+    public ushort vt;
+    public ushort r1, r2, r3;
+    public IntPtr p;
+    public IntPtr p2;
+}
+
+/// <summary>
+/// Izlazni uređaji zvuka (zvučnici, slušalice …) i izbor s kojeg zvučni efekti hvataju zvuk.
+/// SelectedId = null ili prazno → zadani izlaz u Windowsima.
+/// </summary>
+internal static class AudioDevices
+{
+    private static volatile string _selected;
+    public static string SelectedId { get => _selected; set => _selected = string.IsNullOrWhiteSpace(value) ? null : value; }
+
+    [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PROPVARIANT pvar);
+
+    private static PROPERTYKEY FriendlyName => new() { fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 14 };
+
+    /// <summary>Svi aktivni izlazni uređaji: (Id, ime).</summary>
+    public static List<(string Id, string Name)> List()
+    {
+        var list = new List<(string, string)>();
+        IMMDeviceEnumerator en = null;
+        try
+        {
+            en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+            if (en.EnumAudioEndpoints(0 /* eRender */, 1 /* ACTIVE */, out IntPtr pc) < 0 || pc == IntPtr.Zero) return list;
+            var col = (IMMDeviceCollection)Marshal.GetObjectForIUnknown(pc);
+            Marshal.Release(pc);
+            col.GetCount(out int n);
+            for (int i = 0; i < n; i++)
+            {
+                if (col.Item(i, out IMMDevice d) < 0 || d == null) continue;
+                try
+                {
+                    d.GetId(out string id);
+                    list.Add((id, NameOf(d) ?? id));
+                }
+                finally { Marshal.ReleaseComObject(d); }
+            }
+            Marshal.ReleaseComObject(col);
+        }
+        catch (Exception ex) { Log.Write("Zvuk: popis izlaza nije uspio: " + ex.Message); }
+        finally { if (en != null) Marshal.ReleaseComObject(en); }
+        return list;
+    }
+
+    public static string NameOf(IMMDevice d)
+    {
+        try
+        {
+            if (d.OpenPropertyStore(0 /* STGM_READ */, out IntPtr ps) < 0 || ps == IntPtr.Zero) return null;
+            var store = (IPropertyStore)Marshal.GetObjectForIUnknown(ps);
+            Marshal.Release(ps);
+            try
+            {
+                var key = FriendlyName;
+                if (store.GetValue(ref key, out PROPVARIANT v) < 0) return null;
+                try { return v.vt == 31 /* VT_LPWSTR */ ? Marshal.PtrToStringUni(v.p) : null; }
+                finally { PropVariantClear(ref v); }
+            }
+            finally { Marshal.ReleaseComObject(store); }
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Otvara odabrani izlaz; ako ga nema (isključen, odspojen) ili nije odabran, zadani izlaz u Windowsima.</summary>
+    public static IMMDevice Open(IMMDeviceEnumerator en, out string name)
+    {
+        string id = SelectedId;
+        if (id != null && en.GetDevice(id, out IMMDevice d) >= 0 && d != null)
+        {
+            if (d.GetState(out int st) >= 0 && st == 1 /* ACTIVE */)
+            {
+                name = NameOf(d) ?? id;
+                return d;
+            }
+            Marshal.ReleaseComObject(d);
+            if (_warned != id) { _warned = id; Log.Write("Zvuk: odabrani izlaz nije aktivan, koristim zadani izlaz u Windowsima."); }
+        }
+        Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0 /* eRender */, 1 /* eMultimedia */, out IMMDevice def));
+        name = (NameOf(def) ?? "?") + " (zadani)";
+        return def;
+    }
+
+    private static string _warned;
 }

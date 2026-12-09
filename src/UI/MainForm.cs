@@ -1454,6 +1454,38 @@ public sealed partial class MainForm : Form
         };
     }
 
+    private ComboBox _audioCombo;
+    private List<string> _audioIds = new();
+
+    /// <summary>Puni izbornik izlaza zvuka (popis se osvježava pri svakom otvaranju).</summary>
+    private void FillAudioDevices()
+    {
+        if (_audioCombo == null) return;
+        bool was = _loading;
+        _loading = true;
+        try
+        {
+            var devs = AudioDevices.List();
+            string sel = _c.Settings.AudioDevice;
+            _audioCombo.BeginUpdate();
+            _audioCombo.Items.Clear();
+            _audioIds = devs.Select(d => d.Id).ToList();
+            _audioCombo.Items.Add(L.T("Zadani izlaz u Windowsima"));
+            foreach (var d in devs) _audioCombo.Items.Add(d.Name);
+            int idx = sel == null ? 0 : _audioIds.IndexOf(sel) + 1;
+            if (sel != null && idx == 0)
+            {
+                // odabrani uređaj trenutno nije spojen: ostaje odabran, ali se vidi da ga nema
+                _audioIds.Add(sel);
+                _audioCombo.Items.Add(L.T("Odabrani uređaj (nije spojen)"));
+                idx = _audioCombo.Items.Count - 1;
+            }
+            _audioCombo.SelectedIndex = idx;
+            _audioCombo.EndUpdate();
+        }
+        finally { _loading = was; }
+    }
+
     private Control BuildSettingsTab()
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
@@ -1567,8 +1599,33 @@ public sealed partial class MainForm : Form
         };
         row.Controls.Add(_fps);
         general.Controls.Add(row);
+
+        // izlaz zvuka s kojeg Zvuk (VU metar), Spektar i Bas puls hvataju zvuk
+        var audioRow = Ui.Flow();
+        audioRow.Margin = new Padding(0, 4, 0, 6);
+        var audioLbl = Ui.Lbl(L.T("Zvuk za zvučne efekte:"));
+        audioRow.Controls.Add(audioLbl);
+        _audioCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 380, Margin = SettingsComboMargin };
+        _audioCombo.DropDown += (_, _) => FillAudioDevices();
+        _audioCombo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _audioCombo.SelectedIndex < 0) return;
+            string id = _audioCombo.SelectedIndex == 0 ? null : _audioIds[_audioCombo.SelectedIndex - 1];
+            if (id == _c.Settings.AudioDevice) return;
+            _c.Settings.AudioDevice = id;
+            AudioDevices.SelectedId = id;
+            Log.Write("Zvuk: izlaz za zvučne efekte → " + (id == null ? "zadani izlaz u Windowsima" : _audioCombo.Text));
+            _c.SaveSoon();
+        };
+        audioRow.Controls.Add(_audioCombo);
+        general.Controls.Add(audioRow);
+        general.Controls.Add(new Label
+        {
+            AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 0, 3, 6),
+            Text = L.T("Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.")
+        });
         // padajući izbornici poravnati po lijevom rubu: sve oznake u stupcu iste širine
-        var rowLabels = new[] { _exitLbl, langLbl, themeLbl, layoutLbl };
+        var rowLabels = new[] { _exitLbl, langLbl, themeLbl, layoutLbl, audioLbl };
         void AlignLabels()
         {
             int w = rowLabels.Max(l => l.PreferredWidth) + 6;
@@ -1884,6 +1941,7 @@ public sealed partial class MainForm : Form
             _langCombo.SelectedIndex = string.IsNullOrEmpty(_c.Settings.Language) || li < 0 ? 0 : li + 1;
             _themeCombo.SelectedIndex = Math.Max(0, Array.FindIndex(Themes, t => t.Kind == Theme.Kind));
             _fps.Value = Math.Clamp(_c.Settings.Fps, 5, 60);
+            FillAudioDevices();
         }
         finally
         {

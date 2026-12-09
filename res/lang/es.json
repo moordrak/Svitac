@@ -1038,5 +1038,9 @@
   "Glasno": "Alto",
   "Brzina = koliko brzo razina pada. Smjer: ↑ i ↓ = okomito (razina raste odozdo ili odozgo), ostalo = vodoravno iz sredine prema rubovima. Lijeva polovica tipkovnice je lijevi kanal, desna desni.": "Velocidad = lo rápido que baja el nivel. Dirección: ↑ y ↓ = vertical (el nivel sube desde abajo o desde arriba), las demás = horizontal desde el centro hacia los bordes. La mitad izquierda del teclado es el canal izquierdo y la derecha el derecho.",
   "Brzina = koliko brzo bljesak nestaje. Osjetljivost = koliko slab udarac basa još bljesne.": "Velocidad = lo rápido que se desvanece el destello. Sensibilidad = lo débil que puede ser un golpe de bajo para que aún destelle.",
-  "Osjetljivost na bas: {0}": "Sensibilidad a los graves: {0}"
+  "Osjetljivost na bas: {0}": "Sensibilidad a los graves: {0}",
+  "Zvuk za zvučne efekte:": "Sonido para efectos de audio:",
+  "Zadani izlaz u Windowsima": "Salida predeterminada de Windows",
+  "Odabrani uređaj (nije spojen)": "Dispositivo elegido (no conectado)",
+  "Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.": "El dispositivo en el que suena la música (altavoces, auriculares …). Sonido (vúmetro), Espectro y Pulso de graves escuchan el sonido que va a él. Si el dispositivo elegido no está conectado, se usa la salida predeterminada de Windows."
 }

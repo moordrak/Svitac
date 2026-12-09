@@ -1038,5 +1038,9 @@
   "Glasno": "Loud",
   "Brzina = koliko brzo razina pada. Smjer: ↑ i ↓ = okomito (razina raste odozdo ili odozgo), ostalo = vodoravno iz sredine prema rubovima. Lijeva polovica tipkovnice je lijevi kanal, desna desni.": "Speed = how fast the level falls. Direction: ↑ and ↓ = vertical (the level rises from the bottom or from the top), others = horizontal from the centre to the edges. The left half of the keyboard is the left channel, the right half the right channel.",
   "Brzina = koliko brzo bljesak nestaje. Osjetljivost = koliko slab udarac basa još bljesne.": "Speed = how fast the flash fades. Sensitivity = how weak a bass hit can be and still flash.",
-  "Osjetljivost na bas: {0}": "Bass sensitivity: {0}"
+  "Osjetljivost na bas: {0}": "Bass sensitivity: {0}",
+  "Zvuk za zvučne efekte:": "Sound for audio effects:",
+  "Zadani izlaz u Windowsima": "Windows default output",
+  "Odabrani uređaj (nije spojen)": "Selected device (not connected)",
+  "Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.": "The device the music plays on (speakers, headphones …). Sound (VU meter), Spectrum and Bass pulse listen to the sound going to it. If the selected device is not connected, the Windows default output is used."
 }
