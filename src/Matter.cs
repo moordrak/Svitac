@@ -14,6 +14,20 @@ public sealed class MatterEffectConfig
     public string Effect = "";
     /// <summary>Ime uređaja u Google Homeu („Hey Google, upali …“).</summary>
     public string Name = "";
+    /// <summary>Paleta (Id) koja se primijeni na efekt kad se prekidač upali; prazno = efekt ostaje u svojim bojama (2.16.0+).</summary>
+    public string Palette = "";
+
+    /// <summary>Oznaka prekidača u mostu: „Matrix“ ili „Matrix@suma“.</summary>
+    public string Key => string.IsNullOrEmpty(Palette) ? Effect : Effect + "@" + Palette;
+}
+
+/// <summary>Paleta boja koja se u Google Homeu pojavi kao zaseban prekidač: upaljena oboji efekt koji svijetli (2.16.0+).</summary>
+public sealed class MatterPaletteConfig
+{
+    /// <summary>Id palete (ugrađene ili vlastite).</summary>
+    public string Palette = "";
+    /// <summary>Ime uređaja u Google Homeu.</summary>
+    public string Name = "";
 }
 
 /// <summary>Stanje uparivanja koje javlja most.</summary>
@@ -118,8 +132,12 @@ public sealed class MatterBridge : IDisposable
                 ["softwareVersion"] = VersionNumber(),
                 ["softwareVersionString"] = Application.ProductVersion.Split('+')[0],
                 ["effects"] = new JsonArray(s.MatterEffects
-                    .Where(e => Enum.TryParse<EffectType>(e.Effect, out _) && !string.IsNullOrWhiteSpace(e.Name))
-                    .Select(e => (JsonNode)new JsonObject { ["id"] = e.Effect, ["name"] = e.Name.Trim() }).ToArray()),
+                    .Where(e => Enum.TryParse<EffectType>(e.Effect, out _) && !string.IsNullOrWhiteSpace(e.Name)
+                                && (string.IsNullOrEmpty(e.Palette) || Palettes.ColorsOf(e.Palette, s) != null))
+                    .Select(e => (JsonNode)new JsonObject { ["id"] = e.Key, ["name"] = e.Name.Trim() }).ToArray()),
+                ["palettes"] = new JsonArray(s.MatterPalettes
+                    .Where(p => Palettes.ColorsOf(p.Palette, s) != null && !string.IsNullOrWhiteSpace(p.Name))
+                    .Select(p => (JsonNode)new JsonObject { ["id"] = p.Palette, ["name"] = p.Name.Trim() }).ToArray()),
             };
             File.WriteAllText(cfgPath, cfg.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
@@ -147,7 +165,7 @@ public sealed class MatterBridge : IDisposable
             _proc = p;
             _startedAt = DateTime.UtcNow;
             SetStatus(L.T("Pokrećem most…"), false);
-            Log.Write($"Matter: most pokrenut (pid {p.Id}, port {s.MatterPort}, {s.MatterEffects.Count} efekata, VID 0x{s.MatterVendorId:X4}, PID 0x{s.MatterProductId:X4})");
+            Log.Write($"Matter: most pokrenut (pid {p.Id}, port {s.MatterPort}, {s.MatterEffects.Count} efekata, {s.MatterPalettes.Count} paleta, VID 0x{s.MatterVendorId:X4}, PID 0x{s.MatterProductId:X4})");
         }
         catch (Exception ex)
         {
@@ -346,7 +364,7 @@ public sealed class MatterBridge : IDisposable
                 {
                     string id = msg["id"]?.GetValue<string>() ?? "";
                     bool on = msg["on"]?.GetValue<bool>() ?? true;
-                    Log.Write($"Matter: Google Home → efekt {id} {(on ? "upali" : "ugasi")}");
+                    Log.Write($"Matter: Google Home → {(id.StartsWith("pal:") ? "paleta " + id[4..] : "efekt " + id)} {(on ? "upali" : "ugasi")}");
                     EffectCommand?.Invoke(id, on);
                     break;
                 }
@@ -389,7 +407,8 @@ public sealed class MatterBridge : IDisposable
     // ------------------------------------------------------------------ stanje SVITCA → most
 
     /// <summary>Javi mostu stanje SVITCA (šalje se samo kad se promijeni).</summary>
-    public void PushState(bool on, int level, Color color, string effect)
+    /// <param name="active">Prekidači koji trebaju biti upaljeni: efekti („Matrix“, „Matrix@suma“) i palete („pal:suma“).</param>
+    public void PushState(bool on, int level, Color color, IEnumerable<string> active)
     {
         var st = new JsonObject
         {
@@ -397,7 +416,7 @@ public sealed class MatterBridge : IDisposable
             ["on"] = on,
             ["level"] = Math.Clamp(level, 1, 254),
             ["r"] = (int)color.R, ["g"] = (int)color.G, ["b"] = (int)color.B,
-            ["effect"] = effect ?? "",
+            ["active"] = new JsonArray((active ?? Enumerable.Empty<string>()).Select(a => (JsonNode)a).ToArray()),
         };
         lock (_lock) _pendingState = st;
         if (!Running) return;
@@ -421,7 +440,7 @@ public sealed class MatterBridge : IDisposable
                 return;
             }
         }
-        Log.Write($"Matter: SVITAC → Google Home: {(st["on"]!.GetValue<bool>() ? "upaljeno" : "ugašeno")}, svjetlina {st["level"]}/254, boja #{st["r"]!.GetValue<int>():X2}{st["g"]!.GetValue<int>():X2}{st["b"]!.GetValue<int>():X2}, efekt {(st["effect"]!.GetValue<string>() is { Length: > 0 } e ? e : "—")}");
+        Log.Write($"Matter: SVITAC → Google Home: {(st["on"]!.GetValue<bool>() ? "upaljeno" : "ugašeno")}, svjetlina {st["level"]}/254, boja #{st["r"]!.GetValue<int>():X2}{st["g"]!.GetValue<int>():X2}{st["b"]!.GetValue<int>():X2}, upaljeno {(st["active"]!.AsArray().Count > 0 ? string.Join(", ", st["active"]!.AsArray().Select(a => a!.GetValue<string>())) : "—")}");
     }
 
     // ------------------------------------------------------------------ datoteke

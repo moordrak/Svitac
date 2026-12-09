@@ -18,9 +18,14 @@ internal sealed class MatterPage : Panel
     private QrBox _qr;
     private Panel _colorSwatch;
     private Button _applyBtn, _clearColorBtn, _resetBtn, _fwBtn;
-    private FlowLayoutPanel _fxList, _colorRow;
-    private readonly List<(ComboBox Effect, TextBox Name, Control Row)> _fxRows = new();
+    private FlowLayoutPanel _fxList, _palList, _colorRow;
+    private readonly List<(ComboBox Effect, ComboBox Palette, TextBox Name, Control Row)> _fxRows = new();
+    private readonly List<(ComboBox Palette, TextBox Name, Control Row)> _palRows = new();
     private static (EffectType Type, string Name)[] EffectChoices => MainForm.EffectList.Where(e => e.Type != EffectType.Off).ToArray();
+    /// <summary>Palete za izbor: ugrađene pa vlastite (Id, naziv).</summary>
+    private (string Id, string Name)[] PaletteChoices =>
+        Palettes.All.Select(p => (p.Id, L.T(p.Name)))
+            .Concat(_c.Settings.CustomPalettes.Select(p => (p.Id, p.Name ?? p.Id))).ToArray();
 
     public MatterPage(AppController c)
     {
@@ -47,7 +52,7 @@ internal sealed class MatterPage : Panel
         _loading = false;
         _tState.Set(L.T("radi"));
         _tPaired.Set(L.T("ne"));
-        _tFx.Set(_c.Settings.MatterEffects.Count.ToString());
+        _tFx.Set((_c.Settings.MatterEffects.Count + _c.Settings.MatterPalettes.Count).ToString());
         _status.Text = L.T("Most radi.");
         _qr.Matrix = DemoMatrix;
         _manual.Text = "3497-011-2332";
@@ -138,9 +143,14 @@ internal sealed class MatterPage : Panel
         _fxList = Ui.Flow(FlowDirection.TopDown);
         _fxList.BackColor = Theme.Surface;
         fx.Controls.Add(_fxList);
+        fx.Controls.Add(new Label { AutoSize = true, ForeColor = Theme.Text, Margin = new Padding(3, 10, 3, 2), Text = L.T("Palete boja") });
+        _palList = Ui.Flow(FlowDirection.TopDown);
+        _palList.BackColor = Theme.Surface;
+        fx.Controls.Add(_palList);
         var fxBtns = Ui.Flow();
         fxBtns.Margin = new Padding(0, 6, 0, 0);
-        fxBtns.Controls.Add(Ui.Btn(L.T("Dodaj efekt"), (_, _) => { AddFxRow(EffectType.Wave, ""); MarkDirty(); }, 140));
+        fxBtns.Controls.Add(Ui.Btn(L.T("Dodaj efekt"), (_, _) => { AddFxRow(EffectType.Wave, "", ""); MarkDirty(); }, 140));
+        fxBtns.Controls.Add(Ui.Btn(L.T("Dodaj paletu"), (_, _) => { AddPalRow("suma", ""); MarkDirty(); }, 140));
         _applyBtn = Ui.Btn(L.T("Spremi i ponovno pokreni most"), (_, _) => Apply(), 260);
         _applyBtn.Tag = "primary";
         fxBtns.Controls.Add(_applyBtn);
@@ -149,6 +159,11 @@ internal sealed class MatterPage : Panel
         {
             AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 6, 3, 3),
             Text = L.T("Svaki efekt je u Google Homeu zaseban prekidač s ovim imenom. Upaljen prekidač prebaci profil na taj efekt (ostali se sami ugase), a ugašen vraća efekt od prije. Nakon promjene popisa ili imena klikni „Spremi i ponovno pokreni most“; Google Home novi popis pokupi za nekoliko sekundi.")
+        });
+        fx.Controls.Add(new Label
+        {
+            AutoSize = true, MaximumSize = new Size(820, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 4, 3, 3),
+            Text = L.T("Efektu možeš odabrati i paletu: prekidač tada upali efekt u toj paleti (npr. „Matrix šuma“). Svaka paleta s popisa Palete boja je također prekidač: upaljena oboji efekt koji upravo svijetli, pa „upali Matrix“ i zatim „upali Šuma“ daje Matrix u paleti Šuma. Imena neka budu različita od imena efekata.")
         });
         flow.Controls.Add(Ui.Group(L.T("Efekti u Google Homeu"), fx));
 
@@ -184,47 +199,98 @@ internal sealed class MatterPage : Panel
         try
         {
             _fxList.SuspendLayout();
+            _palList.SuspendLayout();
             foreach (var r in _fxRows) r.Row.Dispose();
             _fxRows.Clear();
             _fxList.Controls.Clear();
+            foreach (var r in _palRows) r.Row.Dispose();
+            _palRows.Clear();
+            _palList.Controls.Clear();
             foreach (var e in _c.Settings.MatterEffects)
-                if (Enum.TryParse<EffectType>(e.Effect, out var t)) AddFxRow(t, e.Name);
+                if (Enum.TryParse<EffectType>(e.Effect, out var t)) AddFxRow(t, e.Palette, e.Name);
+            foreach (var p in _c.Settings.MatterPalettes) AddPalRow(p.Palette, p.Name);
             _lightName.Text = _c.Settings.MatterLightName;
             _fxList.ResumeLayout();
+            _palList.ResumeLayout();
             _dirty = false;
             UpdateApply();
         }
         finally { _loading = false; }
     }
 
-    private void AddFxRow(EffectType type, string name)
+    private void AddFxRow(EffectType type, string palette, string name)
     {
         var row = Ui.Flow();
         var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, Margin = new Padding(3, 4, 8, 3) };
         var choices = EffectChoices;
         foreach (var ch in choices) combo.Items.Add(ch.Name);
         combo.SelectedIndex = Math.Max(0, Array.FindIndex(choices, ch => ch.Type == type));
+        // paleta uz efekt: prva stavka = efekt u svojim bojama
+        var pals = PaletteChoices;
+        var palCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 190, Margin = new Padding(3, 4, 8, 3) };
+        palCombo.Items.Add(L.T("— svoje boje —"));
+        foreach (var p in pals) palCombo.Items.Add(p.Name);
+        palCombo.SelectedIndex = string.IsNullOrEmpty(palette) ? 0 : Array.FindIndex(pals, p => p.Id == palette) + 1;
         var box = new TextBox { Width = 200, Margin = new Padding(3, 5, 8, 3), Text = name, PlaceholderText = L.T("ime u Google Homeu") };
-        if (string.IsNullOrEmpty(name)) box.Text = ShortName(choices[combo.SelectedIndex].Name);
+        string AutoName()
+        {
+            string n = ShortName(EffectChoices[combo.SelectedIndex].Name);
+            return palCombo.SelectedIndex > 0 ? n + " " + ShortName(pals[palCombo.SelectedIndex - 1].Name).ToLowerInvariant() : n;
+        }
+        if (string.IsNullOrEmpty(name)) box.Text = AutoName();
         combo.SelectedIndexChanged += (_, _) =>
         {
             if (_loading) return;
-            box.Text = ShortName(EffectChoices[combo.SelectedIndex].Name);
+            box.Text = AutoName();
+            MarkDirty();
+        };
+        palCombo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading) return;
+            box.Text = AutoName();
             MarkDirty();
         };
         combo.SizeChanged += (_, _) => { row.PerformLayout(); _fxList.PerformLayout(); };
         box.TextChanged += (_, _) => { if (!_loading) MarkDirty(); };
-        Button del = null;
-        del = Ui.Btn("✕", (_, _) =>
+        var del = Ui.Btn("✕", (_, _) =>
         {
             int i = _fxRows.FindIndex(r => r.Row == row);
             if (i >= 0) _fxRows.RemoveAt(i);
             row.Dispose();
             MarkDirty();
         }, 36);
-        row.Controls.AddRange(new Control[] { combo, box, del });
-        _fxRows.Add((combo, box, row));
+        row.Controls.AddRange(new Control[] { combo, palCombo, box, del });
+        _fxRows.Add((combo, palCombo, box, row));
         _fxList.Controls.Add(row);
+        Theme.Apply(row);
+    }
+
+    private void AddPalRow(string palette, string name)
+    {
+        var row = Ui.Flow();
+        var pals = PaletteChoices;
+        var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, Margin = new Padding(3, 4, 8, 3) };
+        foreach (var p in pals) combo.Items.Add(p.Name);
+        combo.SelectedIndex = Math.Max(0, Array.FindIndex(pals, p => p.Id == palette));
+        var box = new TextBox { Width = 200, Margin = new Padding(3, 5, 8, 3), Text = name, PlaceholderText = L.T("ime u Google Homeu") };
+        if (string.IsNullOrEmpty(name)) box.Text = ShortName(pals[combo.SelectedIndex].Name);
+        combo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading) return;
+            box.Text = ShortName(pals[combo.SelectedIndex].Name);
+            MarkDirty();
+        };
+        box.TextChanged += (_, _) => { if (!_loading) MarkDirty(); };
+        var del = Ui.Btn("✕", (_, _) =>
+        {
+            int i = _palRows.FindIndex(r => r.Row == row);
+            if (i >= 0) _palRows.RemoveAt(i);
+            row.Dispose();
+            MarkDirty();
+        }, 36);
+        row.Controls.AddRange(new Control[] { combo, box, del });
+        _palRows.Add((combo, box, row));
+        _palList.Controls.Add(row);
         Theme.Apply(row);
     }
 
@@ -248,7 +314,7 @@ internal sealed class MatterPage : Panel
     private void UpdateApply()
     {
         _applyBtn.Enabled = _dirty;
-        _tFx.Set(_fxRows.Count.ToString());
+        _tFx.Set((_fxRows.Count + _palRows.Count).ToString());
     }
 
     private void Apply()
@@ -257,17 +323,32 @@ internal sealed class MatterPage : Panel
         var s = _c.Settings;
         s.MatterLightName = string.IsNullOrWhiteSpace(_lightName.Text) ? "Svitac" : _lightName.Text.Trim();
         var choices = EffectChoices;
+        var pals = PaletteChoices;
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var list = new List<MatterEffectConfig>();
         foreach (var r in _fxRows)
         {
             if (r.Effect.SelectedIndex < 0) continue;
-            string id = choices[r.Effect.SelectedIndex].Type.ToString();
-            string name = r.Name.Text.Trim();
-            if (name.Length == 0 || list.Any(x => x.Effect == id)) continue;
-            list.Add(new MatterEffectConfig { Effect = id, Name = name });
+            var e = new MatterEffectConfig
+            {
+                Effect = choices[r.Effect.SelectedIndex].Type.ToString(),
+                Palette = r.Palette.SelectedIndex > 0 ? pals[r.Palette.SelectedIndex - 1].Id : "",
+                Name = r.Name.Text.Trim(),
+            };
+            if (e.Name.Length == 0 || list.Any(x => x.Key == e.Key) || !names.Add(e.Name)) continue;
+            list.Add(e);
+        }
+        var palList = new List<MatterPaletteConfig>();
+        foreach (var r in _palRows)
+        {
+            if (r.Palette.SelectedIndex < 0) continue;
+            var p = new MatterPaletteConfig { Palette = pals[r.Palette.SelectedIndex].Id, Name = r.Name.Text.Trim() };
+            if (p.Name.Length == 0 || palList.Any(x => x.Palette == p.Palette) || !names.Add(p.Name)) continue;
+            palList.Add(p);
         }
         s.MatterEffects = list;
-        Log.Write($"Matter: postavke spremljene (svjetlo „{s.MatterLightName}“, efekti: {string.Join(", ", list.Select(e => e.Effect + "=" + e.Name))})");
+        s.MatterPalettes = palList;
+        Log.Write($"Matter: postavke spremljene (svjetlo „{s.MatterLightName}“, efekti: {string.Join(", ", list.Select(e => e.Key + "=" + e.Name))}; palete: {string.Join(", ", palList.Select(p => p.Palette + "=" + p.Name))})");
         _c.MatterSettingsChanged();
         LoadEffects();
         RefreshAll();

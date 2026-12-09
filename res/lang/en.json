@@ -1031,5 +1031,8 @@
   "← zdesna nalijevo": "← right to left",
   "↑ odozdo prema gore": "↑ bottom to top",
   "→ slijeva nadesno": "→ left to right",
-  "↓ odozgo prema dolje": "↓ top to bottom"
+  "↓ odozgo prema dolje": "↓ top to bottom",
+  "Dodaj paletu": "Add palette",
+  "— svoje boje —": "— own colours —",
+  "Efektu možeš odabrati i paletu: prekidač tada upali efekt u toj paleti (npr. „Matrix šuma“). Svaka paleta s popisa Palete boja je također prekidač: upaljena oboji efekt koji upravo svijetli, pa „upali Matrix“ i zatim „upali Šuma“ daje Matrix u paleti Šuma. Imena neka budu različita od imena efekata.": "You can also pick a palette for an effect: the switch then turns on the effect in that palette (e.g. “Matrix forest”). Each palette in the Colour palettes list is a switch too: turned on, it colours the effect that is currently running, so “turn on Matrix” and then “turn on Forest” gives Matrix in the Forest palette. Keep these names different from the effect names."
 }

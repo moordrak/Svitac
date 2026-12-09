@@ -68,7 +68,8 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 ### Google Home (Matter, nije isprobano na uređajima)
 - **SVITAC kao Matter uređaj:** stranica *Google Home* pokrene mali most (`svitac-matter.exe`, [matter.js](https://github.com/matter-js/matter.js)) koji se Google Homeu predstavi preko Wi-Fi mreže, bez Home Assistanta i bez Threada.
 - **Svjetlo u boji:** paljenje i gašenje sve rasvjete, svjetlina profila i boja („Hey Google, set Svitac to red“). Boja privremeno oboji sve jednom bojom; promjena u SVITCU vraća efekt profila.
-- **Efekti kao prekidači:** odabrani efekti (zadano Duga, Disanje, Izmjena boja, Vatra, Aurora, Spektar) su zasebni uređaji s imenom po želji („Hey Google, turn on Vatra“).
+- **Efekti kao prekidači:** odabrani efekti (zadano Duga, Disanje, Izmjena boja, Vatra, Aurora, Spektar) su zasebni uređaji s imenom po želji („Hey Google, turn on Vatra“). Efektu se može dati i paleta („turn on Matrix forest“).
+- **Palete kao prekidači:** odabrane palete boja su zasebni uređaji koji oboje efekt koji upravo svijetli („turn on Matrix“, pa „turn on Forest“).
 - **Uparivanje:** QR kod i ručni kod na stranici, uz gumb za pravilo u vatrozidu. Za testni uređaj treba Matter integracija u [Google Home Developer Consoleu](https://console.home.google.com/) s Vendor ID `0xFFF1` i Product ID `0x8000`.
 - U `log.txt` su retci `Matter: …`.
 

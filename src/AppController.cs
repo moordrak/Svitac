@@ -331,8 +331,16 @@ public sealed class AppController : IDisposable
         bool on = !_userLightsOff && l.Effect != EffectType.Off;
         int level = (int)Math.Round(Math.Clamp(l.Brightness, 1, 100) * 254 / 100.0);
         var color = MatterColor ?? HaThemeColors()[0];
-        string fx = Settings.MatterEffects.Any(e => e.Effect == l.Effect.ToString()) && MatterColor == null ? l.Effect.ToString() : "";
-        Matter.PushState(on, level, color, fx);
+        var active = new List<string>();
+        if (MatterColor == null)
+        {
+            string fx = l.Effect.ToString(), pal = l.Current.Palette ?? "";
+            // efekt je upaljen u bilo kojoj paleti, efekt s paletom samo u svojoj
+            foreach (var e in Settings.MatterEffects)
+                if (e.Effect == fx && (string.IsNullOrEmpty(e.Palette) || e.Palette == pal)) active.Add(e.Key);
+            if (pal.Length > 0 && Settings.MatterPalettes.Any(p => p.Palette == pal)) active.Add("pal:" + pal);
+        }
+        Matter.PushState(on, level, color, active.Distinct());
     }
 
     private void OnMatterLight(bool on)
@@ -371,22 +379,53 @@ public sealed class AppController : IDisposable
     private void OnMatterEffect(string id, bool on)
     {
         var p = EffectiveProfile;
-        if (p == null || !Enum.TryParse<EffectType>(id, out var fx)) return;
+        if (p == null) return;
+        if (id.StartsWith("pal:", StringComparison.Ordinal)) { OnMatterPalette(id[4..], on); return; }
+        // "Matrix" ili "Matrix@suma" (efekt u toj paleti)
+        int at = id.IndexOf('@');
+        string pal = at > 0 ? id[(at + 1)..] : "";
+        if (!Enum.TryParse<EffectType>(at > 0 ? id[..at] : id, out var fx)) return;
         if (on)
         {
             if (Settings.MatterEffects.All(e => e.Effect != p.Lighting.Effect.ToString())) _matterPrevEffect = p.Lighting.Effect;
             MatterColor = null;
             p.Lighting.Effect = fx;
+            if (pal.Length > 0 && Palettes.ColorsOf(pal, Settings) is { } cols && MainForm.UsesColors(fx))
+            {
+                MainForm.ApplyPaletteTo(p.Lighting.For(fx), fx, cols, pal);
+                Log.Write($"Matter: efekt {fx} u paleti {pal}");
+            }
             ApplyLighting(p);
             if (_userLightsOff) SetLightsOff(false);
         }
         else
         {
-            if (p.Lighting.Effect != fx) { PushMatterState(); return; }
+            if (p.Lighting.Effect != fx || (pal.Length > 0 && p.Lighting.For(fx).Palette != pal)) { PushMatterState(); return; }
             // ugašen efekt: vrati efekt od prije Google Homea (ili statično)
             p.Lighting.Effect = _matterPrevEffect is EffectType prev && prev != EffectType.Off ? prev : EffectType.Static;
             ApplyLighting(p);
         }
+        EffectChangedExternally?.Invoke();
+        MatterChanged?.Invoke();
+    }
+
+    /// <summary>Prekidač palete: upaljen oboji efekt koji upravo svijetli tom paletom; ugašen ne mijenja ništa.</summary>
+    private void OnMatterPalette(string pal, bool on)
+    {
+        var p = EffectiveProfile;
+        var fx = p.Lighting.Effect;
+        if (!on || Palettes.ColorsOf(pal, Settings) is not { } cols) { PushMatterState(); return; }
+        if (!MainForm.UsesColors(fx))
+        {
+            Log.Write($"Matter: paleta {pal} nije primijenjena, efekt {fx} ne koristi boje");
+            PushMatterState();
+            return;
+        }
+        MatterColor = null;
+        MainForm.ApplyPaletteTo(p.Lighting.For(fx), fx, cols, pal);
+        Log.Write($"Matter: paleta {pal} primijenjena na efekt {fx}");
+        ApplyLighting(p);
+        if (_userLightsOff) SetLightsOff(false);
         EffectChangedExternally?.Invoke();
         MatterChanged?.Invoke();
     }

@@ -1,5 +1,13 @@
 # Popis promjena
 
+## v2.16.0
+- **Google Home / Matter: palete boja.** Na stranici *Google Home*, u okviru *Efekti u Google Homeu*, je novi popis *Palete boja* s gumbom *Dodaj paletu*. Svaka paleta s popisa je zaseban prekidač u Google Homeu i Home Assistantu: upaljena oboji efekt koji upravo svijetli tom paletom (isto kao klik na paletu na stranici *Osvjetljenje*). Tako „upali Matrix“ pa „upali Šuma“ daje Matrix u paleti Šuma. Zadano: Šuma, Ocean, Vatra paleta, Cyberpunk, Polarna svjetlost; mogu se dodati i vlastite palete.
+  - Uz svaki efekt na popisu sada se može odabrati i paleta. Takav prekidač (npr. „Matrix šuma“) jednom naredbom upali efekt u toj paleti. Isti efekt može biti na popisu više puta s različitim paletama.
+  - Prekidač palete pokazuje je li ta paleta trenutno na efektu; prekidač efekta s paletom je upaljen samo dok efekt svijetli u toj paleti.
+  - Imena prekidača (efekata i paleta) moraju biti različita; red s imenom koje već postoji se preskače. Ime koje se pokaže u Google Homeu i Home Assistantu skraćuje se na 32 bajta (Matter ograničenje).
+  - Postojeći prekidači efekata zadržavaju isti uređaj u Matteru, pa ih ne treba ponovno dodavati u Home Assistant.
+  - U `log.txt` su retci `Matter: Google Home → paleta …` i `Matter: paleta … primijenjena na efekt …`.
+
 ## v2.15.0
 - **WLED traka oko stola: sekcije.** Na stranici *WLED* svaki uređaj ima kvačicu *Traka je položena u pravokutnik (npr. oko stola) – podijeli je u sekcije* i gumb *Sekcije…*. U dijalogu se sekcije upisuju redom duž trake, od prve LED-ice: uz koju stranu leži (gore, desno, dolje, lijevo ili *Preskoči* za LED-ice koje ne trebaju svijetliti, npr. kabel ili kut), koliko LED-ica ima i u kojem smjeru ide.
   - *Popuni 4 strane* odjednom složi četiri strane od odabrane strane, u smjeru kazaljke na satu ili suprotno; zatim samo ispraviš broj LED-ica po strani.

@@ -20,7 +20,8 @@ const cfgPath = join(work, "config.json");
 writeFileSync(cfgPath, JSON.stringify({
     storagePath: join(work, "bridge"), port, passcode: 20202021, discriminator: 3840,
     vendorId: 0xfff1, productId: 0x8000, serial: "svitac-test", lightName: "Svitac",
-    effects: [{ id: "Fire", name: "Vatra" }, { id: "Wave", name: "Duga" }],
+    effects: [{ id: "Fire", name: "Vatra" }, { id: "Wave", name: "Duga" }, { id: "Matrix@suma", name: "Matrix šuma" }],
+    palettes: [{ id: "suma", name: "Šuma" }, { id: "moja-1234abcd-predugi-naziv-za-serijski-broj", name: "Moja paleta s jako dugim imenom koje prelazi granicu" }],
 }));
 
 const exe = process.argv[2];
@@ -74,8 +75,8 @@ try {
     if (!node.isConnected) node.connect();
     if (!node.initialized) await node.events.initialized;
     const kids = node.getDevices()[0].getChildEndpoints();
-    check(kids.length === 3, "most ima 3 uređaja (svjetlo + 2 efekta)");
-    const [light, fire, wave] = kids;
+    check(kids.length === 6, "most ima 6 uređaja (svjetlo + 3 efekta + 2 palete)");
+    const [light, fire, wave, matrixSuma, suma] = kids;
     const opts = { transitionTime: 0, optionsMask: {}, optionsOverride: {} };
 
     await light.getClusterClient(OnOff.Complete).on();
@@ -97,6 +98,20 @@ try {
     check(await fire.getClusterClient(OnOff.Complete).getOnOffAttribute(false) === false, "Vatra ugašena iz SVITCA");
     check(await light.getClusterClient(LevelControl.Complete).getCurrentLevelAttribute(false) === 200, "svjetlina 200 iz SVITCA");
     check(!events.some(e => e.ev === "effect" && e.id === "Wave"), "stanje iz SVITCA se ne vraća kao naredba");
+
+    // efekt s paletom i prekidač palete
+    await matrixSuma.getClusterClient(OnOff.Complete).on();
+    check((await waitFor(e => e.ev === "effect" && e.id === "Matrix@suma", "effect Matrix@suma")).on === true, "Matrix u paleti Šuma upaljen");
+    await suma.getClusterClient(OnOff.Complete).on();
+    check((await waitFor(e => e.ev === "effect" && e.id === "pal:suma", "paleta suma")).on === true, "paleta Šuma upaljena");
+    child.stdin.write(JSON.stringify({ cmd: "state", on: true, level: 200, r: 0, g: 0, b: 255, active: ["Wave", "pal:suma"] }) + "\n");
+    await new Promise(r => setTimeout(r, 1500));
+    check(await wave.getClusterClient(OnOff.Complete).getOnOffAttribute(false) === true, "Duga upaljena (active)");
+    check(await suma.getClusterClient(OnOff.Complete).getOnOffAttribute(false) === true, "Šuma upaljena (active)");
+    check(await matrixSuma.getClusterClient(OnOff.Complete).getOnOffAttribute(false) === false, "Matrix šuma ugašen (active)");
+    const { BridgedDeviceBasicInformation } = await import("@matter/main/clusters");
+    const label = await suma.getClusterClient(BridgedDeviceBasicInformation.Cluster).getNodeLabelAttribute(false);
+    check(label === "Šuma", "ime prekidača palete je „Šuma“");
     await c.close();
 } catch (e) {
     console.error(e);

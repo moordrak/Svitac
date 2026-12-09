@@ -15,6 +15,7 @@ import { ExtendedColorLightDevice } from "@matter/main/devices/extended-color-li
 import { OnOffPlugInUnitDevice } from "@matter/main/devices/on-off-plug-in-unit";
 import { AggregatorEndpoint } from "@matter/main/endpoints/aggregator";
 import { QrCode } from "@matter/main/types";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
@@ -52,6 +53,8 @@ Environment.default.vars.set("storage.path", cfg.storagePath);
 
 const lightName = cfg.lightName || "Svitac";
 const effects = Array.isArray(cfg.effects) ? cfg.effects : [];
+// palete (2.16.0+): prekidač primijeni paletu na efekt koji upravo svijetli
+const palettes = Array.isArray(cfg.palettes) ? cfg.palettes : [];
 const serial = cfg.serial || "svitac";
 
 // QR kod za uparivanje kao matrica 21×21 ("1" = tamni modul), da ga SVITAC nacrta bez vlastitog QR kodera.
@@ -195,21 +198,41 @@ async function main() {
     });
     await aggregator.add(light);
 
+    // svaki efekt (ili efekt s paletom, npr. "Matrix@suma") i svaka paleta ("pal:suma") je zaseban prekidač
     const effectEndpoints = new Map();
-    for (const fx of effects) {
+    const usedIds = new Set();
+    // Matter ograničava duljinu u bajtovima (UTF-8), a ne u znakovima
+    const cut = (v, max) => { let t = String(v); while (Buffer.byteLength(t, "utf8") > max) t = t.slice(0, -1); return t; };
+    const slug = v => String(v).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    async function addSwitch(id, name, prefix, part, productName) {
+        if (effectEndpoints.has(id)) return;
+        // id endpointa ostaje isti kao do sada (fx-wave), da Home Assistant zadrži postojeće entitete
+        let epId = `${prefix}-${slug(part)}`;
+        for (let n = 2; usedIds.has(epId); n++) epId = `${prefix}-${slug(part)}-${n}`;
+        usedIds.add(epId);
+        // serijski broj i uniqueId smiju imati najviše 32 znaka; predugi dobiju kratki sažetak
+        const fit = (v, tag) => v.length <= 32 ? v : `${serial}-${tag}-${createHash("sha1").update(v).digest("hex").slice(0, 8)}`.slice(0, 32);
         const ep = new Endpoint(OnOffPlugInUnitDevice.with(BridgedDeviceBasicInformationServer), {
-            id: `fx-${fx.id}`.toLowerCase(),
+            id: epId,
             bridgedDeviceBasicInformation: {
-                nodeLabel: fx.name,
-                productName: "SVITAC efekt",
-                productLabel: fx.name,
-                serialNumber: `${serial}-fx-${fx.id}`,
-                uniqueId: `${serial}-fx-${fx.id}-u`,
+                // nodeLabel je ime koje Google Home i Home Assistant pokažu (i koje se izgovara)
+                nodeLabel: cut(name, 32),
+                productName,
+                productLabel: cut(name, 64),
+                serialNumber: fit(`${serial}-${prefix}-${part}`, prefix),
+                uniqueId: fit(`${serial}-${prefix}-${part}-u`, prefix + "u"),
                 reachable: true,
             },
         });
         await aggregator.add(ep);
-        effectEndpoints.set(fx.id, ep);
+        effectEndpoints.set(id, ep);
+    }
+    for (const fx of effects) {
+        // id "Matrix" daje fx-matrix (kao do sada), "Matrix@suma" daje fx-matrix-suma
+        await addSwitch(String(fx.id), fx.name, "fx", String(fx.id), "SVITAC efekt");
+    }
+    for (const p of palettes) {
+        await addSwitch(`pal:${p.id}`, p.name, "pal", p.id, "SVITAC paleta");
     }
 
     // ------------------------------------------------------------------ Matter → SVITAC
@@ -326,9 +349,11 @@ async function main() {
                     });
                 }
             }
-            if (s.effect !== undefined) {
+            if (Array.isArray(s.active) || s.effect !== undefined) {
+                // "active" = popis prekidača koji su upaljeni (efekti i palete); "effect" = stari oblik (samo efekt)
+                const active = new Set(Array.isArray(s.active) ? s.active.map(String) : [s.effect]);
                 for (const [id, ep] of effectEndpoints) {
-                    const want = id === s.effect;
+                    const want = active.has(id);
                     if (ep.state.onOff.onOff !== want) await ep.set({ onOff: { onOff: want } });
                 }
             }
