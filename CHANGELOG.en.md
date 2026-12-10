@@ -4,6 +4,10 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.20.2
+- **The video wallpaper no longer stalls every few seconds.** The cause was video colour detection (for *Follow effect colours*): every 1.5 s SVITAC rendered the visible video's frame in software on the same thread that plays the video, freezing the picture for a moment. Now the video colour is read **once** per video, on a separate thread with its own copy of the video (a frame roughly every 2 s across the whole video), and the wallpaper only looks up the finished table during playback. The hue shift still follows the video's colour over time.
+- `log.txt` shows when the analysis is done (`Pozadina: boja videa očitana iz …`).
+
 ## v2.20.1
 - **Google Home: warning when the network adapter has no IPv6.** Google Home speakers reach Matter devices only over IPv6. If the computer's real adapter (e.g. *Ethernet*) has no IPv6, the phone pairs SVITAC over IPv4, but it then shows as “offline” in Google Home. The *Google Home* page now reports this and explains how to turn IPv6 on.
 - On the *Google Home* page you can pick the **network adapter** the bridge runs on (default: all). Useful when virtual adapters (Hyper-V, WSL, VirtualBox, VPN) confuse Google Home.
