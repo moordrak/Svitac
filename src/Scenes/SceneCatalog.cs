@@ -9,6 +9,8 @@ public static class SceneCatalog
         () => new NeonCatScene(),
         () => new NeonLionScene(),
         () => new NeonSpiderScene(),
+        () => new NeonShapesScene(),
+        () => new MoleculesScene(),
         () => new PlasmaScene(),
         () => new WavesScene(),
         () => new ParticlesScene(),

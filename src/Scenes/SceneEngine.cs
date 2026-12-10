@@ -212,7 +212,7 @@ public sealed class SceneGpu : IDisposable
         _ctx.PSSetShaderResources(0, new ID3D11ShaderResourceView[8]);
     }
 
-    private void DrawVectors(VecList list)
+    private void DrawVectors(VecList list, bool add)
     {
         if (list.Count == 0) return;
         int bytes = list.Count * VecList.Stride;
@@ -229,7 +229,19 @@ public sealed class SceneGpu : IDisposable
         _ctx.IASetVertexBuffer(0, _vb, (uint)VecList.Stride, 0);
         _ctx.VSSetShader(_vsVec);
         _ctx.PSSetShader(_psVec);
-        _ctx.Draw((uint)list.Count, 0);
+        var b = list.Blends;
+        int start = 0;
+        bool mode = add;
+        for (int i = 0; i <= b.Count; i++)
+        {
+            int end = i < b.Count ? b[i].Start : list.Count;
+            if (end > start)
+            {
+                _ctx.OMSetBlendState(mode ? _blendAdd : _blendOver);
+                _ctx.Draw((uint)(end - start), (uint)start);
+            }
+            if (i < b.Count) { start = b[i].Start; mode = b[i].Add; }
+        }
     }
 
     private void Blur(ID3D11ShaderResourceView src, ID3D11RenderTargetView tmpRtv, ID3D11ShaderResourceView tmpSrv,
@@ -289,8 +301,7 @@ public sealed class SceneGpu : IDisposable
         _ctx.OMSetBlendState(_blendOpaque);
         if (_sceneTex.Count > 0) _ctx.PSSetShaderResources(4, _sceneTex.ToArray());
         FullScreen(_psBg);
-        _ctx.OMSetBlendState(_blendOver);
-        DrawVectors(base_);
+        DrawVectors(base_, false);
         _ctx.ResolveSubresource(_main, 0, _mainMs, 0, Format.R16G16B16A16_Float);
 
         // 2) sloj sjaja
@@ -299,8 +310,7 @@ public sealed class SceneGpu : IDisposable
         {
             _ctx.OMSetRenderTargets(_glowMsRtv);
             _ctx.ClearRenderTargetView(_glowMsRtv, new Color4(0, 0, 0, 0));
-            _ctx.OMSetBlendState(_blendAdd);
-            DrawVectors(glow);
+            DrawVectors(glow, !scene.GlowOver);
             _ctx.ResolveSubresource(_glow, 0, _glowMs, 0, Format.R16G16B16A16_Float);
             _ctx.OMSetBlendState(_blendOpaque);
             UnbindSrvs();

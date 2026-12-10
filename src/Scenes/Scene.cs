@@ -35,6 +35,8 @@ public abstract class Scene
     public virtual float SmallSigma => 8;
     public virtual float BigSigma => 28;
     public virtual float Param0 => 0;
+    /// <summary>Sloj sjaja se prekriva (alfa) umjesto zbraja.</summary>
+    public virtual bool GlowOver => false;
 
     public readonly VecList BaseList = new();
     public readonly VecList GlowList = new();
@@ -109,7 +111,15 @@ public sealed class VecList
 
     public int Count => _n;
     public ReadOnlySpan<float> Span => new(_v, 0, _n * Floats);
-    public void Clear() => _n = 0;
+    public void Clear() { _n = 0; Blends.Clear(); }
+
+    /// <summary>Promjene načina miješanja unutar popisa: od vrha Start dalje zbraja (Add) ili prekriva (predmnoženo).</summary>
+    public readonly List<(int Start, bool Add)> Blends = new();
+    public void Blend(bool add)
+    {
+        if (Blends.Count > 0 && Blends[^1].Start == _n) Blends[^1] = (_n, add);
+        else Blends.Add((_n, add));
+    }
 
     private void Vert(float x, float y, Vector4 c)
     {
@@ -210,7 +220,7 @@ public sealed class VecList
         {
             bool end = !closed && (i == 0 || i == cnt - 1);
             if (end && !roundEnds) continue;
-            if (!end && cnt > 2 && !closed && IsStraight(pts[i - 1], pts[i], pts[i + 1])) continue;
+            if (!end && cnt > 2 && IsStraight(pts[(i + cnt - 1) % cnt], pts[i], pts[(i + 1) % cnt])) continue;
             Fan(pts[i], h, col, n);
         }
     }
@@ -220,7 +230,7 @@ public sealed class VecList
         var u = b - a; var v = c - b;
         float lu = u.Length(), lv = v.Length();
         if (lu < 1e-4f || lv < 1e-4f) return true;
-        return Vector2.Dot(u, v) / (lu * lv) > 0.995f;
+        return Vector2.Dot(u, v) / (lu * lv) > 0.97f;
     }
 
     private void Fan(Vector2 c, float r, Vector4 col, int n)
