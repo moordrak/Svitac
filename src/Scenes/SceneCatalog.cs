@@ -5,6 +5,10 @@ public static class SceneCatalog
 {
     private static readonly Func<Scene>[] Makers =
     {
+        () => new NeonCityScene(),
+        () => new NeonCatScene(),
+        () => new NeonLionScene(),
+        () => new NeonSpiderScene(),
         () => new PlasmaScene(),
         () => new WavesScene(),
         () => new ParticlesScene(),
