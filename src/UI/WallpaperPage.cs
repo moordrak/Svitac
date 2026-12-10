@@ -11,8 +11,9 @@ internal sealed class WallpaperPage : Panel
     private TeleBox _tState, _tScreens, _tHue;
     private CheckBox _enable, _follow, _fHue, _fSat, _fBri, _fCon, _autoHue, _pauseFull, _pauseMax, _pauseDark;
     private Label _videoLbl, _status, _detected;
-    private RadioButton _span, _each;
-    private ComboBox _fit, _embed;
+    private RadioButton _span, _each, _srcVideo, _srcScene;
+    private ComboBox _fit, _embed, _scene, _sceneFps, _sceneQuality, _sceneRender;
+    private FlowLayoutPanel _videoRows, _sceneRows;
     private FlowLayoutPanel _manualRows, _screenList, _followRows;
     private TrackBar _zoom, _offX, _offY, _strength, _videoHue, _tint, _hue, _sat, _bri, _con;
     private Label _zoomLbl, _offXLbl, _offYLbl, _strengthLbl, _videoHueLbl, _tintLbl, _hueLbl, _satLbl, _briLbl, _conLbl;
@@ -35,6 +36,14 @@ internal sealed class WallpaperPage : Panel
         ("auto", "Automatski"),
         ("workerw", "Iza ikona (WorkerW)"),
         ("progman", "Sloj u Progmanu (Windows 11 24H2)")
+    };
+
+    private static readonly int[] FpsChoices = { 30, 60 };
+    private static readonly int[] QualityChoices = { 100, 75, 50 };
+    private static readonly (string Id, string Text)[] SceneRenders =
+    {
+        ("auto", "Izravno na grafičkoj kartici"),
+        ("wpf", "Kompatibilno (ako se scena ne vidi)")
     };
 
     private WallpaperSettings S => _c.Settings.Wallpaper;
@@ -106,16 +115,63 @@ internal sealed class WallpaperPage : Panel
 
         // ---- video
         var v = Ui.Flow(FlowDirection.TopDown);
-        _enable = new CheckBox { AutoSize = true, Text = L.T("Video kao pozadina radne površine (iza ikona)") };
+        _enable = new CheckBox { AutoSize = true, Text = L.T("Pozadina radne površine (iza ikona)") };
         _enable.CheckedChanged += (_, _) => { if (!_loading) { S.Enabled = _enable.Checked; Changed(true); } };
         v.Controls.Add(_enable);
+        var sr = Ui.Flow();
+        _srcVideo = new RadioButton { AutoSize = true, Text = L.T("Video ili animirani GIF"), Margin = new Padding(3, 6, 18, 3) };
+        _srcScene = new RadioButton { AutoSize = true, Text = L.T("Generirana 3D scena"), Margin = new Padding(3, 6, 18, 3) };
+        _srcVideo.CheckedChanged += (_, _) => { if (!_loading && _srcVideo.Checked) { S.Source = "video"; ShowSource(); Changed(true); } };
+        _srcScene.CheckedChanged += (_, _) => { if (!_loading && _srcScene.Checked) { S.Source = "scene"; ShowSource(); Changed(true); } };
+        sr.Controls.AddRange(new Control[] { _srcVideo, _srcScene });
+        v.Controls.Add(sr);
+
+        _videoRows = Ui.Flow(FlowDirection.TopDown);
         var vr = Ui.Flow();
-        vr.Controls.Add(Ui.Btn(L.T("Odaberi video…"), (_, _) => PickVideo(null), 150));
+        vr.Controls.Add(Ui.Btn(L.T("Odaberi video ili GIF…"), (_, _) => PickVideo(null), 190));
         _videoLbl = new Label { AutoSize = true, MaximumSize = new Size(640, 0), ForeColor = Theme.TextSoft, Font = Theme.Mono(9f), Margin = new Padding(8, 9, 3, 3) };
         vr.Controls.Add(_videoLbl);
-        v.Controls.Add(vr);
-        v.Controls.Add(Note(L.T("Najbolje radi MP4 (H.264 ili H.265) bez zvuka; zvuk se ionako ne pušta. Video se vrti u krug.")));
-        flow.Controls.Add(Ui.Group(L.T("Video"), v));
+        _videoRows.Controls.Add(vr);
+        _videoRows.Controls.Add(Note(L.T("Najbolje radi MP4 (H.264 ili H.265) bez zvuka; zvuk se ionako ne pušta. Animirani GIF se također vrti u krug, s vremenima okvira iz datoteke.")));
+        v.Controls.Add(_videoRows);
+
+        _sceneRows = Ui.Flow(FlowDirection.TopDown);
+        var scr = Ui.Flow();
+        scr.Controls.Add(Caption(L.T("Scena")));
+        _scene = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260, MaxDropDownItems = 24, Margin = new Padding(3, 5, 14, 3) };
+        foreach (var x in Scenes.SceneCatalog.All) _scene.Items.Add(L.T(x.Name));
+        _scene.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _scene.SelectedIndex < 0) return;
+            S.Scene = Scenes.SceneCatalog.All[_scene.SelectedIndex].Id;
+            if (!S.Enabled) S.Enabled = true;   // odabir scene je i namjera da se upali
+            _enable.Checked = true;
+            Changed(true);
+        };
+        scr.Controls.Add(_scene);
+        _sceneRows.Controls.Add(scr);
+        var sq = Ui.Flow();
+        sq.Controls.Add(Caption(L.T("Slika u sekundi")));
+        _sceneFps = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 70, Margin = new Padding(3, 5, 14, 3) };
+        foreach (var x in FpsChoices) _sceneFps.Items.Add(x.ToString());
+        _sceneFps.SelectedIndexChanged += (_, _) => { if (!_loading && _sceneFps.SelectedIndex >= 0) { S.SceneFps = FpsChoices[_sceneFps.SelectedIndex]; Changed(true); } };
+        sq.Controls.Add(_sceneFps);
+        sq.Controls.Add(Caption(L.T("Razlučivost")));
+        _sceneQuality = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80, Margin = new Padding(3, 5, 14, 3) };
+        foreach (var x in QualityChoices) _sceneQuality.Items.Add($"{x} %");
+        _sceneQuality.SelectedIndexChanged += (_, _) => { if (!_loading && _sceneQuality.SelectedIndex >= 0) { S.SceneQuality = QualityChoices[_sceneQuality.SelectedIndex]; Changed(true); } };
+        sq.Controls.Add(_sceneQuality);
+        _sceneRows.Controls.Add(sq);
+        var sm = Ui.Flow();
+        sm.Controls.Add(Caption(L.T("Prikaz scene")));
+        _sceneRender = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280, Margin = new Padding(3, 5, 14, 3) };
+        foreach (var x in SceneRenders) _sceneRender.Items.Add(L.T(x.Text));
+        _sceneRender.SelectedIndexChanged += (_, _) => { if (!_loading && _sceneRender.SelectedIndex >= 0) { S.SceneRender = SceneRenders[_sceneRender.SelectedIndex].Id; Changed(true); } };
+        sm.Controls.Add(_sceneRender);
+        _sceneRows.Controls.Add(sm);
+        _sceneRows.Controls.Add(Note(L.T("Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.")));
+        v.Controls.Add(_sceneRows);
+        flow.Controls.Add(Ui.Group(L.T("Izvor"), v));
 
         // ---- ekrani
         var e = Ui.Flow(FlowDirection.TopDown);
@@ -128,6 +184,7 @@ internal sealed class WallpaperPage : Panel
         e.Controls.Add(er);
         var fr = Ui.Flow();
         fr.Controls.Add(Caption(L.T("Prikaz videa")));
+        fr.Tag = "video";
         _fit = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240, Margin = new Padding(3, 5, 14, 3) };
         foreach (var f in Fits) _fit.Items.Add(L.T(f.Text));
         _fit.SelectedIndexChanged += (_, _) =>
@@ -223,6 +280,15 @@ internal sealed class WallpaperPage : Panel
         Controls.Add(top);
     }
 
+    private void ShowSource()
+    {
+        bool scene = S.Source == "scene";
+        _videoRows.Visible = !scene;
+        _sceneRows.Visible = scene;
+        _screensKey = "";
+        RebuildScreens();
+    }
+
     private static Label Caption(string text) =>
         new() { AutoSize = true, ForeColor = Theme.TextSoft, Margin = new Padding(3, 9, 6, 3), Text = text };
 
@@ -283,7 +349,7 @@ internal sealed class WallpaperPage : Panel
         using var dlg = new OpenFileDialog
         {
             Title = device == null ? L.T("Video za pozadinu") : L.F("Video za ekran {0}", ScreenName(device)),
-            Filter = L.T("Video") + "|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm|" + L.T("Sve datoteke") + "|*.*"
+            Filter = L.T("Video ili GIF") + "|*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm;*.gif|" + L.T("Animirani GIF") + "|*.gif|" + L.T("Sve datoteke") + "|*.*"
         };
         string cur = device == null ? S.Video : S.ScreenVideos.GetValueOrDefault(device);
         if (!string.IsNullOrEmpty(cur))
@@ -314,7 +380,7 @@ internal sealed class WallpaperPage : Panel
     private void RebuildScreens()
     {
         var screens = Screen.AllScreens.OrderBy(s => s.Bounds.X).ThenBy(s => s.Bounds.Y).ToList();
-        string key = S.Layout + "|" + string.Join(";", screens.Select(s => s.DeviceName + s.Bounds + S.ScreenVideos.GetValueOrDefault(s.DeviceName) + S.OffScreens.Contains(s.DeviceName)));
+        string key = S.Layout + "|" + S.Source + "|" + string.Join(";", screens.Select(s => s.DeviceName + s.Bounds + S.ScreenVideos.GetValueOrDefault(s.DeviceName) + S.OffScreens.Contains(s.DeviceName)));
         if (key == _screensKey) return;
         _screensKey = key;
         _screenList.SuspendLayout();
@@ -339,6 +405,8 @@ internal sealed class WallpaperPage : Panel
                     Changed(true);
                 };
                 row.Controls.Add(on);
+                _screenList.Controls.Add(row);
+                if (S.Source == "scene") continue;   // scena je ista na svim ekranima
                 row.Controls.Add(Ui.Btn(L.T("Video…"), (_, _) => PickVideo(dev), 90));
                 string own = S.ScreenVideos.GetValueOrDefault(dev);
                 if (!string.IsNullOrEmpty(own))
@@ -354,7 +422,6 @@ internal sealed class WallpaperPage : Panel
                     AutoSize = true, ForeColor = Theme.TextSoft, Font = Theme.Mono(9f), Margin = new Padding(8, 9, 3, 3),
                     Text = string.IsNullOrEmpty(own) ? L.T("glavni video") : Path.GetFileName(own)
                 });
-                _screenList.Controls.Add(row);
             }
         }
         Theme.Apply(_screenList);
@@ -370,6 +437,16 @@ internal sealed class WallpaperPage : Panel
             var s = S;
             _enable.Checked = s.Enabled;
             _videoLbl.Text = string.IsNullOrEmpty(s.Video) ? L.T("Video nije odabran.") : s.Video;
+            _srcVideo.Checked = s.Source != "scene";
+            _srcScene.Checked = s.Source == "scene";
+            var all = Scenes.SceneCatalog.All;
+            int si = -1;
+            for (int i = 0; i < all.Count; i++) if (all[i].Id == s.Scene) si = i;
+            _scene.SelectedIndex = Math.Max(0, si);
+            _sceneFps.SelectedIndex = Math.Max(0, Array.IndexOf(FpsChoices, s.SceneFps));
+            _sceneQuality.SelectedIndex = Math.Max(0, Array.IndexOf(QualityChoices, s.SceneQuality));
+            _sceneRender.SelectedIndex = s.SceneRender == "wpf" ? 1 : 0;
+            ShowSource();
             _span.Checked = s.Layout != "each";
             _each.Checked = s.Layout == "each";
             _fit.SelectedIndex = Math.Max(0, Array.FindIndex(Fits, f => f.Id == s.Fit));
@@ -412,7 +489,7 @@ internal sealed class WallpaperPage : Panel
         _tHue.Set(s.Enabled && w.Running ? $"{w.CurrentHueShift:+0;-0;0}°" : "—");
         _tintSwatch.BackColor = s.Enabled && w.Running ? w.CurrentTint : _c.Engine.Mood.Valid ? _c.Engine.Mood.Dominant : Color.White;
         _detected.Text = w.DetectedVideoHue is double d ? L.F("Prepoznata boja videa: {0}°", Math.Round(d)) : "";
-        _status.Text = !s.Enabled ? L.T("Video pozadina je isključena.")
+        _status.Text = !s.Enabled ? L.T("Pozadina je isključena.")
             : !string.IsNullOrEmpty(w.LastError) ? w.LastError
             : w.Running ? L.F("Pozadina radi ({0}){1}.", w.EmbedInfo, w.ShaderOk ? "" : ", " + L.T("bez korekcija boja (shader nije preveden)"))
             : L.T("Pokrećem…");

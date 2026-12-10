@@ -37,6 +37,9 @@ public sealed partial class EffectRenderer : IDisposable
     private readonly float[] _bands = new float[16];
     private readonly float[] _bandHold = new float[16];
     private float _beatEnv, _bassGlow;
+    private long _bassTick;
+    /// <summary>Udarac/jačina basa 0..1 iz efekta Bas puls (0 ako taj efekt ne radi), za scene pozadine.</summary>
+    public float SceneBass => Environment.TickCount64 - Volatile.Read(ref _bassTick) > 400 ? 0 : Math.Clamp(Math.Max(_beatEnv, _bassGlow), 0, 1);
     private double _lastT;
     private int _beatCount, _seenBeats = -1;
     private readonly Random _rnd = new();
@@ -273,6 +276,7 @@ public sealed partial class EffectRenderer : IDisposable
                 _beatEnv *= (float)Math.Exp(-dt / Math.Clamp(0.18 / speed, 0.05, 0.8));
                 float bassNow = sound ? _analyzer.BassLevel : 0;
                 _bassGlow = Math.Max(bassNow, _bassGlow * (float)Math.Exp(-dt / 0.12));
+                Volatile.Write(ref _bassTick, Environment.TickCount64);
                 var beatColor = stops[_beatCount % stops.Count];      // udarci redom prolaze kroz sve odabrane boje
                 double k = Math.Min(1, _beatEnv + _bassGlow * _bassGlow * 0.3);
                 k = Math.Round(k * 16) / 16;
@@ -705,6 +709,8 @@ public sealed class LightingEngine : IDisposable
 
     /// <summary>Netko (video pozadina) prati „raspoloženje“ efekta; samo tada se računa.</summary>
     public volatile bool MoodWanted;
+    /// <summary>Bas (0..1) dok radi efekt Bas puls; inače 0.</summary>
+    public float Bass => _renderer.SceneBass;
     private EffectMood _mood;
     private readonly object _moodLock = new();
 

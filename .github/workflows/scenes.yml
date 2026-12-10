@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['src/Scenes/**', 'res/scenes/**', '.github/workflows/scenes.yml']
+    paths: ['src/Scenes/**', 'res/scenes/**', 'src/WallpaperScene.cs', '.github/test/**', '.github/workflows/scenes.yml']
 
 jobs:
   render:
@@ -20,7 +20,7 @@ jobs:
       - name: Crtanje scena
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "out\SVITAC.exe" -ArgumentList "--render-scenes","scene-test","warp" -PassThru
+          $p = Start-Process -FilePath "out\SVITAC.exe" -ArgumentList "--render-scenes","scene-test","warp","okno" -PassThru
           if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Error "Isteklo vrijeme" }
           Get-Content scene-test\izvjestaj.txt -ErrorAction SilentlyContinue
           Get-Content scene-test\greske.txt -ErrorAction SilentlyContinue

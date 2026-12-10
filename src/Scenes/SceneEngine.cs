@@ -380,11 +380,44 @@ public sealed class SceneGpu : IDisposable
         return bytes;
     }
 
+    private ID3D11Texture2D _rbTex, _rbStage;
+    private ID3D11RenderTargetView _rbRtv;
+    private int _rbW, _rbH;
+
+    /// <summary>Kompatibilni prikaz: nacrtaj okvir i kopiraj piksele (BGRA) u dst; spremnici se čuvaju između okvira.</summary>
+    public void RenderInto(Scene scene, SceneFrame f, int w, int h, SceneColors colors, byte[] dst)
+    {
+        if (_rbTex == null || _rbW != w || _rbH != h)
+        {
+            _rbRtv?.Dispose(); _rbTex?.Dispose(); _rbStage?.Dispose();
+            var d = new Texture2DDescription
+            {
+                Width = (uint)w, Height = (uint)h, MipLevels = 1, ArraySize = 1, Format = Format.B8G8R8A8_UNorm,
+                SampleDescription = new SampleDescription(1, 0), Usage = ResourceUsage.Default, BindFlags = BindFlags.RenderTarget
+            };
+            _rbTex = _dev.CreateTexture2D(d);
+            _rbRtv = _dev.CreateRenderTargetView(_rbTex);
+            d.Usage = ResourceUsage.Staging; d.BindFlags = BindFlags.None; d.CPUAccessFlags = CpuAccessFlags.Read;
+            _rbStage = _dev.CreateTexture2D(d);
+            _rbW = w; _rbH = h;
+        }
+        Render(scene, f, _rbRtv, w, h, colors);
+        _ctx.CopyResource(_rbStage, _rbTex);
+        var m = _ctx.Map(_rbStage, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+        try
+        {
+            for (int y = 0; y < h; y++)
+                Marshal.Copy(m.DataPointer + (int)(y * m.RowPitch), dst, y * w * 4, w * 4);
+        }
+        finally { _ctx.Unmap(_rbStage, 0); }
+    }
+
     public ID3D11DeviceContext Context => _ctx;
 
     public void Dispose()
     {
         DisposeTargets();
+        _rbRtv?.Dispose(); _rbTex?.Dispose(); _rbStage?.Dispose();
         _psBg?.Dispose(); _psPost?.Dispose();
         foreach (var t in _sceneTex) t.Dispose();
         foreach (var x in new IDisposable[] { _vsFull, _vsVec, _psVec, _psDown, _psBlur, _vecLayout, _cbFrame, _cbData, _cbBlur, _vb,

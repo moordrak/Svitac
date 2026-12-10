@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
@@ -13,7 +14,7 @@ public static class SceneTest
     {
         string dir = args.Length > 0 ? args[0] : "scene-test";
         bool warp = !(args.Length > 1 && args[1] == "gpu");
-        var only = args.Skip(2).ToHashSet();
+        var only = args.Skip(2).Where(a => a != "okno").ToHashSet();
         Directory.CreateDirectory(dir);
         var report = new List<string>();
         int fails = 0;
@@ -50,8 +51,87 @@ public static class SceneTest
                 }
             }
         }
+        if (args.Contains("okno"))
+        {
+            try { WindowTest(dir, report); }
+            catch (Exception ex) { fails++; report.Add("okno: GREŠKA " + ex); }
+        }
         File.WriteAllLines(Path.Combine(dir, "izvjestaj.txt"), report);
         return fails == 0 ? 0 : 1;
+    }
+
+    /// <summary>Pravi prozori kao na radnoj površini: swap chain, kompatibilni (WPF) prikaz i animirani GIF; slika sa zaslona.</summary>
+    private static void WindowTest(string dir, List<string> report)
+    {
+        const int W = 640, H = 360;
+        using var form = new Form
+        {
+            Text = "SVITAC test", StartPosition = FormStartPosition.Manual, Location = new Point(40, 40),
+            FormBorderStyle = FormBorderStyle.None, TopMost = true, BackColor = Color.Magenta
+        };
+        form.ClientSize = new Size(W, H);
+        form.Show();
+        var ui = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        void Pump(int ms)
+        {
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < ms) { Application.DoEvents(); Thread.Sleep(10); }
+        }
+        void Shot(string name)
+        {
+            using var bmp = new Bitmap(W, H);
+            using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(form.PointToScreen(Point.Empty), Point.Empty, new Size(W, H));
+            bmp.Save(Path.Combine(dir, name + ".png"), ImageFormat.Png);
+            report.Add($"okno {name}: srednja boja {Mean(bmp)}");
+        }
+        System.Windows.Interop.HwndSource Wpf(out System.Windows.Controls.Grid root)
+        {
+            var p = new System.Windows.Interop.HwndSourceParameters("SVITAC test wpf")
+            {
+                ParentWindow = form.Handle, WindowStyle = 0x40000000 | 0x10000000 | 0x02000000, Width = W, Height = H
+            };
+            var src = new System.Windows.Interop.HwndSource(p);
+            root = new System.Windows.Controls.Grid { Background = System.Windows.Media.Brushes.Black };
+            src.RootVisual = root;
+            return src;
+        }
+
+        foreach (var mode in new[] { "swapchain", "wpf" })
+        {
+            var src = Wpf(out var root);
+            var sp = new ScenePlayer("neonski-oblici", "test", W, H, 30, 100, ui);
+            sp.Start(src.Handle, root, mode);
+            Pump(4000);
+            Shot("okno-" + mode);
+            report.Add($"okno {mode}: način {sp.Mode}, greška: {(sp.Failed ? "da" : "ne")}");
+            sp.Dispose();
+            src.Dispose();
+        }
+        string gif = Path.Combine(AppContext.BaseDirectory, "test.gif");
+        if (!File.Exists(gif)) gif = Path.GetFullPath(Path.Combine(".github", "test", "test.gif"));
+        if (File.Exists(gif))
+        {
+            var src = Wpf(out var root);
+            var gp = new GifPlayer(gif, _ => null);
+            gp.Image.Stretch = System.Windows.Media.Stretch.Fill;
+            root.Children.Add(gp.Image);
+            gp.Play();
+            report.Add($"okno gif: {gp.FrameCount} okvira, {gp.Duration:0.00} s");
+            Pump(250); Shot("okno-gif-1");
+            Pump(300); Shot("okno-gif-2");
+            gp.Stop();
+            src.Dispose();
+        }
+        else report.Add("okno gif: test.gif nije pronađen");
+        form.Close();
+    }
+
+    private static string Mean(Bitmap b)
+    {
+        long r = 0, g = 0, bl = 0, n = 0;
+        for (int y = 0; y < b.Height; y += 7)
+            for (int x = 0; x < b.Width; x += 7) { var c = b.GetPixel(x, y); r += c.R; g += c.G; bl += c.B; n++; }
+        return $"{r / n},{g / n},{bl / n}";
     }
 
     private static void Save(byte[] px, int w, int h, string path)
