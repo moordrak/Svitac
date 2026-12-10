@@ -10,6 +10,16 @@
 - ***Kiša / Matrix*: pozadina iz palete.** Kad se efektu da paleta, *Pozadina* dobije najtamniju boju te palete. Ako je paleta već bila odabrana, a pozadina crna, pozadina se postavi pri sljedećem otvaranju efekta. Pozadina se i dalje može ručno promijeniti.
 - Boja iz Google Homea (Matter) i dalje boji sve tipke jednom bojom, bez preljeva.
 
+## v2.19.0
+- **3D prikaz platna rasporeda.** Na stranici *Osvjetljenje → Raspored uređaja* je novi prekidač *Prikaz platna: 2D / 3D* (spremljen u postavkama; zadano ostaje 2D). U 3D prikazu platno je prava scena: kućište računala na stolu, uređaji po stranicama kućišta, WLED traka oko ruba stola te tipkovnica i miš na stolu, sve u bojama efekta uživo.
+  - **Kućište:** širina, visina i dubina (mm) i okret; povlačenjem stranice kućišta pomiče se po stolu. Šest stranica (*Prednja, Stražnja, Lijeva, Desna, Gornja, Donja*) bira se klikom ili s popisa *Stranica*.
+  - **Uređaji na stranici:** ventilator, LED traka, RAM, LED matične ploče i grafička kartica. Dodaju se na odabranu stranicu, povlače se po njoj, imaju duljinu i okret za 90°. Svaki se veže za stvarni uređaj (izlaz ASRock ploče, RAM modul, WLED, ASUS/MSI/Corsair/Razer) i dio njegovih LED-ica (*Od LED*, *Broj*), pa se više ventilatora na jednom ARGB izlazu može postaviti zasebno. Svjetla ventilatora okrenuta su prema unutrašnjosti kućišta.
+  - **Stol:** širina i dubina; WLED traka ide oko ruba stola (traka sa sekcijama zadržava svoje strane). Tipkovnica i miš se povlače po stolu.
+  - **Pogled:** lijevi klik na prazno i povlačenje okreće pogled na sve strane, kotačić zumira, desni klik pomiče pogled; *Vrati pogled* i promjena veličine stola vraćaju pogled na cijeli stol.
+  - **Efekti prate prostor:** u 3D prikazu efekti boje LED-ice po njihovom stvarnom mjestu (gledano koso odozgo sprijeda, kao korisnik za stolom), pa val prelazi preko kućišta, stola, tipkovnice i miša redom kojim stoje. Redovi tipkovnice ostaju isti.
+  - Pri prvom uključivanju 3D prikaza spojeni uređaji sami dobiju mjesta (RAM na desnoj stranici, izlazi s oblikom kruga kao ventilatori sprijeda, ostali kao trake); gumb *Dodaj uređaje koji nisu na sceni* to ponavlja za nove uređaje.
+  - Crta se u samom programu (bez dodatnih komponenti i bez interneta). U `log.txt` promjena prikaza piše `Raspored: 3D prikaz` / `Raspored: 2D prikaz`.
+
 ## v2.18.0
 - **WLED traka oko stola rasteže se mišem.** Na stranici *Osvjetljenje → Raspored uređaja*, kad je uključeno *Pomiči uređaje mišem po slici*, okvir WLED trake položene u pravokutnik (sekcije) ima ručke na kutovima i sredinama stranica. Povlačenjem ručke mijenja se širina i visina neovisno, pa okvir može okružiti tipkovnicu, miš i sve ostale uređaje kao prava traka oko stola. LED-ice se razmaknu po novom obliku, a efekti (val, skener …) prate novi okvir. Širina i visina se spremaju u raspored.
   - Okvir se sada crta ispod tipkovnice i ostalih uređaja, a hvata se (za pomicanje) samo za traku, pa uređaji unutar okvira ostaju dostupni za klik i povlačenje.

@@ -303,6 +303,10 @@ public sealed class AppSettings
     public bool PcSwapRG;                 // dodatna zamjena crvene i zelene za ventilatore s drugim redoslijedom
     /// <summary>Raspored uređaja na slici: "mouse", "ram", "pc:&lt;izlaz&gt;" → položaj, oblik i smjer.</summary>
     public Dictionary<string, DevicePlacement> Placements = new();
+    /// <summary>Platno rasporeda u 3D prikazu (kućište, stol, tipkovnica i miš); false = ravna 2D slika.</summary>
+    public bool LayoutView3D;
+    /// <summary>3D scena: kućište s uređajima po stranicama, stol s WLED trakom, tipkovnica i miš.</summary>
+    public Scene3D Scene = new();
     /// <summary>Palete boja koje je korisnik spremio.</summary>
     public List<CustomPalette> CustomPalettes = new();
     /// <summary>Napredne postavke miša (DPI, odziv, tipke) – zadnje upisane u ugrađenu memoriju miša.</summary>
@@ -553,6 +557,8 @@ public static class SettingsStore
         s.Profiles ??= new();
         s.ZoneOverrides ??= new();
         s.Placements ??= new();
+        s.Scene ??= new();
+        s.Scene.Normalize();
         s.CustomPalettes ??= new();
         s.MouseSetup ??= new();
         s.ExcludedDevices ??= new();
