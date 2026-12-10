@@ -53,6 +53,7 @@ public sealed partial class MainForm : Form
     private Button _bgBtn, _brushBtn;
     private FlowLayoutPanel _countRow;
     private SegmentBar _countSeg;
+    private SegmentBar _countSeg1;   // isto, ali s jednom bojom (Statično, Disanje)
 
     // palete boja
     private FlowLayoutPanel _palGrid, _palChips;
@@ -140,8 +141,8 @@ public sealed partial class MainForm : Form
     // koje boje i postavke koristi pojedini efekt (null = ne koristi)
     private static readonly Dictionary<EffectType, (string C1, string C2, string Bg, bool RainbowOpt, bool Speed, bool Dir, string Note)> Slots = new()
     {
-        [EffectType.Static] = (L.N("Zadana boja tipki"), null, null, false, false, false, L.N("Boje pojedinih tipki mijenjaš kistom.")),
-        [EffectType.Breathing] = (L.N("Zadana boja tipki"), null, null, false, true, false, L.N("Dišu boje po tipkama; kistom obojene tipke zadržavaju svoju boju.")),
+        [EffectType.Static] = (L.N("Zadana boja tipki"), L.N("Boja 2"), null, false, false, true, L.N("Više boja = preljev preko tipkovnice u odabranom smjeru. Boje pojedinih tipki mijenjaš kistom; obojene tipke zadržavaju svoju boju.")),
+        [EffectType.Breathing] = (L.N("Zadana boja tipki"), L.N("Boja 2"), null, false, true, true, L.N("Više boja = preljev preko tipkovnice u odabranom smjeru. Kistom obojene tipke zadržavaju svoju boju.")),
         [EffectType.Wave] = (L.N("Boja 1"), L.N("Boja 2"), null, true, true, true, null),
         [EffectType.ColorCycle] = (L.N("Boja 1"), L.N("Boja 2"), null, true, true, false, null),
         [EffectType.Reactive] = (L.N("Osnovna boja"), L.N("Boja pritiska"), null, false, true, false, null),
@@ -180,8 +181,8 @@ public sealed partial class MainForm : Form
 
     private static readonly (EffectType Type, string Name, string Help)[] Effects =
     {
-        (EffectType.Static, L.N("Statično (boje po tipkama)"), L.N("Svaka tipka ima svoju boju (Boja 1 je zadana). Oboji tipke dolje.")),
-        (EffectType.Breathing, L.N("Disanje"), L.N("Boje po tipkama polako se pale i gase. Brzina = tempo.")),
+        (EffectType.Static, L.N("Statično (boje po tipkama)"), L.N("Svaka tipka ima svoju boju (Boja 1 je zadana, a s više boja preljev u odabranom smjeru). Oboji tipke dolje.")),
+        (EffectType.Breathing, L.N("Disanje"), L.N("Boje po tipkama polako se pale i gase (s više boja preljev u odabranom smjeru). Brzina = tempo.")),
         (EffectType.Wave, L.N("Duga – val"), L.N("Dugin val preko tipkovnice. Odaberi smjer i brzinu.")),
         (EffectType.ColorCycle, L.N("Izmjena boja"), L.N("Cijela tipkovnica mijenja boju kroz spektar.")),
         (EffectType.Reactive, L.N("Reakcija na pritisak"), L.N("Pritisnuta tipka zasvijetli Bojom 2 i polako se vrati na svoju boju.")),
@@ -190,12 +191,12 @@ public sealed partial class MainForm : Form
         (EffectType.Screen, L.N("Boje sa zaslona"), L.N("Tipke preuzimaju boje odgovarajućeg dijela glavnog zaslona.")),
         (EffectType.Off, L.N("Isključeno"), L.N("Sve tipke ugašene.")),
         (EffectType.Spectrum, L.N("Spektar zvuka"), L.N("Stupci prate frekvencije glazbe (lijevo bas, desno visoki tonovi). Boja 1 dolje → Boja 2 gore, ostalo Pozadina.")),
-        (EffectType.BassPulse, L.N("Bas puls"), L.N("Na svaki udarac basa tipkovnica bljesne, naizmjence Bojom 1 i Bojom 2. Brzina = koliko brzo se gasi.")),
+        (EffectType.BassPulse, L.N("Bas puls"), L.N("Na svaki udarac basa tipkovnica bljesne, redom svim odabranim bojama. Brzina = koliko brzo se gasi.")),
         (EffectType.Swirl, L.N("Spiralna duga"), L.N("Duga se okreće oko središta tipkovnice.")),
         (EffectType.RadialRainbow, L.N("Radijalna duga"), L.N("Dugini krugovi šire se iz središta.")),
         (EffectType.GradientWave, L.N("Gradijentni val"), L.N("Val koji prelijeva Boju 1 u Boju 2. Odaberi smjer i brzinu.")),
-        (EffectType.Starry, L.N("Zvjezdano nebo"), L.N("Nasumične tipke polako zasvijetle (između Boje 1 i Boje 2) na Pozadini.")),
-        (EffectType.Rain, L.N("Kiša / Matrix"), L.N("Kapi Boje 1 padaju niz tipkovnicu i ostavljaju trag.")),
+        (EffectType.Starry, L.N("Zvjezdano nebo"), L.N("Nasumične tipke polako zasvijetle, svaka u jednoj od odabranih boja, na Pozadini.")),
+        (EffectType.Rain, L.N("Kiša / Matrix"), L.N("Kapi Boje 1 padaju niz tipkovnicu i ostavljaju trag. Paleta postavlja i Pozadinu na svoju najtamniju boju.")),
         (EffectType.Fire, L.N("Vatra"), L.N("Plamen se diže od donjeg reda prema gore.")),
         (EffectType.Visor, L.N("Skener"), L.N("Traka Boje 1 putuje lijevo-desno ili gore-dolje (Smjer) preko svih uređaja i ostavlja trag, na Pozadini.")),
         (EffectType.Lightning, L.N("Munja"), L.N("Nasumični bljeskovi Boje 1 preko cijele tipkovnice.")),
@@ -858,8 +859,19 @@ public sealed partial class MainForm : Form
             UpdateColorButtons();
             _c.LightingChanged(P);
         };
+        _countSeg1 = new SegmentBar(new[] { "1", "2", "4", "6", "8" },
+            new[] { L.T("Jedna boja"), L.T("Dvije boje"), L.T("Četiri boje"), L.T("Šest boja"), L.T("Osam boja") })
+        { Width = 200, Margin = new Padding(3, 3, 3, 6) };
+        _countSeg1.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _countSeg1.SelectedIndex < 0) return;
+            P.Lighting.Current.SetColorCount(_countSeg1.SelectedIndex == 0 ? 1 : _countSeg1.SelectedIndex * 2);
+            UpdateColorButtons();
+            _c.LightingChanged(P);
+        };
         _countRow.Controls.Add(countLbl);
         _countRow.Controls.Add(_countSeg);
+        _countRow.Controls.Add(_countSeg1);
         var colGrid = new FlowLayoutPanel
         {
             AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true,
@@ -2270,6 +2282,13 @@ public sealed partial class MainForm : Form
     {
         var lc = P.Lighting;
         var ep = lc.Current;
+        // Kiša s paletom odabranom prije 2.20.0: pozadina još crna → najtamnija boja te palete
+        if (lc.Effect == EffectType.Rain && string.Equals(ep.Background, "#000000", StringComparison.OrdinalIgnoreCase)
+            && DarkestColor(PaletteColorsById(ep.Palette)) is string dark && !string.Equals(dark, "#000000", StringComparison.OrdinalIgnoreCase))
+        {
+            ep.Background = dark;
+            _c.LightingChanged(P);
+        }
         var slot = Slots.TryGetValue(lc.Effect, out var sl) ? sl : (L.T("Boja 1"), L.T("Boja 2"), L.T("Pozadina"), false, true, false, null);
         bool was = _loading;
         _loading = true;
@@ -2329,14 +2348,20 @@ public sealed partial class MainForm : Form
         int count = ep.ColorCount();
         bool was = _loading;
         _loading = true;
+        bool one = EffectParams.AllowsOneColor(lc.Effect);
         _countRow.Visible = multi;
-        _countSeg.SelectedIndex = count / 2 - 1;
-        _countSeg.Enabled = custom;
+        _countSeg.Visible = !one;
+        _countSeg1.Visible = one;
+        if (one) _countSeg1.SelectedIndex = count <= 1 ? 0 : count / 2;
+        else _countSeg.SelectedIndex = Math.Max(2, count) / 2 - 1;
+        _countSeg.Enabled = _countSeg1.Enabled = custom;
+        // Statično i Disanje: smjer preljeva ima smisla tek s više boja
+        if (one) _dirCombo.Enabled = count > 1;
         _loading = was;
         for (int i = 0; i < _colBtns.Length; i++)
         {
             var b = _colBtns[i];
-            string label = multi ? L.F("Boja {0}", i + 1) : i == 0 ? slot.C1 : i == 1 ? slot.C2 : null;
+            string label = multi ? (count == 1 && i == 0 ? slot.C1 : L.F("Boja {0}", i + 1)) : i == 0 ? slot.C1 : i == 1 ? slot.C2 : null;
             if (label == null) { b.Visible = false; continue; }
             b.Width = multi ? 122 : 250;
             string hex = ep.GetColor(i) ?? (i >= 2 ? EffectParams.ExtraDefaults[i - 2] : "#00C8FF");
@@ -2530,7 +2555,11 @@ public sealed partial class MainForm : Form
     internal static void ApplyPaletteTo(EffectParams ep, EffectType e, string[] colors, string id)
     {
         var slot = Slots.TryGetValue(e, out var sl) ? sl : default;
-        if (EffectParams.SupportsMultiColors(e) && slot.C2 != null)
+        if (EffectParams.SupportsMultiColors(e) && slot.C2 != null && ep.ColorCount() == 1)
+        {
+            ep.Color1 = PickPair(colors).Item1;         // jedna boja (Statično, Disanje): najživlja boja palete
+        }
+        else if (EffectParams.SupportsMultiColors(e) && slot.C2 != null)
         {
             int n = colors.Length >= 8 ? 8 : colors.Length >= 6 ? 6 : colors.Length >= 4 ? 4 : 2;
             for (int i = 0; i < 8; i++) ep.SetColor(i, colors[Math.Min(i, colors.Length - 1)]);
@@ -2544,7 +2573,32 @@ public sealed partial class MainForm : Form
             if (slot.C2 != null) ep.Color2 = b;
             if (slot.RainbowOpt) ep.Rainbow = false;
         }
+        // Kiša / Matrix: pozadina = najtamnija boja palete
+        if (e == EffectType.Rain) ep.Background = DarkestColor(colors) ?? ep.Background;
         ep.Palette = id;
+    }
+
+    /// <summary>Najtamnija boja palete (po svjetlini), ili null ako paleta nema ispravnih boja.</summary>
+    internal static string DarkestColor(string[] colors)
+    {
+        string best = null;
+        double bl = double.MaxValue;
+        foreach (var h in colors ?? Array.Empty<string>())
+        {
+            var c = ColorUtil.Parse(h, Color.Empty);
+            if (c.IsEmpty) continue;
+            double l = 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+            if (l < bl) { bl = l; best = ColorUtil.ToHex(c); }
+        }
+        return best;
+    }
+
+    /// <summary>Boje palete po oznaci (ugrađene ili vlastite), ili null.</summary>
+    private string[] PaletteColorsById(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        return Palettes.All.FirstOrDefault(p => p.Id == id)?.Colors
+            ?? _c.Settings.CustomPalettes.FirstOrDefault(p => p.Id == id)?.Colors;
     }
 
     /// <summary>Za efekte s dvije boje: najživlja boja palete i boja koja se od nje najviše razlikuje.</summary>

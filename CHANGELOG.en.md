@@ -4,6 +4,14 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.20.0
+- **More colours on five more effects.** *Bass pulse*, *Starry sky*, *Static* and *Breathing* now have the same *Colours used* selector as *Rainbow wave* (2, 4, 6 or 8 colours), so a palette gives them all its colours.
+  - ***Bass pulse***: bass beats cycle through all selected colours (before: only Colour 1 and Colour 2 alternating). *Bass sensitivity* and the beat detection from v2.17.0 stay the same.
+  - ***Starry sky***: each star lights up in one of the selected colours. The default is four colours (white, light blue, warm yellow and violet), also for existing settings.
+  - ***Static*** and ***Breathing***: the selector also has **1** colour, which is the default (as before). With more colours the keyboard gets a blend of all colours in the direction chosen under *Wave direction* (→, ←, ↓, ↑ or from the centre); with *Breathing* the whole blend breathes. Keys painted with the brush keep their colour. With one colour selected, a palette sets only Colour 1 (the palette's most vivid colour) and the direction is disabled.
+- ***Rain / Matrix*: background from the palette.** When the effect gets a palette, *Background* takes the palette's darkest colour. If a palette was already selected and the background is black, it is set the next time the effect is opened. The background can still be changed by hand.
+- A colour from Google Home (Matter) still paints all keys with one colour, without a blend.
+
 ## v2.18.0
 - **A WLED strip around the desk can be stretched with the mouse.** On *Lighting → Device layout*, with *Move devices on the picture with the mouse* on, the frame of a WLED strip laid out as a rectangle (sections) has handles on its corners and side midpoints. Dragging a handle changes width and height independently, so the frame can surround the keyboard, mouse and all other devices like the real strip around the desk. The LEDs are spread along the new shape and effects (wave, scanner …) follow the new frame. Width and height are saved in the layout.
   - The frame is now drawn below the keyboard and other devices and is grabbed (to move it) only by the strip itself, so devices inside the frame can still be clicked and dragged.
