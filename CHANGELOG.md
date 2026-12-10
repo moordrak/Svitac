@@ -2,6 +2,14 @@
 
 # Popis promjena
 
+## v2.20.0
+- **Više boja na još pet efekata.** Uz *Bas puls*, *Zvjezdano nebo*, *Statično* i *Disanje* sada je isti odabir *Koristi boja* kao na *Duga – val* (2, 4, 6 ili 8 boja), pa im i paleta daje sve svoje boje.
+  - ***Bas puls***: udarci basa redom prolaze kroz sve odabrane boje (prije samo naizmjence Boja 1 i Boja 2). *Osjetljivost na bas* i nova detekcija udaraca iz v2.17.0 ostaju iste.
+  - ***Zvjezdano nebo***: svaka zvijezda zasvijetli u jednoj od odabranih boja. Zadano su četiri boje (bijela, svijetloplava, topla žuta i ljubičasta), i za postojeće postavke.
+  - ***Statično*** i ***Disanje***: odabir ima i **1** boju, koja je zadana (kao dosad). S više boja tipkovnica dobije preljev svih boja u smjeru odabranom pod *Smjer vala* (→, ←, ↓, ↑ ili iz središta); kod *Disanja* cijeli preljev diše. Tipke obojene kistom zadržavaju svoju boju. Kad je odabrana jedna boja, paleta postavlja samo Boju 1 (najživlju boju palete), a smjer je isključen.
+- ***Kiša / Matrix*: pozadina iz palete.** Kad se efektu da paleta, *Pozadina* dobije najtamniju boju te palete. Ako je paleta već bila odabrana, a pozadina crna, pozadina se postavi pri sljedećem otvaranju efekta. Pozadina se i dalje može ručno promijeniti.
+- Boja iz Google Homea (Matter) i dalje boji sve tipke jednom bojom, bez preljeva.
+
 ## v2.19.0
 - **3D prikaz platna rasporeda.** Na stranici *Osvjetljenje → Raspored uređaja* je novi prekidač *Prikaz platna: 2D / 3D* (spremljen u postavkama; zadano ostaje 2D). U 3D prikazu platno je prava scena: kućište računala na stolu, uređaji po stranicama kućišta, WLED traka oko ruba stola te tipkovnica i miš na stolu, sve u bojama efekta uživo.
   - **Kućište:** širina, visina i dubina (mm) i okret; povlačenjem stranice kućišta pomiče se po stolu. Šest stranica (*Prednja, Stražnja, Lijeva, Desna, Gornja, Donja*) bira se klikom ili s popisa *Stranica*.

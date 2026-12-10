@@ -4,6 +4,14 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.20.0
+- **More colours on five more effects.** *Bass pulse*, *Starry sky*, *Static* and *Breathing* now have the same *Colours used* selector as *Rainbow wave* (2, 4, 6 or 8 colours), so a palette gives them all its colours.
+  - ***Bass pulse***: bass beats cycle through all selected colours (before: only Colour 1 and Colour 2 alternating). *Bass sensitivity* and the beat detection from v2.17.0 stay the same.
+  - ***Starry sky***: each star lights up in one of the selected colours. The default is four colours (white, light blue, warm yellow and violet), also for existing settings.
+  - ***Static*** and ***Breathing***: the selector also has **1** colour, which is the default (as before). With more colours the keyboard gets a blend of all colours in the direction chosen under *Wave direction* (→, ←, ↓, ↑ or from the centre); with *Breathing* the whole blend breathes. Keys painted with the brush keep their colour. With one colour selected, a palette sets only Colour 1 (the palette's most vivid colour) and the direction is disabled.
+- ***Rain / Matrix*: background from the palette.** When the effect gets a palette, *Background* takes the palette's darkest colour. If a palette was already selected and the background is black, it is set the next time the effect is opened. The background can still be changed by hand.
+- A colour from Google Home (Matter) still paints all keys with one colour, without a blend.
+
 ## v2.19.0
 - **3D view of the layout canvas.** *Lighting → Device layout* has a new switch *Canvas view: 2D / 3D* (saved in settings; 2D stays the default). In 3D the canvas is a real scene: the PC case on the desk, devices on the case sides, the WLED strip around the desk edge, and the keyboard and mouse on the desk, all in live effect colours.
   - **Case:** width, height and depth (mm) and rotation; dragging a case side moves it on the desk. The six sides (*Front, Back, Left, Right, Top, Bottom*) are picked by clicking or from the *Side* list.

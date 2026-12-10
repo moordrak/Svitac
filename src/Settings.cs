@@ -39,6 +39,7 @@ public sealed class LightingConfig
             p = EffectParams.DefaultFor(e, this);
             EffectSettings[key] = p;
         }
+        p.Upgrade(e);
         return p;
     }
 
@@ -55,7 +56,7 @@ public sealed class EffectParams
     public string Color6;
     public string Color7;
     public string Color8;
-    /// <summary>Koliko boja efekt koristi (2, 4, 6 ili 8); 0 = stari zapis, broj se izvodi iz popunjenih boja.</summary>
+    /// <summary>Koliko boja efekt koristi (1, 2, 4, 6 ili 8; 1 samo Statično i Disanje); 0 = stari zapis, broj se izvodi iz popunjenih boja.</summary>
     public int Colors;
     /// <summary>Oznaka zadnje primijenjene palete (samo za označavanje u sučelju).</summary>
     public string Palette;
@@ -92,9 +93,10 @@ public sealed class EffectParams
         }
     }
 
-    /// <summary>Broj boja koje efekt koristi: 2, 4, 6 ili 8.</summary>
+    /// <summary>Broj boja koje efekt koristi: 1 (samo Statično i Disanje), 2, 4, 6 ili 8.</summary>
     public int ColorCount()
     {
+        if (Colors == 1) return 1;
         if (Colors >= 2) return Math.Clamp(Colors / 2 * 2, 2, 8);
         int n = 2;                                    // stari zapis: Boja 3/4 postavljene = četiri boje
         while (n < 8 && !string.IsNullOrEmpty(GetColor(n))) n++;
@@ -104,6 +106,7 @@ public sealed class EffectParams
     /// <summary>Postavlja broj boja; nedostajuće boje dobiju zamjenske vrijednosti, ostale se pamte.</summary>
     public void SetColorCount(int n)
     {
+        if (n <= 1) { Colors = 1; return; }
         Colors = Math.Clamp(n / 2 * 2, 2, 8);
         for (int i = 2; i < Colors; i++)
             if (string.IsNullOrEmpty(GetColor(i))) SetColor(i, ExtraDefaults[i - 2]);
@@ -131,7 +134,27 @@ public sealed class EffectParams
     /// <summary>Efekti koji prelijevaju boje pa mogu imati do osam boja.</summary>
     public static bool SupportsMultiColors(EffectType e) => e is EffectType.Wave or EffectType.ColorCycle or EffectType.Swirl
         or EffectType.RadialRainbow or EffectType.GradientWave or EffectType.Mosaic or EffectType.Audio or EffectType.Spectrum
-        or EffectType.Aurora or EffectType.Plasma or EffectType.TypingHeatmap or EffectType.CpuTemp;
+        or EffectType.Aurora or EffectType.Plasma or EffectType.TypingHeatmap or EffectType.CpuTemp
+        or EffectType.Static or EffectType.Breathing or EffectType.Starry or EffectType.BassPulse;
+
+    /// <summary>Efekti koji mogu imati i samo jednu boju (više boja = preljev u odabranom smjeru).</summary>
+    public static bool AllowsOneColor(EffectType e) => e is EffectType.Static or EffectType.Breathing;
+
+    /// <summary>Zadane dodatne boje zvijezda (Boja 3 i 4) – tople i ljubičaste zvijezde uz bijele i plave.</summary>
+    private static readonly string[] StarExtras = { "#FFD6A0", "#B48CFF" };
+
+    /// <summary>Stari zapisi bez broja boja: Statično i Disanje jedna boja, Zvijezde četiri.</summary>
+    public void Upgrade(EffectType e)
+    {
+        if (Colors != 0) return;
+        if (AllowsOneColor(e)) Colors = 1;
+        else if (e == EffectType.Starry)
+        {
+            if (string.IsNullOrEmpty(Color3)) Color3 = StarExtras[0];
+            if (string.IsNullOrEmpty(Color4)) Color4 = StarExtras[1];
+            Colors = 4;
+        }
+    }
 
     public static EffectParams DefaultFor(EffectType e, LightingConfig legacy)
     {
@@ -140,7 +163,7 @@ public sealed class EffectParams
         int ls = legacy?.Speed ?? 50, ld = legacy?.Direction ?? 0;
         return e switch
         {
-            EffectType.Static or EffectType.Breathing => new() { Color1 = l1, Color2 = l2, Background = lb, Speed = ls },
+            EffectType.Static or EffectType.Breathing => new() { Color1 = l1, Color2 = l2, Colors = 1, Background = lb, Speed = ls },
             EffectType.Reactive or EffectType.Ripple => new() { Color1 = l1, Color2 = l2, Background = lb, Speed = ls },
             EffectType.Audio => new() { Color1 = "#3DDC84", Color2 = "#FF3B5C", Background = "#000000", Speed = 50 },
             EffectType.Spectrum => new() { Color1 = "#00C8FF", Color2 = "#FF2A6D", Background = "#000000", Speed = 50 },
@@ -148,7 +171,7 @@ public sealed class EffectParams
             EffectType.Wave or EffectType.Swirl or EffectType.RadialRainbow or EffectType.ColorCycle
                 => new() { Color1 = "#00C8FF", Color2 = "#B000FF", Speed = ls, Direction = ld, Rainbow = true },
             EffectType.GradientWave => new() { Color1 = "#00C8FF", Color2 = "#FF2A6D", Speed = 50, Direction = ld, Rainbow = false },
-            EffectType.Starry => new() { Color1 = "#FFFFFF", Color2 = "#7AB8FF", Background = "#000010", Speed = 50 },
+            EffectType.Starry => new() { Color1 = "#FFFFFF", Color2 = "#7AB8FF", Color3 = "#FFD6A0", Color4 = "#B48CFF", Colors = 4, Background = "#000010", Speed = 50 },
             EffectType.Rain => new() { Color1 = "#00FF66", Color2 = "#C8FFD8", Background = "#000000", Speed = 50 },
             EffectType.Fire => new() { Color1 = "#FF2000", Color2 = "#FFC830", Background = "#000000", Speed = 50 },
             EffectType.Visor => new() { Color1 = "#FF0028", Color2 = "#FF0028", Background = "#000000", Speed = 50 },
