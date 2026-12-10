@@ -15,6 +15,7 @@ public static class SceneCatalog
         () => new WaterfallScene(),
         () => new GlitchSpiderScene(),
         () => new GlitchElephantScene(),
+        () => new PsyDogScene(),
         () => new GraffitiDogScene(),
         () => new GraffitiCatScene(),
         () => new CityCoastScene(),
