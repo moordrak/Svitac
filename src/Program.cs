@@ -5,6 +5,13 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        int sceneIdx = Array.FindIndex(args, a => a.Equals("--render-scenes", StringComparison.OrdinalIgnoreCase));
+        if (sceneIdx >= 0)
+        {
+            // provjera generiranih pozadina bez prozora (GitHub Actions, WARP): slike svake scene u mapu
+            Environment.ExitCode = Scenes.SceneTest.Run(args.Skip(sceneIdx + 1).ToArray());
+            return;
+        }
         // samo jedan SVITAC: novo pokretanje (prečac, exe, autostart) samo otvori prozor postojećeg
         using var instance = new SingleInstance();
         if (!instance.IsFirst && args.Any(a => a.Equals("--restart", StringComparison.OrdinalIgnoreCase)))

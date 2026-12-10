@@ -32,6 +32,8 @@
   <ItemGroup>
     <!-- ventilatori i temperature (LibreHardwareMonitorLib, licenca MPL-2.0) -->
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- generirane pozadine: Direct3D 11 na grafičkoj kartici (Vortice, licenca MIT) -->
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
   </ItemGroup>
 
   <ItemGroup>
@@ -50,6 +52,8 @@
     <EmbeddedResource Include="res\svitac.ico" LogicalName="svitac.ico" />
     <EmbeddedResource Include="res\fonts\*.ttf" LogicalName="font.%(Filename)%(Extension)" />
     <EmbeddedResource Include="res\lang\*.json" LogicalName="lang.%(Filename)%(Extension)" />
+    <!-- generirane pozadine: shaderi i slike -->
+    <EmbeddedResource Include="res\scenes\*.*" LogicalName="scene.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

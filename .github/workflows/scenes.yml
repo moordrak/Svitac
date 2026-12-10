@@ -1,0 +1,32 @@
+name: scenes
+
+# provjera generiranih pozadina: prevede shadere i nacrta svaku scenu (WARP, bez grafičke kartice)
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['src/Scenes/**', 'res/scenes/**', '.github/workflows/scenes.yml']
+
+jobs:
+  render:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build
+        run: dotnet build SVITAC.csproj -c Release -o out
+      - name: Crtanje scena
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "out\SVITAC.exe" -ArgumentList "--render-scenes","scene-test","warp" -PassThru
+          if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Error "Isteklo vrijeme" }
+          Get-Content scene-test\izvjestaj.txt -ErrorAction SilentlyContinue
+          Get-Content scene-test\greske.txt -ErrorAction SilentlyContinue
+          "Izlazni kod: $($p.ExitCode)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scene-test
+          path: scene-test/
