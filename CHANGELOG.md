@@ -2,6 +2,11 @@
 
 # Popis promjena
 
+## v2.20.1
+- **Google Home: upozorenje kad mrežni adapter nema IPv6.** Google Home zvučnici Matter uređaje dohvaćaju samo preko IPv6. Ako pravi adapter računala (npr. *Ethernet*) nema IPv6, mobitel SVITAC upari preko IPv4, ali je on poslije u Google Homeu „izvanmrežno“. Stranica *Google Home* sada to javlja i kaže kako uključiti IPv6.
+- Na stranici *Google Home* može se odabrati **mrežni adapter** na kojem most radi (zadano: svi). Korisno kad virtualni adapteri (Hyper-V, WSL, VirtualBox, VPN) zbune Google Home.
+- U `log.txt` se pri pokretanju mosta vide svi mrežni adapteri s IPv4 i IPv6 adresama (`Matter: adapter …`).
+
 ## v2.20.0
 - **Više boja na još pet efekata.** Uz *Bas puls*, *Zvjezdano nebo*, *Statično* i *Disanje* sada je isti odabir *Koristi boja* kao na *Duga – val* (2, 4, 6 ili 8 boja), pa im i paleta daje sve svoje boje.
   - ***Bas puls***: udarci basa redom prolaze kroz sve odabrane boje (prije samo naizmjence Boja 1 i Boja 2). *Osjetljivost na bas* i nova detekcija udaraca iz v2.17.0 ostaju iste.

@@ -4,6 +4,11 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.20.1
+- **Google Home: warning when the network adapter has no IPv6.** Google Home speakers reach Matter devices only over IPv6. If the computer's real adapter (e.g. *Ethernet*) has no IPv6, the phone pairs SVITAC over IPv4, but it then shows as “offline” in Google Home. The *Google Home* page now reports this and explains how to turn IPv6 on.
+- On the *Google Home* page you can pick the **network adapter** the bridge runs on (default: all). Useful when virtual adapters (Hyper-V, WSL, VirtualBox, VPN) confuse Google Home.
+- When the bridge starts, `log.txt` lists all network adapters with their IPv4 and IPv6 addresses (`Matter: adapter …`).
+
 ## v2.20.0
 - **More colours on five more effects.** *Bass pulse*, *Starry sky*, *Static* and *Breathing* now have the same *Colours used* selector as *Rainbow wave* (2, 4, 6 or 8 colours), so a palette gives them all its colours.
   - ***Bass pulse***: bass beats cycle through all selected colours (before: only Colour 1 and Colour 2 alternating). *Bass sensitivity* and the beat detection from v2.17.0 stay the same.

@@ -15,6 +15,8 @@ internal sealed class MatterPage : Panel
     private Label _status, _manual, _pairHint, _colorLbl, _fwMsg;
     private CheckBox _enable, _debug;
     private TextBox _lightName;
+    private ComboBox _iface;
+    private string _ifaceKey = "";
     private QrBox _qr;
     private Panel _colorSwatch;
     private Button _applyBtn, _clearColorBtn, _resetBtn, _fwBtn;
@@ -106,6 +108,19 @@ internal sealed class MatterPage : Panel
         _lightName = new TextBox { Width = 200, Margin = new Padding(3, 7, 14, 3), PlaceholderText = "Svitac" };
         _lightName.TextChanged += (_, _) => { if (!_loading) MarkDirty(); };
         r1.Controls.Add(_lightName);
+        r1.Controls.Add(new Label { AutoSize = true, ForeColor = Theme.TextSoft, Margin = new Padding(3, 10, 6, 3), Text = L.T("Mrežni adapter") });
+        _iface = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 300, Margin = new Padding(3, 6, 3, 3) };
+        _iface.SizeChanged += (_, _) => { r1.PerformLayout(); main.PerformLayout(); main.Parent?.PerformLayout(); };
+        _iface.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _demo || _iface.SelectedIndex < 0) return;
+            string name = _iface.SelectedIndex == 0 ? "" : (string)((ComboItem)_iface.SelectedItem).Value;
+            if (name == _c.Settings.MatterInterface) return;
+            _c.Settings.MatterInterface = name;
+            Log.Write("Matter: adapter " + (name.Length == 0 ? "svi" : "„" + name + "“") + " (odabrano na stranici)");
+            _c.MatterSettingsChanged();
+        };
+        r1.Controls.Add(_iface);
         main.Controls.Add(r1);
         main.Controls.Add(new Label
         {
@@ -402,6 +417,11 @@ internal sealed class MatterPage : Panel
         _tPaired.Set(p == null || !s.MatterEnabled ? "—" : p.Commissioned ? (p.Fabrics > 1 ? p.Fabrics.ToString() + "×" : L.T("da")) : L.T("ne"));
         _status.Text = !s.MatterEnabled ? L.T("Isključeno.") : m.Status;
         _status.ForeColor = s.MatterEnabled && m.StatusIsError ? Theme.Warn : SystemColors.GrayText;
+        if (s.MatterEnabled && m.Ipv6Missing != null)
+        {
+            _status.Text = L.F("Adapter {0} nema IPv6. Google Home zvučnici Matter uređaje dohvaćaju samo preko IPv6, pa će SVITAC biti „izvanmrežno“. Uključi Internet Protocol Version 6 (TCP/IPv6) u svojstvima adaptera i ponovno pokreni SVITAC.", m.Ipv6Missing);
+            _status.ForeColor = Theme.Warn;
+        }
 
         bool show = s.MatterEnabled && p != null;
         _qr.Matrix = show ? p.QrMatrix : null;
@@ -413,6 +433,8 @@ internal sealed class MatterPage : Panel
         _resetBtn.Enabled = s.MatterEnabled;
         _fwBtn.Enabled = s.MatterEnabled;
 
+        RefreshInterfaces();
+
         var mc = _c.MatterColor;
         _colorRow.Visible = mc != null;
         if (mc is Color c)
@@ -420,6 +442,34 @@ internal sealed class MatterPage : Panel
             _colorSwatch.BackColor = c;
             _colorLbl.Text = L.F("Boja iz Google Homea: {0}", ColorUtil.ToHex(c));
         }
+    }
+
+    private sealed record ComboItem(string Text, object Value)
+    {
+        public override string ToString() => Text;
+    }
+
+    private void RefreshInterfaces()
+    {
+        var list = _c.Matter.Interfaces;
+        string cur = _c.Settings.MatterInterface ?? "";
+        string key = cur + "|" + string.Join("|", list.Select(i => i.Name + ":" + string.Join(",", i.Ipv4)));
+        if (key == _ifaceKey) return;
+        _ifaceKey = key;
+        _loading = true;
+        try
+        {
+            _iface.Items.Clear();
+            _iface.Items.Add(new ComboItem(L.T("Automatski (svi adapteri)"), ""));
+            foreach (var i in list)
+                _iface.Items.Add(new ComboItem(i.Ipv4.Length > 0 ? $"{i.Name} ({i.Ipv4[0]})" : i.Name, i.Name));
+            if (cur.Length > 0 && list.All(i => i.Name != cur)) _iface.Items.Add(new ComboItem(cur, cur));
+            int idx = 0;
+            for (int k = 1; k < _iface.Items.Count; k++)
+                if ((string)((ComboItem)_iface.Items[k]).Value == cur) idx = k;
+            _iface.SelectedIndex = idx;
+        }
+        finally { _loading = false; }
     }
 
     // ================================================================= QR
