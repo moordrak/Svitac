@@ -2,6 +2,10 @@
 
 # Popis promjena
 
+## v2.20.2
+- **Video pozadina više ne zastaje svakih par sekundi.** Uzrok je bilo prepoznavanje boje videa (za *Prati boje efekta*): svakih 1,5 s SVITAC je okvir vidljivog videa crtao softverski na istoj niti koja pokreće video, pa je slika na trenutak stala. Sada se boja videa očita **jednom** po videu, na zasebnoj niti s vlastitom kopijom videa (okvir otprilike svake 2 s cijelog videa), a pozadina tijekom reprodukcije samo čita gotovu tablicu. Pomak nijanse i dalje prati boju videa kroz vrijeme.
+- U `log.txt` se vidi kad je očitavanje gotovo (`Pozadina: boja videa očitana iz …`).
+
 ## v2.20.1
 - **Google Home: upozorenje kad mrežni adapter nema IPv6.** Google Home zvučnici Matter uređaje dohvaćaju samo preko IPv6. Ako pravi adapter računala (npr. *Ethernet*) nema IPv6, mobitel SVITAC upari preko IPv4, ali je on poslije u Google Homeu „izvanmrežno“. Stranica *Google Home* sada to javlja i kaže kako uključiti IPv6.
 - Na stranici *Google Home* može se odabrati **mrežni adapter** na kojem most radi (zadano: svi). Korisno kad virtualni adapteri (Hyper-V, WSL, VirtualBox, VPN) zbune Google Home.

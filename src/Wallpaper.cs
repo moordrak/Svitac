@@ -64,7 +64,7 @@ public sealed class VideoWallpaper : IDisposable
     private WT.Dispatcher _dispatcher;
     private WallpaperSettings _cfg = new();
     private readonly List<Surface> _surfaces = new();
-    private WT.DispatcherTimer _colorTimer, _watchTimer, _probeTimer;
+    private WT.DispatcherTimer _colorTimer, _watchTimer;
     private IntPtr _parent, _insertAfter;
     private string _embedUsed = "";
     private string _builtKey = "";
@@ -77,6 +77,14 @@ public sealed class VideoWallpaper : IDisposable
     private double _hx = 1, _hy, _sat = 1, _bri = 1, _con = 1;
     private double _vhx = Math.Cos(200 * Math.PI / 180), _vhy = Math.Sin(200 * Math.PI / 180);
     private bool _videoHueKnown;
+    // glavna nijansa videa po vremenu (izračunata jednom po videu na zasebnoj niti, da se video ne trza)
+    private readonly object _hueLock = new();
+    private string _hueVideo;
+    private double[] _hueX, _hueY;          // jednoliko raspoređeni okviri; NaN = siv/crn okvir
+    private double _hueDur;
+    private int _hueGen;
+    private DateTime _lastHueLookup;
+    private double _hueTx = double.NaN, _hueTy;
     private double _tr = 1, _tg = 1, _tb = 1;
 
     public VideoWallpaper(LightingEngine engine)
@@ -198,6 +206,7 @@ public sealed class VideoWallpaper : IDisposable
         {
             ApplyLayout();
             UpdateColors(true);
+            EnsureHueAnalysis();
             return;
         }
         Teardown(keepTimers: true);
@@ -263,6 +272,7 @@ public sealed class VideoWallpaper : IDisposable
         _paused = false;
         UpdateColors(true);
         StartTimers();
+        EnsureHueAnalysis();
         RaiseChanged();
     }
 
@@ -384,12 +394,9 @@ public sealed class VideoWallpaper : IDisposable
             _colorTimer.Tick += (_, _) => UpdateColors(false);
             _watchTimer = new WT.DispatcherTimer(WT.DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
             _watchTimer.Tick += (_, _) => Watch();
-            _probeTimer = new WT.DispatcherTimer(WT.DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1.5) };
-            _probeTimer.Tick += (_, _) => ProbeVideoHue();
         }
         _colorTimer.Start();
         _watchTimer.Start();
-        _probeTimer.Start();
         if (!_displayEventHooked)
         {
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
@@ -428,7 +435,8 @@ public sealed class VideoWallpaper : IDisposable
         {
             _colorTimer?.Stop();
             _watchTimer?.Stop();
-            _probeTimer?.Stop();
+            lock (_hueLock) { _hueVideo = null; _hueX = _hueY = null; }
+            Interlocked.Increment(ref _hueGen);   // prekida očitavanje u tijeku
             if (_displayEventHooked)
             {
                 Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
@@ -563,6 +571,8 @@ public sealed class VideoWallpaper : IDisposable
         _tg += (dom.G / 255.0 - _tg) * k;
         _tb += (dom.B / 255.0 - _tb) * k;
 
+        if (c.AutoVideoHue && c.Follow && c.FollowHue) TrackVideoHue(now, dt, snap);
+
         double hueShift = Math.Clamp(c.Hue, -180, 180);
         if (f > 0 && c.FollowHue && mood.Coherence > 0.05)
         {
@@ -582,52 +592,182 @@ public sealed class VideoWallpaper : IDisposable
     }
 
     /// <summary>
-    /// Svakih 1,5 s umanjena slika trenutnog okvira videa (bez korekcija): iz nje glavna nijansa videa,
-    /// da se pomak nijanse računa od boje videa prema boji efekta.
+    /// Glavna nijansa videa računa se JEDNOM po videu, na zasebnoj niti s vlastitim MediaPlayerom:
+    /// okviri jednoliko po cijelom trajanju, umanjeni na 48×27. Prije (do 2.20.1) se svakih 1,5 s
+    /// RenderTargetBitmapom (softverski) crtao okvir vidljivog videa na niti pozadine, i to je
+    /// svaki put na trenutak zaustavilo sliku.
     /// </summary>
-    private void ProbeVideoHue()
+    private void EnsureHueAnalysis()
     {
         var c = Cfg;
-        if (!c.AutoVideoHue || !(c.Follow && c.FollowHue) || _paused) return;
-        var s = _surfaces.FirstOrDefault(x => x.Media != null && x.Media.NaturalVideoWidth > 0);
+        if (!c.AutoVideoHue || !(c.Follow && c.FollowHue)) return;
+        var s = _surfaces.FirstOrDefault(x => x.Media != null && !x.Failed);
         if (s == null) return;
+        int gen;
+        lock (_hueLock)
+        {
+            if (_hueVideo == s.Video) return;
+            _hueVideo = s.Video;
+            _hueX = _hueY = null;
+            gen = ++_hueGen;
+        }
+        _hueTx = double.NaN;
+        string video = s.Video;
+        var t = new Thread(() => AnalyzeVideoHue(video, gen))
+        {
+            IsBackground = true,
+            Name = "Nijansa videa",
+            Priority = ThreadPriority.BelowNormal
+        };
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+    }
+
+    private bool HueCancelled(int gen) => Volatile.Read(ref _hueGen) != gen || _disposed;
+
+    private void AnalyzeVideoHue(string video, int gen)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        WM.MediaPlayer player = null;
         try
         {
-            const int w = 48, h = 27;
-            var dv = new WM.DrawingVisual();
-            using (var dc = dv.RenderOpen())
-                dc.DrawRectangle(new WM.VisualBrush(s.Media) { Stretch = WM.Stretch.Fill }, null, new W.Rect(0, 0, w, h));
-            var rtb = new WM.Imaging.RenderTargetBitmap(w, h, 96, 96, WM.PixelFormats.Pbgra32);
-            rtb.Render(dv);
-            var px = new byte[w * h * 4];
-            rtb.CopyPixels(px, w * 4, 0);
-            double sx = 0, sy = 0, sw = 0;
-            for (int i = 0; i < px.Length; i += 4)
+            player = new WM.MediaPlayer { ScrubbingEnabled = true, IsMuted = true, Volume = 0 };
+            bool opened = false, failed = false;
+            player.MediaOpened += (_, _) => opened = true;
+            player.MediaFailed += (_, _) => failed = true;
+            player.Open(new Uri(video, UriKind.Absolute));
+            Pump(() => opened || failed || HueCancelled(gen), 15000);
+            if (HueCancelled(gen)) return;
+            if (!opened)
             {
-                double b = px[i] / 255.0, g = px[i + 1] / 255.0, r = px[i + 2] / 255.0;
-                double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
-                if (max <= min) continue;
-                double hue = max == r ? (g - b) / (max - min) : max == g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min);
-                hue *= Math.PI / 3;
-                double wgt = (max - min) * max;
-                sx += Math.Cos(hue) * wgt;
-                sy += Math.Sin(hue) * wgt;
-                sw += wgt;
+                Log.Write("Pozadina: boja videa se ne može očitati (video se nije otvorio za analizu).");
+                return;
             }
-            if (sw < 2) return;   // video je siv ili crn: nijansa se ne mijenja
-            double len = Math.Sqrt(sx * sx + sy * sy);
-            if (len < 1e-6) return;
-            sx /= len; sy /= len;
-            if (!_videoHueKnown) { _vhx = sx; _vhy = sy; _videoHueKnown = true; }
-            else { _vhx += (sx - _vhx) * 0.25; _vhy += (sy - _vhy) * 0.25; }
-            double deg = Math.Atan2(_vhy, _vhx) * 180 / Math.PI;
-            DetectedVideoHue = deg < 0 ? deg + 360 : deg;
+            double dur = player.NaturalDuration.HasTimeSpan ? player.NaturalDuration.TimeSpan.TotalSeconds : 0;
+            // okvir otprilike svake 2 s, od 4 do 90 okvira
+            int n = dur > 0 ? (int)Math.Clamp(Math.Ceiling(dur / 2), 4, 90) : 1;
+            player.Pause();
+            const int w = 48, h = 27;
+            var rtb = new WM.Imaging.RenderTargetBitmap(w, h, 96, 96, WM.PixelFormats.Pbgra32);
+            var px = new byte[w * h * 4];
+            var xs = new double[n];
+            var ys = new double[n];
+            int valid = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (HueCancelled(gen)) return;
+                player.Position = TimeSpan.FromSeconds(dur * (i + 0.5) / n);
+                Pump(() => HueCancelled(gen), 300);   // da se okvir nakon premotavanja dekodira
+                var dv = new WM.DrawingVisual();
+                using (var dc = dv.RenderOpen())
+                    dc.DrawVideo(player, new W.Rect(0, 0, w, h));
+                rtb.Clear();
+                rtb.Render(dv);
+                rtb.CopyPixels(px, w * 4, 0);
+                if (HueOf(px, out xs[i], out ys[i])) valid++;
+                else xs[i] = ys[i] = double.NaN;
+            }
+            lock (_hueLock)
+            {
+                if (HueCancelled(gen)) return;
+                if (valid > 0) { _hueX = xs; _hueY = ys; _hueDur = dur; }
+            }
+            Log.Write(valid > 0
+                ? $"Pozadina: boja videa očitana iz {valid}/{n} okvira za {sw.Elapsed.TotalSeconds:0.0} s ({Path.GetFileName(video)})."
+                : $"Pozadina: video je siv ili crn, koristi se ručna boja videa ({Path.GetFileName(video)}).");
         }
         catch (Exception ex)
         {
-            _probeTimer?.Stop();
-            Log.Write("Pozadina: nijansa videa se ne može očitati – " + ex.Message);
+            Log.Write("Pozadina: boja videa se ne može očitati – " + ex.Message);
         }
+        finally
+        {
+            try { player?.Close(); } catch { }
+            try { WT.Dispatcher.CurrentDispatcher.InvokeShutdown(); } catch { }
+        }
+    }
+
+    /// <summary>Pusti poruke ove niti dok uvjet ne bude ispunjen ili ne istekne vrijeme.</summary>
+    private static void Pump(Func<bool> done, int ms)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var d = WT.Dispatcher.CurrentDispatcher;
+        while (!done() && sw.ElapsedMilliseconds < ms)
+        {
+            var frame = new WT.DispatcherFrame();
+            var t = new WT.DispatcherTimer(TimeSpan.FromMilliseconds(20), WT.DispatcherPriority.Background,
+                (_, _) => frame.Continue = false, d);
+            WT.Dispatcher.PushFrame(frame);
+            t.Stop();
+        }
+    }
+
+    /// <summary>Glavna nijansa umanjene slike (jedinični vektor); false ako je slika siva ili crna.</summary>
+    private static bool HueOf(byte[] px, out double x, out double y)
+    {
+        double sx = 0, sy = 0, sw = 0;
+        for (int i = 0; i < px.Length; i += 4)
+        {
+            double b = px[i] / 255.0, g = px[i + 1] / 255.0, r = px[i + 2] / 255.0;
+            double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
+            if (max <= min) continue;
+            double hue = max == r ? (g - b) / (max - min) : max == g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min);
+            hue *= Math.PI / 3;
+            double wgt = (max - min) * max;
+            sx += Math.Cos(hue) * wgt;
+            sy += Math.Sin(hue) * wgt;
+            sw += wgt;
+        }
+        x = y = 0;
+        if (sw < 2) return false;
+        double len = Math.Sqrt(sx * sx + sy * sy);
+        if (len < 1e-6) return false;
+        x = sx / len;
+        y = sy / len;
+        return true;
+    }
+
+    /// <summary>Nijansa videa na trenutnom mjestu (iz izračunate tablice), polako zaglađena.</summary>
+    private void TrackVideoHue(DateTime now, double dt, bool snap)
+    {
+        if ((now - _lastHueLookup).TotalMilliseconds >= 250 || snap)
+        {
+            _lastHueLookup = now;
+            double[] xs, ys;
+            double dur;
+            lock (_hueLock) { xs = _hueX; ys = _hueY; dur = _hueDur; }
+            var s = _surfaces.FirstOrDefault(x => x.Media != null && !x.Failed);
+            if (xs != null && s != null)
+            {
+                int n = xs.Length;
+                double fi = 0;
+                if (n > 1 && dur > 0) fi = s.Media.Position.TotalSeconds / dur * n - 0.5;
+                int i0 = (int)Math.Floor(fi);
+                double t = fi - i0;
+                i0 = ((i0 % n) + n) % n;
+                int i1 = (i0 + 1) % n;
+                double x, y;
+                if (double.IsNaN(xs[i0]) && double.IsNaN(xs[i1])) x = y = double.NaN;
+                else if (double.IsNaN(xs[i0])) { x = xs[i1]; y = ys[i1]; }
+                else if (double.IsNaN(xs[i1])) { x = xs[i0]; y = ys[i0]; }
+                else { x = xs[i0] + (xs[i1] - xs[i0]) * t; y = ys[i0] + (ys[i1] - ys[i0]) * t; }
+                if (!double.IsNaN(x))
+                {
+                    double len = Math.Sqrt(x * x + y * y);
+                    if (len > 1e-6) { _hueTx = x / len; _hueTy = y / len; }
+                }
+            }
+        }
+        if (double.IsNaN(_hueTx)) return;
+        if (!_videoHueKnown || snap) { _vhx = _hueTx; _vhy = _hueTy; _videoHueKnown = true; }
+        else
+        {
+            double kv = 1 - Math.Exp(-dt / 1.5);
+            _vhx += (_hueTx - _vhx) * kv;
+            _vhy += (_hueTy - _vhy) * kv;
+        }
+        double deg = Math.Atan2(_vhy, _vhx) * 180 / Math.PI;
+        DetectedVideoHue = deg < 0 ? deg + 360 : deg;
     }
 
     // ------------------------------------------------------------------ gašenje
