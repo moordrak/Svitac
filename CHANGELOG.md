@@ -2,6 +2,16 @@
 
 # Popis promjena
 
+## v2.21.0
+- **Generirane 3D scene kao pozadina radne površine.** Na stranici *Video pozadina* novi je izbor *Izvor: Video ili animirani GIF / Generirana 3D scena*. Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana, preko svih ekrana ili na svakom zasebno; na širokim ekranima scena se proširi lijevo i desno umjesto da se razvuče. Boje prate efekt SVITCA isto kao kod videa (nijansa, zasićenje, svjetlina, kontrast, obojenje), a *Valovi (bas puls)* prate i bas kad radi efekt *Bas puls*.
+  - **21 scena:** Neonski oblici (3D torusi), Molekule (mreža), Matrix, Pas – psihodelija, Pas – grafiti, Mačka – grafiti, Zvjezdani vodopad, Mačka u cvijeću, Kišna ulica (tamno), Kišna ulica, Neonski grad (obala), Glitch pauk, Glitch slon, Neonski grad, Mačka (neon), Lav (neon), Pauk (neon), Plazma, Valovi (bas puls), Čestice i Aurora.
+  - *Slika u sekundi* (60 ili 30) i *Razlučivost* (100, 75 ili 50 %) štede grafičku karticu. Scena se pauzira kao i video (igra preko cijelog zaslona, ugašena rasvjeta).
+  - *Prikaz scene: Izravno na grafičkoj kartici* (zadano, vlastiti swap chain) ili *Kompatibilno*, ako scena ostane crna: tada se okvir kopira u WPF sliku, sporije, ali isto kao video.
+  - U `log.txt`: `Pozadina: scena "…" na … – <grafička kartica>, izravni prikaz, crtanje …×… za zaslon …×…, do 60 sl/s.`
+- **Animirani GIF kao pozadina.** Uz video se sada može odabrati i animirani GIF. Vrti se u krug s vremenima okvira iz datoteke, a ima sve iste mogućnosti kao video: prikaz (popuni, rastegni, cijeli, ručno), boje prema efektu (glavna boja se očita iz okvira) i pauzu. Vrlo veliki GIF-ovi preskaču okvire da ne zauzmu previše memorije. U `log.txt`: `Pozadina: GIF otvoren na …`.
+- **Video pozadina više ne trepne kad video krene ispočetka.** Prije se na kraju videa premotavalo na početak, a to na trenutak zatitra ili pocrni sliku. Sada pozadina drži i drugi primjerak istog videa, zaustavljen na prvom okviru, koji malo prije kraja preuzme bez premotavanja. Stari se u međuvremenu u miru vrati na početak za sljedeći krug.
+- U `log.txt` se za prva tri kruga vidi `Pozadina: petlja … – preuzeo drugi primjerak videa.`
+
 ## v2.20.2
 - **Video pozadina više ne zastaje svakih par sekundi.** Uzrok je bilo prepoznavanje boje videa (za *Prati boje efekta*): svakih 1,5 s SVITAC je okvir vidljivog videa crtao softverski na istoj niti koja pokreće video, pa je slika na trenutak stala. Sada se boja videa očita **jednom** po videu, na zasebnoj niti s vlastitom kopijom videa (okvir otprilike svake 2 s cijelog videa), a pozadina tijekom reprodukcije samo čita gotovu tablicu. Pomak nijanse i dalje prati boju videa kroz vrijeme.
 - U `log.txt` se vidi kad je očitavanje gotovo (`Pozadina: boja videa očitana iz …`).

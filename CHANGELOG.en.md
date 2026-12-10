@@ -4,6 +4,16 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.21.0
+- **Generated 3D scenes as desktop wallpaper.** The *Video wallpaper* page has a new choice *Source: Video or animated GIF / Generated 3D scene*. The graphics card draws the scene live (Direct3D 11), at full screen resolution, across all screens or on each one separately; on wide screens the scene extends left and right instead of stretching. Colours follow the SVITAC effect just like with video (hue, saturation, brightness, contrast, tint), and *Waves (bass pulse)* also follows the bass while the *Bass pulse* effect runs.
+  - **21 scenes:** Neon shapes (3D tori), Molecules (network), Matrix, Dog – psychedelic, Dog – graffiti, Cat – graffiti, Star waterfall, Cat among flowers, Rainy street (dark), Rainy street, Neon city (waterfront), Glitch spider, Glitch elephant, Neon city, Cat (neon), Lion (neon), Spider (neon), Plasma, Waves (bass pulse), Particles and Aurora.
+  - *Frames per second* (60 or 30) and *Resolution* (100, 75 or 50 %) save the graphics card. The scene pauses just like the video (full-screen game, lights off).
+  - *Scene display: Directly on the graphics card* (default, own swap chain) or *Compatible*, if the scene stays black: the frame is then copied into a WPF image, slower but the same way as video.
+  - In `log.txt`: `Pozadina: scena "…" na … – <graphics card>, izravni prikaz, crtanje …×… za zaslon …×…, do 60 sl/s.`
+- **Animated GIF as wallpaper.** Besides video you can now pick an animated GIF. It loops with the frame timing from the file and has all the same options as video: display (fill, stretch, fit, manual), colours following the effect (the main colour is read from the frames) and pausing. Very large GIFs skip frames so they don't take too much memory. In `log.txt`: `Pozadina: GIF otvoren na …`.
+- **The video wallpaper no longer blinks when the video starts over.** Previously the video was rewound at the end, which made the picture flicker or go black for a moment. Now the wallpaper keeps a second copy of the same video paused on its first frame, which takes over just before the end without rewinding. The old copy quietly rewinds for the next loop.
+- `log.txt` shows `Pozadina: petlja … – preuzeo drugi primjerak videa.` for the first three loops.
+
 ## v2.20.2
 - **The video wallpaper no longer stalls every few seconds.** The cause was video colour detection (for *Follow effect colours*): every 1.5 s SVITAC rendered the visible video's frame in software on the same thread that plays the video, freezing the picture for a moment. Now the video colour is read **once** per video, on a separate thread with its own copy of the video (a frame roughly every 2 s across the whole video), and the wallpaper only looks up the finished table during playback. The hue shift still follows the video's colour over time.
 - `log.txt` shows when the analysis is done (`Pozadina: boja videa očitana iz …`).
