@@ -229,7 +229,8 @@ public sealed class AppController : IDisposable
         _pcLayoutKey = PcLayoutKey(pc);
         int ram = Settings.RamEnabled && Ram.IsConnected ? Ram.StickCount : PreviewRamSticks;
         _ramInLayout = ram;
-        Keys = KeyLayouts.Build(IsIso, Settings.ZoneOverrides, mz, pc, ram, Settings.Placements);
+        Keys = KeyLayouts.Build(IsIso, Settings.ZoneOverrides, mz, pc, ram, Settings.Placements,
+                               Settings.LayoutView3D ? Settings.Scene : null);
         Engine.SetKeys(Keys);
         StateChanged?.Invoke();
     }
@@ -884,6 +885,38 @@ public sealed class AppController : IDisposable
     {
         SaveSoon();
         RebuildKeys();
+    }
+
+    /// <summary>Uključi ili isključi 3D prikaz platna. Pri prvom uključivanju stvarni uređaji dobiju mjesta na kućištu.</summary>
+    public void SetLayoutView3D(bool on)
+    {
+        if (Settings.LayoutView3D == on) return;
+        Settings.LayoutView3D = on;
+        if (on && !Settings.Scene.Initialized)
+        {
+            int n = SceneGeo.AddMissing(Settings.Scene, Keys, id => Settings.Placements.TryGetValue(id, out var p) ? p : null);
+            if (n == 0 && Settings.Scene.Items.Count == 0) SceneGeo.AddDecor(Settings.Scene);
+            Settings.Scene.Initialized = true;
+        }
+        Log.Write("Raspored: " + (on ? "3D prikaz" : "2D prikaz"));
+        SaveSoon();
+        RebuildKeys();
+    }
+
+    /// <summary>Uređaji koji još nisu na 3D sceni dobiju svoje mjesto na kućištu.</summary>
+    public int AddMissingToScene()
+    {
+        int n = SceneGeo.AddMissing(Settings.Scene, Keys, id => Settings.Placements.TryGetValue(id, out var p) ? p : null);
+        if (n > 0) SceneChanged();
+        return n;
+    }
+
+    /// <summary>Pozvati nakon promjene 3D scene (mjere, predmeti, mjesta): efekti dobiju nova mjesta LED-ica.</summary>
+    public void SceneChanged()
+    {
+        Settings.Scene.ClampAll();
+        SaveSoon();
+        if (Settings.LayoutView3D) RebuildKeys();
     }
 
     public void ResetPlacements()

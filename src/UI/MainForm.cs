@@ -723,7 +723,7 @@ public sealed partial class MainForm : Form
             var item = _devCombo.Items.OfType<DeviceItem>().FirstOrDefault(d => d.Id == id);
             if (item != null) _devCombo.SelectedItem = item;
         };
-        split.Controls.Add(_kbView, 0, 0);
+        split.Controls.Add(BuildCanvasHost(), 0, 0);
 
         var controls = new ScrollFlow { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true };
         CardLayout.Attach(controls);
@@ -995,7 +995,13 @@ public sealed partial class MainForm : Form
         controls.Controls.Add(Ui.Group(L.T("Brzi odabir (Ctrl = dodaj)"), quick));
 
         // --- raspored uređaja: položaj, oblik i smjer (o tome ovisi kako efekti prelaze s uređaja na uređaj)
+        var layCard = Ui.Flow(FlowDirection.TopDown);
+        layCard.Controls.Add(BuildCanvasModeRow());
         var lay = Ui.Flow(FlowDirection.TopDown);
+        _lay2d = lay;
+        layCard.Controls.Add(lay);
+        _lay3d = Build3DControls();
+        layCard.Controls.Add(_lay3d);
         _arrangeChk = new CheckBox { Text = L.T("Pomiči uređaje mišem po slici"), AutoSize = true };
         _arrangeChk.CheckedChanged += (_, _) =>
         {
@@ -1046,7 +1052,8 @@ public sealed partial class MainForm : Form
             AutoSize = true, MaximumSize = new Size(260, 0), ForeColor = SystemColors.GrayText,
             Text = L.T("Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.") + "\n" + L.T("WLED traka oko stola rasteže se za ručke na rubovima i kutovima okvira.")
         });
-        controls.Controls.Add(Ui.Group(L.T("Raspored uređaja"), lay));
+        controls.Controls.Add(Ui.Group(L.T("Raspored uređaja"), layCard));
+        ApplyCanvasMode();
 
         split.Controls.Add(HudScrollHost.Wrap(controls), 0, 1);
         page.Controls.Add(split);
@@ -1065,8 +1072,11 @@ public sealed partial class MainForm : Form
     {
         var split = _lightSplit;
         if (split == null || _kbView == null || split.Height <= 0) return;
-        int want = _kbView.PreferredHeightFor(Math.Max(100, split.ClientSize.Width - _kbView.Margin.Horizontal)) + _kbView.Margin.Vertical;
+        var host = _canvasHost ?? (Control)_kbView;
         int max = (int)(split.ClientSize.Height * 0.56f);
+        // 3D prikaz nema prirodnu visinu: dobije najviše što smije
+        int want = _view3d?.Visible == true ? max
+            : _kbView.PreferredHeightFor(Math.Max(100, split.ClientSize.Width - host.Margin.Horizontal)) + host.Margin.Vertical;
         int h = want <= 0 ? max : Math.Clamp(want, Math.Min(_kbView.MinimumSize.Height, max), max);
         var row = split.RowStyles[0];
         if (row.SizeType == SizeType.Absolute && Math.Abs(row.Height - h) < 2) return;
@@ -1964,6 +1974,8 @@ public sealed partial class MainForm : Form
     {
         _shownKeys = _c.Keys;
         _kbView.SetKeys(_c.Keys);
+        _view3d?.SetKeys(_c.Keys);
+        Refresh3DDevices();
         FitLightingSplit();
         object sel = _zoneKey.SelectedItem;
         string selId = (sel as KeyDef)?.Id;
@@ -2084,7 +2096,8 @@ public sealed partial class MainForm : Form
     private void OnUiTick(object sender, EventArgs e)
     {
         _c.Engine.CopySnapshot(_snapshot);
-        _kbView.Invalidate();
+        if (_view3d?.Visible == true) _view3d.Invalidate();
+        else _kbView.Invalidate();
         _tick++;
         if (_tick % 15 == 0) UpdateGlow();
         // pregledi na pločicama efekata polako teku (samo kad je kartica Osvjetljenje vidljiva)

@@ -4,6 +4,16 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.19.0
+- **3D view of the layout canvas.** *Lighting → Device layout* has a new switch *Canvas view: 2D / 3D* (saved in settings; 2D stays the default). In 3D the canvas is a real scene: the PC case on the desk, devices on the case sides, the WLED strip around the desk edge, and the keyboard and mouse on the desk, all in live effect colours.
+  - **Case:** width, height and depth (mm) and rotation; dragging a case side moves it on the desk. The six sides (*Front, Back, Left, Right, Top, Bottom*) are picked by clicking or from the *Side* list.
+  - **Devices on a side:** fan, LED strip, RAM, motherboard LED and graphics card. They are added to the selected side, dragged along it, and have a length and a 90° turn. Each is bound to a real device (ASRock header, RAM module, WLED, ASUS/MSI/Corsair/Razer) and a range of its LEDs (*From LED*, *Count*), so several fans chained on one ARGB header can be placed separately. Fan lights face the inside of the case.
+  - **Desk:** width and depth; the WLED strip runs around the desk edge (a strip with sections keeps its sides). Keyboard and mouse are dragged on the desk.
+  - **View:** left-drag on empty space orbits in all directions, the wheel zooms, right-drag pans; *Reset view* and changing the desk size fit the whole desk.
+  - **Effects follow the space:** in 3D the effects colour each LED by its real position (seen at an angle from above and in front, like the user at the desk), so a wave crosses the case, desk, keyboard and mouse in the order they stand. Keyboard rows stay the same.
+  - The first time 3D is switched on, connected devices get places automatically (RAM on the right side, ring-shaped headers as front fans, others as strips); *Add devices not in the scene* repeats this for new devices.
+  - Drawn by the app itself (no extra components, no internet). `log.txt` shows `Raspored: 3D prikaz` / `Raspored: 2D prikaz` when the view changes.
+
 ## v2.18.0
 - **A WLED strip around the desk can be stretched with the mouse.** On *Lighting → Device layout*, with *Move devices on the picture with the mouse* on, the frame of a WLED strip laid out as a rectangle (sections) has handles on its corners and side midpoints. Dragging a handle changes width and height independently, so the frame can surround the keyboard, mouse and all other devices like the real strip around the desk. The LEDs are spread along the new shape and effects (wave, scanner …) follow the new frame. Width and height are saved in the layout.
   - The frame is now drawn below the keyboard and other devices and is grabbed (to move it) only by the strip itself, so devices inside the frame can still be clicked and dragged.
