@@ -322,7 +322,7 @@ public sealed class SceneGpu : IDisposable
             SetViewport(hw, hh);
             _ctx.OMSetRenderTargets(_halfBRtv);
             _ctx.PSSetShaderResource(0, scene.BloomMain ? _mainSrv : _glowSrv);
-            Upload<float>(_cbBlur, new float[] { 1f / w, 1f / h, 0, 0 });
+            Upload<float>(_cbBlur, new float[] { 1f / w, 1f / h, scene.BloomThreshold, 0 });
             FullScreen(_psDown);
             _ctx.PSSetShaderResource(0, null);
             // PSBlur: sigma = 2 koraka; pola veličine → korak = sigma/2/2, četvrtina (dva prolaza) → sigma/4/2,83

@@ -62,8 +62,9 @@ float4 PSVec(VO i) : SV_Target { return i.c; }
 float4 PSDown(VSO i) : SV_Target
 {
     float2 d = Dir.xy * 0.5;
-    return 0.25 * (TMain.Sample(SL, i.uv + float2(-d.x, -d.y)) + TMain.Sample(SL, i.uv + float2(d.x, -d.y)) +
-                   TMain.Sample(SL, i.uv + float2(-d.x, d.y)) + TMain.Sample(SL, i.uv + float2(d.x, d.y)));
+    float4 c = 0.25 * (TMain.Sample(SL, i.uv + float2(-d.x, -d.y)) + TMain.Sample(SL, i.uv + float2(d.x, -d.y)) +
+                       TMain.Sample(SL, i.uv + float2(-d.x, d.y)) + TMain.Sample(SL, i.uv + float2(d.x, d.y)));
+    return max(c - Dir.z, 0);   // prag (samo za sjaj iz cijele slike)
 }
 float4 PSBlur(VSO i) : SV_Target
 {
