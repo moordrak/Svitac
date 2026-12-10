@@ -100,7 +100,7 @@ public sealed class SceneGpu : IDisposable
         _linWrap = _dev.CreateSamplerState(SamplerDescription.LinearWrap);
         _blendOpaque = _dev.CreateBlendState(BlendDescription.Opaque);
         _blendOver = _dev.CreateBlendState(BlendDescription.AlphaBlend);       // premultiplicirano: One, InvSrcAlpha
-        _blendAdd = _dev.CreateBlendState(BlendDescription.Additive);
+        _blendAdd = _dev.CreateBlendState(new BlendDescription(Blend.One, Blend.One));   // čisto zbrajanje (alfa se ne gleda)
         _raster = _dev.CreateRasterizerState(new RasterizerDescription(CullMode.None, FillMode.Solid) { MultisampleEnable = true, AntialiasedLineEnable = false });
     }
 
@@ -306,19 +306,22 @@ public sealed class SceneGpu : IDisposable
 
         // 2) sloj sjaja
         bool hasGlow = glow.Count > 0;
-        if (hasGlow)
+        if (hasGlow || scene.BloomMain)
         {
+            if (hasGlow)
+            {
             _ctx.OMSetRenderTargets(_glowMsRtv);
             _ctx.ClearRenderTargetView(_glowMsRtv, new Color4(0, 0, 0, 0));
             DrawVectors(glow, !scene.GlowOver);
             _ctx.ResolveSubresource(_glow, 0, _glowMs, 0, Format.R16G16B16A16_Float);
+            }
             _ctx.OMSetBlendState(_blendOpaque);
             UnbindSrvs();
             // pola veličine → malo zamućenje; četvrtina → veliko
             int hw = Math.Max(1, w / 2), hh = Math.Max(1, h / 2), qw = Math.Max(1, w / 4), qh = Math.Max(1, h / 4);
             SetViewport(hw, hh);
             _ctx.OMSetRenderTargets(_halfBRtv);
-            _ctx.PSSetShaderResource(0, _glowSrv);
+            _ctx.PSSetShaderResource(0, scene.BloomMain ? _mainSrv : _glowSrv);
             Upload<float>(_cbBlur, new float[] { 1f / w, 1f / h, 0, 0 });
             FullScreen(_psDown);
             _ctx.PSSetShaderResource(0, null);

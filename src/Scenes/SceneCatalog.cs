@@ -11,6 +11,8 @@ public static class SceneCatalog
         () => new NeonSpiderScene(),
         () => new NeonShapesScene(),
         () => new MoleculesScene(),
+        () => new MatrixScene(),
+        () => new WaterfallScene(),
         () => new PlasmaScene(),
         () => new WavesScene(),
         () => new ParticlesScene(),

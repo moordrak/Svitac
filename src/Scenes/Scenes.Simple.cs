@@ -33,3 +33,18 @@ internal sealed class AuroraScene : Scene
     public override float ToneMap => 1.4f;
     public override float BaseHue => 230;
 }
+
+internal sealed class MatrixScene : Scene
+{
+    public override string Id => "matrix";
+    public override string Name => "Matrix";
+    public override string[] Textures => new[] { "matrix-znakovi.png" };
+    public override double Period => 4;
+    public override int Frames => 96;
+    public override float BaseHue => 130;
+    public override bool BloomMain => true;
+    public override float GlowLayer => 0;
+    public override float GlowSmall => 0.7f;
+    public override float GlowBig => 0;
+    public override float SmallSigma => 6;
+}

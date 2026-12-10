@@ -37,6 +37,8 @@ public abstract class Scene
     public virtual float Param0 => 0;
     /// <summary>Sloj sjaja se prekriva (alfa) umjesto zbraja.</summary>
     public virtual bool GlowOver => false;
+    /// <summary>Sjaj se računa iz cijele slike (pozadinski shader), ne iz vektorskog sloja.</summary>
+    public virtual bool BloomMain => false;
 
     public readonly VecList BaseList = new();
     public readonly VecList GlowList = new();
