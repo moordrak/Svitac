@@ -13,6 +13,8 @@ public static class SceneCatalog
         () => new MoleculesScene(),
         () => new MatrixScene(),
         () => new WaterfallScene(),
+        () => new GraffitiDogScene(),
+        () => new GraffitiCatScene(),
         () => new CityCoastScene(),
         () => new RainScene(true),
         () => new RainScene(false),

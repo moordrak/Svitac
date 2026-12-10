@@ -15,8 +15,8 @@ internal sealed class NeonShapesScene : Scene
     public override int Frames => 120;
     public override float BaseHue => 210;
     public override float GlowLayer => 0;
-    public override float GlowSmall => 1.6f;
-    public override float GlowBig => 1.6f;
+    public override float GlowSmall => 0.7f;
+    public override float GlowBig => 0.6f;
     public override float SmallSigma => 6;
     public override float BigSigma => 20;
 
@@ -113,7 +113,7 @@ internal sealed class NeonShapesScene : Scene
                 float fres = MathF.Pow(1 - Math.Abs(ndv), 2.2f);
                 var hv = Vector3.Normalize(-LD + vd);
                 float spec = ndv > 0 ? MathF.Pow(Math.Clamp(Vector3.Dot(N, hv), 0, 1), 30) : 0;
-                var rgb = (fres * c * 1.15f + 0.025f * c + spec * new Vector3(230, 245, 255) / 255f * 0.9f) * a * 0.55f;
+                var rgb = (fres * c * 1.15f + 0.025f * c + spec * new Vector3(230, 245, 255) / 255f * 0.9f) * a * 0.32f;
                 pos[i, j] = Proj(P);
                 col[i, j] = new Vector4(rgb, 0);
             }
