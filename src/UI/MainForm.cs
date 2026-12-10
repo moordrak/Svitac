@@ -67,6 +67,9 @@ public sealed partial class MainForm : Form
     private TextBox _tickerBox;
     private ComboBox _fontCombo;
     private TrackBar _spacingBar;
+    private FlowLayoutPanel _sensRow;
+    private TrackBar _sensBar;
+    private Label _sensLbl;
     private Label _spacingLbl;
     private FlowLayoutPanel _pictureRow;
     private ComboBox _pictureCombo;
@@ -143,11 +146,11 @@ public sealed partial class MainForm : Form
         [EffectType.ColorCycle] = (L.N("Boja 1"), L.N("Boja 2"), null, true, true, false, null),
         [EffectType.Reactive] = (L.N("Osnovna boja"), L.N("Boja pritiska"), null, false, true, false, null),
         [EffectType.Ripple] = (L.N("Osnovna boja"), L.N("Boja vala"), null, false, true, false, null),
-        [EffectType.Audio] = (L.N("Sredina (tiho)"), L.N("Rubovi (glasno)"), L.N("Pozadina"), false, true, false, L.N("Brzina = koliko brzo razina pada.")),
+        [EffectType.Audio] = (L.N("Tiho"), L.N("Glasno"), L.N("Pozadina"), false, true, true, L.N("Brzina = koliko brzo razina pada. Smjer: ↑ i ↓ = okomito (razina raste odozdo ili odozgo), ostalo = vodoravno iz sredine prema rubovima. Lijeva polovica tipkovnice je lijevi kanal, desna desni.")),
         [EffectType.Screen] = (null, null, null, false, false, false, L.N("Boje dolaze sa zaslona.")),
         [EffectType.Off] = (null, null, null, false, false, false, L.N("Sve tipke su ugašene.")),
         [EffectType.Spectrum] = (L.N("Dno stupca"), L.N("Vrh stupca"), L.N("Pozadina"), false, true, false, L.N("Brzina = koliko brzo stupci padaju.")),
-        [EffectType.BassPulse] = (L.N("Udarac 1"), L.N("Udarac 2"), L.N("Pozadina"), false, true, false, L.N("Brzina = koliko brzo bljesak nestaje.")),
+        [EffectType.BassPulse] = (L.N("Udarac 1"), L.N("Udarac 2"), L.N("Pozadina"), false, true, false, L.N("Brzina = koliko brzo bljesak nestaje. Osjetljivost = koliko slab udarac basa još bljesne.")),
         [EffectType.Swirl] = (L.N("Boja 1"), L.N("Boja 2"), null, true, true, false, null),
         [EffectType.RadialRainbow] = (L.N("Boja 1"), L.N("Boja 2"), null, true, true, false, null),
         [EffectType.GradientWave] = (L.N("Boja A"), L.N("Boja B"), null, false, true, true, null),
@@ -714,12 +717,13 @@ public sealed partial class MainForm : Form
         _kbView.SelectionChanged += (_, _) => UpdateSelInfo();
         _kbView.BankClicked += bank => _c.SetBank(bank);
         _kbView.DeviceMoved += (id, x, y) => _c.MoveDevice(id, x, y);
+        _kbView.DeviceResized += (id, x, y, w, h) => _c.ResizeDevice(id, x, y, w, h);
         _kbView.DeviceClicked += id =>
         {
             var item = _devCombo.Items.OfType<DeviceItem>().FirstOrDefault(d => d.Id == id);
             if (item != null) _devCombo.SelectedItem = item;
         };
-        split.Controls.Add(_kbView, 0, 0);
+        split.Controls.Add(BuildCanvasHost(), 0, 0);
 
         var controls = new ScrollFlow { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true };
         CardLayout.Attach(controls);
@@ -732,7 +736,7 @@ public sealed partial class MainForm : Form
         {
             if (_effectCombo.SelectedIndex < 0) return;
             _effectHelp.Text = L.T(Effects[_effectCombo.SelectedIndex].Help);
-            _dirCombo.Enabled = Effects[_effectCombo.SelectedIndex].Type is EffectType.Wave or EffectType.GradientWave or EffectType.Visor;
+            _dirCombo.Enabled = Effects[_effectCombo.SelectedIndex].Type is EffectType.Wave or EffectType.GradientWave or EffectType.Visor or EffectType.Audio;
             for (int t = 0; t < _tiles.Count; t++) { _tiles[t].Selected = t == _effectCombo.SelectedIndex; _tiles[t].Invalidate(); }
             // odabrani efekt mora biti vidljiv: ako nije u odabranoj kategoriji, prijeđi na njegovu
             string effCat = EffectCategoryOf(Effects[_effectCombo.SelectedIndex].Type);
@@ -908,6 +912,20 @@ public sealed partial class MainForm : Form
         };
         _tickerRow.Controls.Add(_spacingBar);
         cols.Controls.Add(_tickerRow);
+        _sensRow = Ui.Flow(FlowDirection.TopDown);
+        _sensRow.Margin = new Padding(0, 6, 0, 0);
+        _sensLbl = Ui.Lbl(L.F("Osjetljivost na bas: {0}", 50));
+        _sensRow.Controls.Add(_sensLbl);
+        _sensBar = new TrackBar { Width = 250, Minimum = 1, Maximum = 100, TickFrequency = 10, SmallChange = 5, LargeChange = 10, Value = 50, Margin = new Padding(0, 2, 0, 2) };
+        _sensBar.ValueChanged += (_, _) =>
+        {
+            _sensLbl.Text = L.F("Osjetljivost na bas: {0}", _sensBar.Value);
+            if (_loading) return;
+            P.Lighting.Current.Sensitivity = _sensBar.Value;
+            _c.LightingChanged(P);
+        };
+        _sensRow.Controls.Add(_sensBar);
+        cols.Controls.Add(_sensRow);
         _pictureRow = Ui.Flow(FlowDirection.TopDown);
         _pictureRow.Margin = new Padding(0, 6, 0, 0);
         _pictureRow.Controls.Add(Ui.Lbl(L.T("Slika:")));
@@ -977,7 +995,13 @@ public sealed partial class MainForm : Form
         controls.Controls.Add(Ui.Group(L.T("Brzi odabir (Ctrl = dodaj)"), quick));
 
         // --- raspored uređaja: položaj, oblik i smjer (o tome ovisi kako efekti prelaze s uređaja na uređaj)
+        var layCard = Ui.Flow(FlowDirection.TopDown);
+        layCard.Controls.Add(BuildCanvasModeRow());
         var lay = Ui.Flow(FlowDirection.TopDown);
+        _lay2d = lay;
+        layCard.Controls.Add(lay);
+        _lay3d = Build3DControls();
+        layCard.Controls.Add(_lay3d);
         _arrangeChk = new CheckBox { Text = L.T("Pomiči uređaje mišem po slici"), AutoSize = true };
         _arrangeChk.CheckedChanged += (_, _) =>
         {
@@ -1016,13 +1040,20 @@ public sealed partial class MainForm : Form
         _devSize.ValueChanged += (_, _) => SaveDevicePlacement();
         sizeRow.Controls.Add(_devSize);
         lay.Controls.Add(sizeRow);
-        lay.Controls.Add(Ui.Btn(L.T("Vrati zadani raspored"), (_, _) => _c.ResetPlacements(), 200));
+        lay.Controls.Add(Ui.Btn(L.T("Vrati zadani raspored"), (_, _) =>
+        {
+            // raspored se slaže ručno i dugo, pa se ne briše jednim slučajnim klikom
+            if (MessageBox.Show(this, L.T("Vratiti sve uređaje na zadana mjesta, oblike i veličine? Trenutni raspored bit će izgubljen."),
+                    L.T("Vrati zadani raspored"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+                _c.ResetPlacements();
+        }, 200));
         lay.Controls.Add(new Label
         {
             AutoSize = true, MaximumSize = new Size(260, 0), ForeColor = SystemColors.GrayText,
-            Text = L.T("Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.")
+            Text = L.T("Postavi uređaje na slici kao što stoje u kućištu (ventilatori kao krug). Efekti poput vala i skenera tada glatko prelaze preko svih uređaja lijevo-desno ili gore-dolje.") + "\n" + L.T("WLED traka oko stola rasteže se za ručke na rubovima i kutovima okvira.")
         });
-        controls.Controls.Add(Ui.Group(L.T("Raspored uređaja"), lay));
+        controls.Controls.Add(Ui.Group(L.T("Raspored uređaja"), layCard));
+        ApplyCanvasMode();
 
         split.Controls.Add(HudScrollHost.Wrap(controls), 0, 1);
         page.Controls.Add(split);
@@ -1041,8 +1072,11 @@ public sealed partial class MainForm : Form
     {
         var split = _lightSplit;
         if (split == null || _kbView == null || split.Height <= 0) return;
-        int want = _kbView.PreferredHeightFor(Math.Max(100, split.ClientSize.Width - _kbView.Margin.Horizontal)) + _kbView.Margin.Vertical;
+        var host = _canvasHost ?? (Control)_kbView;
         int max = (int)(split.ClientSize.Height * 0.56f);
+        // 3D prikaz nema prirodnu visinu: dobije najviše što smije
+        int want = _view3d?.Visible == true ? max
+            : _kbView.PreferredHeightFor(Math.Max(100, split.ClientSize.Width - host.Margin.Horizontal)) + host.Margin.Vertical;
         int h = want <= 0 ? max : Math.Clamp(want, Math.Min(_kbView.MinimumSize.Height, max), max);
         var row = split.RowStyles[0];
         if (row.SizeType == SizeType.Absolute && Math.Abs(row.Height - h) < 2) return;
@@ -1437,6 +1471,38 @@ public sealed partial class MainForm : Form
         };
     }
 
+    private ComboBox _audioCombo;
+    private List<string> _audioIds = new();
+
+    /// <summary>Puni izbornik izlaza zvuka (popis se osvježava pri svakom otvaranju).</summary>
+    private void FillAudioDevices()
+    {
+        if (_audioCombo == null) return;
+        bool was = _loading;
+        _loading = true;
+        try
+        {
+            var devs = AudioDevices.List();
+            string sel = _c.Settings.AudioDevice;
+            _audioCombo.BeginUpdate();
+            _audioCombo.Items.Clear();
+            _audioIds = devs.Select(d => d.Id).ToList();
+            _audioCombo.Items.Add(L.T("Zadani izlaz u Windowsima"));
+            foreach (var d in devs) _audioCombo.Items.Add(d.Input ? L.F("Ulaz: {0}", d.Name) : d.Name);
+            int idx = sel == null ? 0 : _audioIds.IndexOf(sel) + 1;
+            if (sel != null && idx == 0)
+            {
+                // odabrani uređaj trenutno nije spojen: ostaje odabran, ali se vidi da ga nema
+                _audioIds.Add(sel);
+                _audioCombo.Items.Add(L.T("Odabrani uređaj (nije spojen)"));
+                idx = _audioCombo.Items.Count - 1;
+            }
+            _audioCombo.SelectedIndex = idx;
+            _audioCombo.EndUpdate();
+        }
+        finally { _loading = was; }
+    }
+
     private Control BuildSettingsTab()
     {
         var page = new Panel { Padding = new Padding(8), BackColor = Theme.Ground };
@@ -1550,8 +1616,33 @@ public sealed partial class MainForm : Form
         };
         row.Controls.Add(_fps);
         general.Controls.Add(row);
+
+        // izlaz zvuka s kojeg Zvuk (VU metar), Spektar i Bas puls hvataju zvuk
+        var audioRow = Ui.Flow();
+        audioRow.Margin = new Padding(0, 4, 0, 6);
+        var audioLbl = Ui.Lbl(L.T("Zvuk za zvučne efekte:"));
+        audioRow.Controls.Add(audioLbl);
+        _audioCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 380, Margin = SettingsComboMargin };
+        _audioCombo.DropDown += (_, _) => FillAudioDevices();
+        _audioCombo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _audioCombo.SelectedIndex < 0) return;
+            string id = _audioCombo.SelectedIndex == 0 ? null : _audioIds[_audioCombo.SelectedIndex - 1];
+            if (id == _c.Settings.AudioDevice) return;
+            _c.Settings.AudioDevice = id;
+            AudioDevices.SelectedId = id;
+            Log.Write("Zvuk: izlaz za zvučne efekte → " + (id == null ? "zadani izlaz u Windowsima" : _audioCombo.Text));
+            _c.SaveSoon();
+        };
+        audioRow.Controls.Add(_audioCombo);
+        general.Controls.Add(audioRow);
+        general.Controls.Add(new Label
+        {
+            AutoSize = true, MaximumSize = new Size(900, 0), ForeColor = SystemColors.GrayText, Margin = new Padding(3, 0, 3, 6),
+            Text = L.T("Uređaj na kojem svira glazba (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls slušaju zvuk koji ide na njega. Neki virtualni izlazi (npr. Voicemeeter VAIO) ne daju zvuk za snimanje: tada odaberi stvarne zvučnike ili ulaz (npr. „Ulaz: Voicemeeter Out B1“). Ako odabrani uređaj nije spojen, koristi se zadani izlaz u Windowsima.")
+        });
         // padajući izbornici poravnati po lijevom rubu: sve oznake u stupcu iste širine
-        var rowLabels = new[] { _exitLbl, langLbl, themeLbl, layoutLbl };
+        var rowLabels = new[] { _exitLbl, langLbl, themeLbl, layoutLbl, audioLbl };
         void AlignLabels()
         {
             int w = rowLabels.Max(l => l.PreferredWidth) + 6;
@@ -1867,6 +1958,7 @@ public sealed partial class MainForm : Form
             _langCombo.SelectedIndex = string.IsNullOrEmpty(_c.Settings.Language) || li < 0 ? 0 : li + 1;
             _themeCombo.SelectedIndex = Math.Max(0, Array.FindIndex(Themes, t => t.Kind == Theme.Kind));
             _fps.Value = Math.Clamp(_c.Settings.Fps, 5, 60);
+            FillAudioDevices();
         }
         finally
         {
@@ -1882,6 +1974,8 @@ public sealed partial class MainForm : Form
     {
         _shownKeys = _c.Keys;
         _kbView.SetKeys(_c.Keys);
+        _view3d?.SetKeys(_c.Keys);
+        Refresh3DDevices();
         FitLightingSplit();
         object sel = _zoneKey.SelectedItem;
         string selId = (sel as KeyDef)?.Id;
@@ -1916,7 +2010,7 @@ public sealed partial class MainForm : Form
     private void LoadDevicePlacement()
     {
         var item = _devCombo.SelectedItem as DeviceItem;
-        bool pc = item != null && (item.Id.StartsWith("pc:", StringComparison.Ordinal) || item.Id.StartsWith("rgb:", StringComparison.Ordinal));
+        bool pc = item != null && IsStripDevice(item.Id);
         bool was = _loading;
         _loading = true;
         try
@@ -1937,11 +2031,15 @@ public sealed partial class MainForm : Form
         finally { _loading = was; }
     }
 
+    /// <summary>Uređaj s oblikom trake ili kruga: izlazi računala, ostali RGB i WLED trake.</summary>
+    private static bool IsStripDevice(string id) =>
+        id.StartsWith("pc:", StringComparison.Ordinal) || id.StartsWith("rgb:", StringComparison.Ordinal) || id.StartsWith("wled:", StringComparison.Ordinal);
+
     private void SaveDevicePlacement(bool shapeChanged = false)
     {
         if (_loading || _devCombo.SelectedItem is not DeviceItem item) return;
         var p = _c.GetPlacement(item.Id);
-        if (!item.Id.StartsWith("pc:", StringComparison.Ordinal) && !item.Id.StartsWith("rgb:", StringComparison.Ordinal))
+        if (!IsStripDevice(item.Id))
         {
             p.Reverse = _devReverse.Checked;    // miš i memorija: smjer, zrcalo (i položaj povlačenjem)
             p.Mirror = _devMirror.Checked;
@@ -1957,7 +2055,12 @@ public sealed partial class MainForm : Form
             _devSize.Value = 0;
             _loading = was;
         }
-        else p.Size = (float)_devSize.Value;
+        else
+        {
+            float ns = (float)_devSize.Value;
+            if (ns != p.Size) p.Width = p.Height = 0;   // nova veličina WLED okvira poništava rastezanje mišem
+            p.Size = ns;
+        }
         p.Vertical = p.Shape == "line" && _devVertical.Checked;
         p.Linear = p.Shape == "ring" && _devLinear.Checked;
         p.Reverse = _devReverse.Checked;
@@ -1993,7 +2096,8 @@ public sealed partial class MainForm : Form
     private void OnUiTick(object sender, EventArgs e)
     {
         _c.Engine.CopySnapshot(_snapshot);
-        _kbView.Invalidate();
+        if (_view3d?.Visible == true) _view3d.Invalidate();
+        else _kbView.Invalidate();
         _tick++;
         if (_tick % 15 == 0) UpdateGlow();
         // pregledi na pločicama efekata polako teku (samo kad je kartica Osvjetljenje vidljiva)
@@ -2201,6 +2305,12 @@ public sealed partial class MainForm : Form
                 _fontCombo.SelectedIndex = Math.Max(0, Array.FindIndex(PixelFont.Fonts, f => f.Id == ep.Font));
                 _spacingBar.Value = Math.Clamp(ep.LetterSpacing, _spacingBar.Minimum, _spacingBar.Maximum);
                 _spacingLbl.Text = L.F("Razmak između slova: {0}", _spacingBar.Value);
+            }
+            _sensRow.Visible = lc.Effect == EffectType.BassPulse;
+            if (lc.Effect == EffectType.BassPulse)
+            {
+                _sensBar.Value = Math.Clamp(ep.Sensitivity <= 0 ? 50 : ep.Sensitivity, _sensBar.Minimum, _sensBar.Maximum);
+                _sensLbl.Text = L.F("Osjetljivost na bas: {0}", _sensBar.Value);
             }
             _pictureRow.Visible = lc.Effect == EffectType.Picture;
             if (lc.Effect == EffectType.Picture) _pictureCombo.SelectedIndex = Math.Max(0, Array.FindIndex(PixelArt.All, a => a.Id == ep.Picture));
@@ -2427,7 +2537,10 @@ public sealed partial class MainForm : Form
             : L.F("Paleta „{0}“ primijenjena na efekt {1}.", name, EffectName(lc.Effect));
     }
 
-    private static void ApplyPaletteTo(EffectParams ep, EffectType e, string[] colors, string id)
+    /// <summary>Koristi li efekt boje (pa mu se može dati paleta).</summary>
+    internal static bool UsesColors(EffectType e) => Slots.TryGetValue(e, out var sl) && sl.C1 != null;
+
+    internal static void ApplyPaletteTo(EffectParams ep, EffectType e, string[] colors, string id)
     {
         var slot = Slots.TryGetValue(e, out var sl) ? sl : default;
         if (EffectParams.SupportsMultiColors(e) && slot.C2 != null)

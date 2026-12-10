@@ -84,6 +84,7 @@ public sealed class AppController : IDisposable
     {
         _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         Settings = SettingsStore.Load();
+        AudioDevices.SelectedId = Settings.AudioDevice;
         Engine = new LightingEngine(Keyboard) { Fps = Settings.Fps, Mouse = Mouse, Pc = Pc, Ram = Ram, Wled = Wled, Rgb = Rgb };
         EffectRenderer.CpuTempSource = () => Fans.IsReady ? Fans.Snapshot?.CpuTemp : null;
         Wled.Load(Settings.WledDevices);
@@ -228,7 +229,8 @@ public sealed class AppController : IDisposable
         _pcLayoutKey = PcLayoutKey(pc);
         int ram = Settings.RamEnabled && Ram.IsConnected ? Ram.StickCount : PreviewRamSticks;
         _ramInLayout = ram;
-        Keys = KeyLayouts.Build(IsIso, Settings.ZoneOverrides, mz, pc, ram, Settings.Placements);
+        Keys = KeyLayouts.Build(IsIso, Settings.ZoneOverrides, mz, pc, ram, Settings.Placements,
+                               Settings.LayoutView3D ? Settings.Scene : null);
         Engine.SetKeys(Keys);
         StateChanged?.Invoke();
     }
@@ -331,8 +333,16 @@ public sealed class AppController : IDisposable
         bool on = !_userLightsOff && l.Effect != EffectType.Off;
         int level = (int)Math.Round(Math.Clamp(l.Brightness, 1, 100) * 254 / 100.0);
         var color = MatterColor ?? HaThemeColors()[0];
-        string fx = Settings.MatterEffects.Any(e => e.Effect == l.Effect.ToString()) && MatterColor == null ? l.Effect.ToString() : "";
-        Matter.PushState(on, level, color, fx);
+        var active = new List<string>();
+        if (MatterColor == null)
+        {
+            string fx = l.Effect.ToString(), pal = l.Current.Palette ?? "";
+            // efekt je upaljen u bilo kojoj paleti, efekt s paletom samo u svojoj
+            foreach (var e in Settings.MatterEffects)
+                if (e.Effect == fx && (string.IsNullOrEmpty(e.Palette) || e.Palette == pal)) active.Add(e.Key);
+            if (pal.Length > 0 && Settings.MatterPalettes.Any(p => p.Palette == pal)) active.Add("pal:" + pal);
+        }
+        Matter.PushState(on, level, color, active.Distinct());
     }
 
     private void OnMatterLight(bool on)
@@ -371,22 +381,53 @@ public sealed class AppController : IDisposable
     private void OnMatterEffect(string id, bool on)
     {
         var p = EffectiveProfile;
-        if (p == null || !Enum.TryParse<EffectType>(id, out var fx)) return;
+        if (p == null) return;
+        if (id.StartsWith("pal:", StringComparison.Ordinal)) { OnMatterPalette(id[4..], on); return; }
+        // "Matrix" ili "Matrix@suma" (efekt u toj paleti)
+        int at = id.IndexOf('@');
+        string pal = at > 0 ? id[(at + 1)..] : "";
+        if (!Enum.TryParse<EffectType>(at > 0 ? id[..at] : id, out var fx)) return;
         if (on)
         {
             if (Settings.MatterEffects.All(e => e.Effect != p.Lighting.Effect.ToString())) _matterPrevEffect = p.Lighting.Effect;
             MatterColor = null;
             p.Lighting.Effect = fx;
+            if (pal.Length > 0 && Palettes.ColorsOf(pal, Settings) is { } cols && MainForm.UsesColors(fx))
+            {
+                MainForm.ApplyPaletteTo(p.Lighting.For(fx), fx, cols, pal);
+                Log.Write($"Matter: efekt {fx} u paleti {pal}");
+            }
             ApplyLighting(p);
             if (_userLightsOff) SetLightsOff(false);
         }
         else
         {
-            if (p.Lighting.Effect != fx) { PushMatterState(); return; }
+            if (p.Lighting.Effect != fx || (pal.Length > 0 && p.Lighting.For(fx).Palette != pal)) { PushMatterState(); return; }
             // ugašen efekt: vrati efekt od prije Google Homea (ili statično)
             p.Lighting.Effect = _matterPrevEffect is EffectType prev && prev != EffectType.Off ? prev : EffectType.Static;
             ApplyLighting(p);
         }
+        EffectChangedExternally?.Invoke();
+        MatterChanged?.Invoke();
+    }
+
+    /// <summary>Prekidač palete: upaljen oboji efekt koji upravo svijetli tom paletom; ugašen ne mijenja ništa.</summary>
+    private void OnMatterPalette(string pal, bool on)
+    {
+        var p = EffectiveProfile;
+        var fx = p.Lighting.Effect;
+        if (!on || Palettes.ColorsOf(pal, Settings) is not { } cols) { PushMatterState(); return; }
+        if (!MainForm.UsesColors(fx))
+        {
+            Log.Write($"Matter: paleta {pal} nije primijenjena, efekt {fx} ne koristi boje");
+            PushMatterState();
+            return;
+        }
+        MatterColor = null;
+        MainForm.ApplyPaletteTo(p.Lighting.For(fx), fx, cols, pal);
+        Log.Write($"Matter: paleta {pal} primijenjena na efekt {fx}");
+        ApplyLighting(p);
+        if (_userLightsOff) SetLightsOff(false);
         EffectChangedExternally?.Invoke();
         MatterChanged?.Invoke();
     }
@@ -794,8 +835,8 @@ public sealed class AppController : IDisposable
         // WLED trake idu iza izlaza računala, pa zone ASRock LED-ica ostaju iste
         if (Settings.WledEnabled)
         {
-            var wled = Wled.Devices.Where(d => d.Online && d.Config.Enabled && d.Config.Follow && d.Points > 0)
-                .Select(d => new PcChannelLayout(d.LayoutId, d.DisplayName, d.Points)).ToList();
+            var wled = Wled.Devices.Where(d => d.Online && d.Config.Enabled && d.Config.Follow && d.Zones > 0)
+                .Select(d => new PcChannelLayout(d.LayoutId, d.DisplayName, d.Zones, d.Rect)).ToList();
             if (wled.Count == 0 && PreviewWledChannels != null) wled = PreviewWledChannels;
             list.AddRange(wled);
         }
@@ -808,7 +849,7 @@ public sealed class AppController : IDisposable
     public static string PcDeviceId(byte zoneType) => "pc:" + zoneType;
 
     private static string PcLayoutKey(List<PcChannelLayout> pc) =>
-        pc == null ? "" : string.Join("|", pc.Select(c => c.Id + ":" + c.Leds));
+        pc == null ? "" : string.Join("|", pc.Select(c => c.Id + ":" + c.Leds + (c.Rect != null ? ":" + c.Rect.Key : "")));
 
     // ------------------------------------------------------------ raspored uređaja na slici
 
@@ -828,11 +869,54 @@ public sealed class AppController : IDisposable
         PlacementChanged();
     }
 
+    /// <summary>WLED okvir (pravokutnik) rastegnut mišem: novi gornji lijevi kut, širina i visina (jedinice tipki).</summary>
+    public void ResizeDevice(string device, float x, float y, float w, float h)
+    {
+        var p = GetPlacement(device);
+        p.X = (float)Math.Round(x, 2);
+        p.Y = (float)Math.Round(y, 2);
+        p.Width = (float)Math.Round(w, 2);
+        p.Height = (float)Math.Round(h, 2);
+        PlacementChanged();
+    }
+
     /// <summary>Pozvati nakon promjene oblika, smjera ili veličine uređaja.</summary>
     public void PlacementChanged()
     {
         SaveSoon();
         RebuildKeys();
+    }
+
+    /// <summary>Uključi ili isključi 3D prikaz platna. Pri prvom uključivanju stvarni uređaji dobiju mjesta na kućištu.</summary>
+    public void SetLayoutView3D(bool on)
+    {
+        if (Settings.LayoutView3D == on) return;
+        Settings.LayoutView3D = on;
+        if (on && !Settings.Scene.Initialized)
+        {
+            int n = SceneGeo.AddMissing(Settings.Scene, Keys, id => Settings.Placements.TryGetValue(id, out var p) ? p : null);
+            if (n == 0 && Settings.Scene.Items.Count == 0) SceneGeo.AddDecor(Settings.Scene);
+            Settings.Scene.Initialized = true;
+        }
+        Log.Write("Raspored: " + (on ? "3D prikaz" : "2D prikaz"));
+        SaveSoon();
+        RebuildKeys();
+    }
+
+    /// <summary>Uređaji koji još nisu na 3D sceni dobiju svoje mjesto na kućištu.</summary>
+    public int AddMissingToScene()
+    {
+        int n = SceneGeo.AddMissing(Settings.Scene, Keys, id => Settings.Placements.TryGetValue(id, out var p) ? p : null);
+        if (n > 0) SceneChanged();
+        return n;
+    }
+
+    /// <summary>Pozvati nakon promjene 3D scene (mjere, predmeti, mjesta): efekti dobiju nova mjesta LED-ica.</summary>
+    public void SceneChanged()
+    {
+        Settings.Scene.ClampAll();
+        SaveSoon();
+        if (Settings.LayoutView3D) RebuildKeys();
     }
 
     public void ResetPlacements()
@@ -968,7 +1052,8 @@ public sealed class AppController : IDisposable
         if (_disposed) return;
         if (PcLayoutKey(PcChannelsForLayout()) != _pcLayoutKey) RebuildKeys();
         // spremi samo kad se promijenilo nešto što se pamti (novi uređaj, adresa, broj LED-ica, postavke)
-        string key = string.Join("|", Wled.SnapshotConfigs().Select(c => $"{c.Id},{c.Host},{c.Name},{c.Leds},{c.Enabled},{c.Follow},{c.OffOnExit},{c.Points}"));
+        string key = string.Join("|", Wled.SnapshotConfigs().Select(c => $"{c.Id},{c.Host},{c.Name},{c.Leds},{c.Enabled},{c.Follow},{c.OffOnExit},{c.Points},{c.UseSections}," +
+            string.Join(";", (c.Sections ?? new()).Select(x => x == null ? "" : x.Side + x.Count + (x.Reverse ? "r" : "")))));
         if (key != _wledSavedKey) { _wledSavedKey = key; SaveSoon(); }
         WledChanged?.Invoke();
         StateChanged?.Invoke();

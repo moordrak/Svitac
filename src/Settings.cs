@@ -67,6 +67,7 @@ public sealed class EffectParams
     public string Picture;          // efekt "Slika": Id slike iz PixelArt.All
     public string Font;             // "Tekst koji prolazi": Id fonta iz PixelFont.Fonts (null = visoki tanki)
     public int LetterSpacing = 1;   // "Tekst koji prolazi": prazni stupci između slova (0..6)
+    public int Sensitivity = 50;    // "Bas puls": osjetljivost na udarce basa (1..100)
 
     /// <summary>Zamjenske boje kad dodatna boja još nije postavljena (Boja 3 … Boja 8).</summary>
     public static readonly string[] ExtraDefaults = { "#FFD000", "#00FF88", "#FF2A6D", "#7A2BFF", "#FFFFFF", "#00C8FF" };
@@ -247,6 +248,8 @@ public sealed class AppSettings
     public bool AutoSwitch = true;
     public string Layout = "ISO";
     public int Fps = 30;
+    /// <summary>Izlaz zvuka s kojeg zvučni efekti hvataju zvuk (Id uređaja); null = zadani izlaz u Windowsima.</summary>
+    public string AudioDevice;
     public bool RecordDelays = true;
     public Dictionary<string, int> ZoneOverrides = new();
     public int ConfigVersion;
@@ -277,6 +280,10 @@ public sealed class AppSettings
     public bool PcSwapRG;                 // dodatna zamjena crvene i zelene za ventilatore s drugim redoslijedom
     /// <summary>Raspored uređaja na slici: "mouse", "ram", "pc:&lt;izlaz&gt;" → položaj, oblik i smjer.</summary>
     public Dictionary<string, DevicePlacement> Placements = new();
+    /// <summary>Platno rasporeda u 3D prikazu (kućište, stol, tipkovnica i miš); false = ravna 2D slika.</summary>
+    public bool LayoutView3D;
+    /// <summary>3D scena: kućište s uređajima po stranicama, stol s WLED trakom, tipkovnica i miš.</summary>
+    public Scene3D Scene = new();
     /// <summary>Palete boja koje je korisnik spremio.</summary>
     public List<CustomPalette> CustomPalettes = new();
     /// <summary>Napredne postavke miša (DPI, odziv, tipke) – zadnje upisane u ugrađenu memoriju miša.</summary>
@@ -339,6 +346,8 @@ public sealed class AppSettings
     public string MatterLightName = "Svitac";
     /// <summary>Efekti koji su u Google Homeu zasebni prekidači (null = zadani popis).</summary>
     public List<MatterEffectConfig> MatterEffects;
+    /// <summary>Palete koje se u Google Homeu pojave kao prekidači (2.16.0+).</summary>
+    public List<MatterPaletteConfig> MatterPalettes;
     /// <summary>U log.txt piši sve poruke matter.js (za traženje grešaka).</summary>
     public bool MatterDebugLog;
     /// <summary>Mrežni adapter na kojem most radi (prazno = svi).</summary>
@@ -455,6 +464,7 @@ public sealed class DevicePlacement
     public bool Mirror;                   // zrcalno: druga polovica uređaja ponavlja prvu
     public bool Linear;                   // krug: efekt ide redom LED-ica kao po ravnoj traci, ne po krugu
     public float Size;                    // duljina trake / promjer kruga u jedinicama tipki; 0 = zadano
+    public float Width, Height;           // WLED traka u pravokutniku: širina i visina okvira (rastezanje mišem); 0 = prema veličini
 }
 
 public static class SettingsStore
@@ -526,6 +536,8 @@ public static class SettingsStore
         s.Profiles ??= new();
         s.ZoneOverrides ??= new();
         s.Placements ??= new();
+        s.Scene ??= new();
+        s.Scene.Normalize();
         s.CustomPalettes ??= new();
         s.MouseSetup ??= new();
         s.ExcludedDevices ??= new();
@@ -535,6 +547,7 @@ public static class SettingsStore
         s.RgbDevices.RemoveAll(d => d == null || string.IsNullOrWhiteSpace(d.Id) || string.IsNullOrWhiteSpace(d.Kind));
         s.ScanSources ??= new();
         s.WledDevices.RemoveAll(w => w == null || string.IsNullOrWhiteSpace(w.Id));
+        foreach (var w in s.WledDevices) { w.Sections ??= new(); w.Sections.RemoveAll(x => x == null); }
         s.Wallpaper ??= new();
         s.Wallpaper.Video ??= "";
         s.Wallpaper.Layout ??= "span";
@@ -569,7 +582,17 @@ public static class SettingsStore
             new() { Effect = nameof(EffectType.Spectrum), Name = "Spektar" },
         };
         s.MatterEffects.RemoveAll(e => e == null || !Enum.TryParse<EffectType>(e.Effect, out var et) || et == EffectType.Off);
-        foreach (var e in s.MatterEffects) e.Name ??= "";
+        foreach (var e in s.MatterEffects) { e.Name ??= ""; e.Palette ??= ""; }
+        s.MatterPalettes ??= new()
+        {
+            new() { Palette = "suma", Name = "Šuma" },
+            new() { Palette = "ocean", Name = "Ocean" },
+            new() { Palette = "vatra", Name = "Vatra paleta" },
+            new() { Palette = "cyberpunk", Name = "Cyberpunk" },
+            new() { Palette = "aurora", Name = "Polarna svjetlost" },
+        };
+        s.MatterPalettes.RemoveAll(p => p == null || string.IsNullOrWhiteSpace(p.Palette));
+        foreach (var p in s.MatterPalettes) p.Name ??= "";
         s.MatterSerial ??= "";
         s.MatterInterface ??= "";
         s.MatterLightName ??= "Svitac";

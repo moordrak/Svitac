@@ -1,9 +1,52 @@
+<p><b>Hrvatski</b> · <a href="CHANGELOG.en.md">English</a></p>
+
 # Popis promjena
 
-## v2.14.1
+## v2.20.1
 - **Google Home: upozorenje kad mrežni adapter nema IPv6.** Google Home zvučnici Matter uređaje dohvaćaju samo preko IPv6. Ako pravi adapter računala (npr. *Ethernet*) nema IPv6, mobitel SVITAC upari preko IPv4, ali je on poslije u Google Homeu „izvanmrežno“. Stranica *Google Home* sada to javlja i kaže kako uključiti IPv6.
 - Na stranici *Google Home* može se odabrati **mrežni adapter** na kojem most radi (zadano: svi). Korisno kad virtualni adapteri (Hyper-V, WSL, VirtualBox, VPN) zbune Google Home.
 - U `log.txt` se pri pokretanju mosta vide svi mrežni adapteri s IPv4 i IPv6 adresama (`Matter: adapter …`).
+
+## v2.19.0
+- **3D prikaz platna rasporeda.** Na stranici *Osvjetljenje → Raspored uređaja* je novi prekidač *Prikaz platna: 2D / 3D* (spremljen u postavkama; zadano ostaje 2D). U 3D prikazu platno je prava scena: kućište računala na stolu, uređaji po stranicama kućišta, WLED traka oko ruba stola te tipkovnica i miš na stolu, sve u bojama efekta uživo.
+  - **Kućište:** širina, visina i dubina (mm) i okret; povlačenjem stranice kućišta pomiče se po stolu. Šest stranica (*Prednja, Stražnja, Lijeva, Desna, Gornja, Donja*) bira se klikom ili s popisa *Stranica*.
+  - **Uređaji na stranici:** ventilator, LED traka, RAM, LED matične ploče i grafička kartica. Dodaju se na odabranu stranicu, povlače se po njoj, imaju duljinu i okret za 90°. Svaki se veže za stvarni uređaj (izlaz ASRock ploče, RAM modul, WLED, ASUS/MSI/Corsair/Razer) i dio njegovih LED-ica (*Od LED*, *Broj*), pa se više ventilatora na jednom ARGB izlazu može postaviti zasebno. Svjetla ventilatora okrenuta su prema unutrašnjosti kućišta.
+  - **Stol:** širina i dubina; WLED traka ide oko ruba stola (traka sa sekcijama zadržava svoje strane). Tipkovnica i miš se povlače po stolu.
+  - **Pogled:** lijevi klik na prazno i povlačenje okreće pogled na sve strane, kotačić zumira, desni klik pomiče pogled; *Vrati pogled* i promjena veličine stola vraćaju pogled na cijeli stol.
+  - **Efekti prate prostor:** u 3D prikazu efekti boje LED-ice po njihovom stvarnom mjestu (gledano koso odozgo sprijeda, kao korisnik za stolom), pa val prelazi preko kućišta, stola, tipkovnice i miša redom kojim stoje. Redovi tipkovnice ostaju isti.
+  - Pri prvom uključivanju 3D prikaza spojeni uređaji sami dobiju mjesta (RAM na desnoj stranici, izlazi s oblikom kruga kao ventilatori sprijeda, ostali kao trake); gumb *Dodaj uređaje koji nisu na sceni* to ponavlja za nove uređaje.
+  - Crta se u samom programu (bez dodatnih komponenti i bez interneta). U `log.txt` promjena prikaza piše `Raspored: 3D prikaz` / `Raspored: 2D prikaz`.
+
+## v2.18.0
+- **WLED traka oko stola rasteže se mišem.** Na stranici *Osvjetljenje → Raspored uređaja*, kad je uključeno *Pomiči uređaje mišem po slici*, okvir WLED trake položene u pravokutnik (sekcije) ima ručke na kutovima i sredinama stranica. Povlačenjem ručke mijenja se širina i visina neovisno, pa okvir može okružiti tipkovnicu, miš i sve ostale uređaje kao prava traka oko stola. LED-ice se razmaknu po novom obliku, a efekti (val, skener …) prate novi okvir. Širina i visina se spremaju u raspored.
+  - Okvir se sada crta ispod tipkovnice i ostalih uređaja, a hvata se (za pomicanje) samo za traku, pa uređaji unutar okvira ostaju dostupni za klik i povlačenje.
+  - Promjena polja *Veličina* za WLED okvir vraća okvir na razmjerni oblik (poništava rastezanje).
+- **Potvrda za *Vrati zadani raspored*.** Gumb više ne briše raspored jednim klikom, nego prvo pita (zadani odgovor je *Ne*).
+
+## v2.17.0
+- ***Bas puls* ponovno reagira na bas.** Udarac se više ne traži na logaritamskoj (dB) skali, gdje pravi udarac bubnja rijetko prijeđe prag, nego na samom signalu: zvuk ide kroz niskopropusni filtar (~150 Hz), a udarac je nagli porast energije basa iznad prosjeka zadnjih ~1,2 s. Detekcija radi na svakom uzorku zvuka, a ne po sličicama, pa ne propušta kratke udarce i ne ovisi o glasnoći.
+  - Novi klizač **Osjetljivost na bas** (1–100, zadano 50) ispod boja efekta: veća vrijednost = bljesne i na slabije udarce.
+  - Glazba bez basa (samo visoki tonovi, šum) više ne pali bljeskove; između dva bljeska prođe najmanje 180 ms.
+- **Zvuk (VU metar): okomiti smjer.** Na efektu *Zvuk (VU metar)* sada se može birati smjer: ↑ = razina raste odozdo prema gore, ↓ = odozgo prema dolje, ostali = vodoravno iz sredine prema rubovima kao dosad. Lijeva polovica tipkovnice je lijevi kanal, desna desni.
+- **Izbor izlaza zvuka za zvučne efekte.** U *Postavke → Općenito* je novi izbornik *Zvuk za zvučne efekte*: *Zadani izlaz u Windowsima* (kao dosad) ili određeni uređaj (zvučnici, slušalice …). Zvuk (VU metar), Spektar i Bas puls tada slušaju taj uređaj, i kad zadani izlaz u Windowsima nije on. Na popisu su i ulazi (*Ulaz: …*, npr. Voicemeeter Out B1), jer neki virtualni izlazi (npr. Voicemeeter VAIO) daju samo tišinu za snimanje, iako VU radi; tada u logu piše `Zvuk: stižu samo nule …`. Ako odabrani uređaj nije spojen, koristi se zadani izlaz. U `log.txt` redak `Zvuk (loopback): "<uređaj>" …` pokazuje koji se uređaj sluša.
+- **Dijagnostika zvuka.** Za Spektar i Bas puls u `log.txt` svakih 30 s ide redak `Zvuk: … paketa (… tihih), … uzoraka, vrh … dBFS, bas …, udaraca basa …`, a greška u crtanju efekta upisuje se kao `Efekt …` (prije se nije nigdje vidjela).
+
+## v2.16.0
+- **Google Home / Matter: palete boja.** Na stranici *Google Home*, u okviru *Efekti u Google Homeu*, je novi popis *Palete boja* s gumbom *Dodaj paletu*. Svaka paleta s popisa je zaseban prekidač u Google Homeu i Home Assistantu: upaljena oboji efekt koji upravo svijetli tom paletom (isto kao klik na paletu na stranici *Osvjetljenje*). Tako „upali Matrix“ pa „upali Šuma“ daje Matrix u paleti Šuma. Zadano: Šuma, Ocean, Vatra paleta, Cyberpunk, Polarna svjetlost; mogu se dodati i vlastite palete.
+  - Uz svaki efekt na popisu sada se može odabrati i paleta. Takav prekidač (npr. „Matrix šuma“) jednom naredbom upali efekt u toj paleti. Isti efekt može biti na popisu više puta s različitim paletama.
+  - Prekidač palete pokazuje je li ta paleta trenutno na efektu; prekidač efekta s paletom je upaljen samo dok efekt svijetli u toj paleti.
+  - Imena prekidača (efekata i paleta) moraju biti različita; red s imenom koje već postoji se preskače. Ime koje se pokaže u Google Homeu i Home Assistantu skraćuje se na 32 bajta (Matter ograničenje).
+  - Postojeći prekidači efekata zadržavaju isti uređaj u Matteru, pa ih ne treba ponovno dodavati u Home Assistant.
+  - U `log.txt` su retci `Matter: Google Home → paleta …` i `Matter: paleta … primijenjena na efekt …`.
+
+## v2.15.0
+- **WLED traka oko stola: sekcije.** Na stranici *WLED* svaki uređaj ima kvačicu *Traka je položena u pravokutnik (npr. oko stola) – podijeli je u sekcije* i gumb *Sekcije…*. U dijalogu se sekcije upisuju redom duž trake, od prve LED-ice: uz koju stranu leži (gore, desno, dolje, lijevo ili *Preskoči* za LED-ice koje ne trebaju svijetliti, npr. kabel ili kut), koliko LED-ica ima i u kojem smjeru ide.
+  - *Popuni 4 strane* odjednom složi četiri strane od odabrane strane, u smjeru kazaljke na satu ili suprotno; zatim samo ispraviš broj LED-ica po strani.
+  - Pregled u dijalogu crta stol s LED-icama u boji svake sekcije, strelicom smjera i oznakom prve LED-ice.
+  - *Prikaži sekcije na traci* oboji svaku sekciju i na stvarnoj traci (prva LED-ica sekcije je bijela), pa se lako vidi gdje koja počinje.
+  - Na stranici *Osvjetljenje* takva traka je pravokutnik, a zone su na svojim stranama, pa val, skener i ostali efekti koji idu lijevo-desno ili gore-dolje prate oblik stola. Uređaj se i dalje može premjestiti mišem, a *Veličina* u *Rasporedu uređaja* određuje širinu pravokutnika.
+  - Zone u efektima dijele se po sekcijama razmjerno broju LED-ica, pa se boje ne prelijevaju preko kutova.
+  - U `log.txt` su retci `WLED: "…" sekcije: …` i `WLED: … provjera sekcija na traci …`.
 
 ## v2.14.0
 - **Nova stranica *Google Home*: SVITAC kao Matter uređaj.** Uz SVITAC radi mali most (matter.js) koji se Google Homeu predstavi preko Wi-Fi mreže, bez Home Assistanta. Radi s Google Home zvučnicima i ekranima koji su Matter hubovi (i s Google Home Mini).

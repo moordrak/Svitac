@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/svitac.png" width="128" alt="SVITAC"></p>
 
+<p align="center"><b>Hrvatski</b> · <a href="README.en.md">English</a></p>
+
 # SVITAC
 
 Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury**, uređajima **ASUS Aura, MSI Mystic Light, Corsair i Razer Chroma** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**, a u **Google Homeu** se pojavi kao Matter svjetlo. Svi uređaji prate iste efekte.
@@ -51,6 +53,7 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 ### WLED (LED trake na mreži)
 - **Automatsko otkrivanje** WLED kontrolera (ESP8266/ESP32) preko mDNS-a (`_wled._tcp`), sken lokalne podmreže ili ručni unos adrese. Uređaj se pamti po MAC adresi, pa ga SVITAC nađe i kad dobije novu IP adresu.
 - **Prati efekte SVITCA:** boje se šalju u stvarnom vremenu (UDP DNRGB, port 21324, do ~60 FPS). Traka se pojavi na slici na stranici Osvjetljenje i može se premjestiti, okrenuti ili složiti u krug kao i izlazi računala.
+- **Traka u pravokutniku (npr. oko stola):** traka se dijeli u sekcije po stranama (broj LED-ica, smjer, preskakanje), pa efekti prate oblik stola. Sekcije se mogu provjeriti bojama na samoj traci.
 - **Vlastiti efekt WLED-a:** uključivanje, svjetlina, boja, efekt, paleta, brzina i jačina iz SVITCA (JSON API).
 - Pri izlazu se uređaj gasi (ili vraća na svoj efekt), a gasi se i kad se ugase monitori. Nakon rušenja programa WLED se sam vrati na svoj efekt za 2 s.
 
@@ -67,7 +70,8 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 ### Google Home (Matter, nije isprobano na uređajima)
 - **SVITAC kao Matter uređaj:** stranica *Google Home* pokrene mali most (`svitac-matter.exe`, [matter.js](https://github.com/matter-js/matter.js)) koji se Google Homeu predstavi preko Wi-Fi mreže, bez Home Assistanta i bez Threada.
 - **Svjetlo u boji:** paljenje i gašenje sve rasvjete, svjetlina profila i boja („Hey Google, set Svitac to red“). Boja privremeno oboji sve jednom bojom; promjena u SVITCU vraća efekt profila.
-- **Efekti kao prekidači:** odabrani efekti (zadano Duga, Disanje, Izmjena boja, Vatra, Aurora, Spektar) su zasebni uređaji s imenom po želji („Hey Google, turn on Vatra“).
+- **Efekti kao prekidači:** odabrani efekti (zadano Duga, Disanje, Izmjena boja, Vatra, Aurora, Spektar) su zasebni uređaji s imenom po želji („Hey Google, turn on Vatra“). Efektu se može dati i paleta („turn on Matrix forest“).
+- **Palete kao prekidači:** odabrane palete boja su zasebni uređaji koji oboje efekt koji upravo svijetli („turn on Matrix“, pa „turn on Forest“).
 - **Uparivanje:** QR kod i ručni kod na stranici, uz gumb za pravilo u vatrozidu. Za testni uređaj treba Matter integracija u [Google Home Developer Consoleu](https://console.home.google.com/) s Vendor ID `0xFFF1` i Product ID `0x8000`.
 - U `log.txt` su retci `Matter: …`.
 
