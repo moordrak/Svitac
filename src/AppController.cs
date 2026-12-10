@@ -289,6 +289,7 @@ public sealed class AppController : IDisposable
             l.Effect = EffectType.Static;
             l.KeyColors = new();
             l.For(EffectType.Static).Color1 = ColorUtil.ToHex(c);
+            l.For(EffectType.Static).Colors = 1;          // boja iz Google Homea: jedna boja, bez preljeva
         }
         ActiveLighting = SettingsStore.Clone(l);
         return l;
@@ -1158,8 +1159,7 @@ public sealed class AppController : IDisposable
         var lc = EffectiveProfile == null ? null : ActiveLighting;
         if (lc == null) return new[] { Color.FromArgb(0, 200, 255) };
         var p = lc.Current;
-        string[] hex = lc.Effect == EffectType.Static ? new[] { p.Color1 ?? lc.Color1 }
-            : EffectParams.SupportsMultiColors(lc.Effect) ? p.ActiveColors()
+        string[] hex = EffectParams.SupportsMultiColors(lc.Effect) ? p.ActiveColors()
             : new[] { p.Color1 ?? lc.Color1, p.Color2 ?? lc.Color2 };
         var cols = hex.Where(h => !string.IsNullOrEmpty(h)).Select(h => ColorUtil.Parse(h, Color.Empty)).Where(c => !c.IsEmpty).ToArray();
         return cols.Length > 0 ? cols : new[] { Color.FromArgb(0, 200, 255) };

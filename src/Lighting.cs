@@ -42,6 +42,7 @@ public sealed partial class EffectRenderer : IDisposable
     private readonly Random _rnd = new();
     private double[] _keyA = Array.Empty<double>(), _keyB = Array.Empty<double>();
     private Color[] _keyFrom = Array.Empty<Color>(), _keyTo = Array.Empty<Color>();
+    private Color[] _base2 = Array.Empty<Color>();   // zadane boje tipki za ovu sličicu (preljev / Boja 1 / kist)
     private readonly List<(float X, double Y, double V)> _drops = new();
     private double _flashT = -10, _flashDur;
 
@@ -110,6 +111,27 @@ public sealed partial class EffectRenderer : IDisposable
             _presses.RemoveAll(p => t - p.T > 6);
             presses = _presses.ToArray();
         }
+
+        // zadana boja tipki (Statično, Disanje, Reakcija, Valovi): Boja 1, a kod Statičnog i Disanja s više boja
+        // preljev svih boja u odabranom smjeru; kistom obojene tipke zadržavaju svoju boju
+        if (_base2.Length != keys.Length) _base2 = new Color[keys.Length];
+        bool spread = EffectParams.AllowsOneColor(cfg.Effect) && stops.Count > 1 && ep.ColorCount() > 1;
+        for (int i = 0; i < keys.Length && i < baseColors.Length; i++)
+        {
+            if (!baseColors[i].IsEmpty) { _base2[i] = baseColors[i]; continue; }
+            if (!spread) { _base2[i] = c1; continue; }
+            var key = keys[i];
+            double pos = ep.Direction switch
+            {
+                1 => 1 - key.NX,
+                2 => key.NY,
+                4 => 1 - key.NY,
+                3 => Math.Min(1, Math.Sqrt(Math.Pow(key.NX - 0.5, 2) + Math.Pow((key.NY - 0.5) * 0.35, 2)) / 0.53),
+                _ => key.NX
+            };
+            _base2[i] = Grad(pos);
+        }
+        baseColors = _base2;
 
         switch (cfg.Effect)
         {
@@ -251,7 +273,7 @@ public sealed partial class EffectRenderer : IDisposable
                 _beatEnv *= (float)Math.Exp(-dt / Math.Clamp(0.18 / speed, 0.05, 0.8));
                 float bassNow = sound ? _analyzer.BassLevel : 0;
                 _bassGlow = Math.Max(bassNow, _bassGlow * (float)Math.Exp(-dt / 0.12));
-                var beatColor = _beatCount % 2 == 0 ? c1 : c2;
+                var beatColor = stops[_beatCount % stops.Count];      // udarci redom prolaze kroz sve odabrane boje
                 double k = Math.Min(1, _beatEnv + _bassGlow * _bassGlow * 0.3);
                 k = Math.Round(k * 16) / 16;
                 var col = ColorUtil.Lerp(bg, beatColor, k);
@@ -309,7 +331,8 @@ public sealed partial class EffectRenderer : IDisposable
                 {
                     double age = t - _keyA[i];
                     double k = age >= 0 && age < dur ? Math.Sin(Math.PI * age / dur) : 0;
-                    var star = ColorUtil.Lerp(c1, c2, _keyB[i]);
+                    // svaka zvijezda dobije jednu od odabranih boja (nasumično)
+                    var star = stops[Math.Min(stops.Count - 1, (int)(_keyB[i] * stops.Count))];
                     frame[keys[i].Zone] = ColorUtil.Lerp(bg, star, k);
                 }
                 break;
@@ -664,7 +687,8 @@ public sealed class LightingEngine : IDisposable
             ? _cfg.Effect : EffectType.Static;
         var c1 = ColorUtil.Parse(_cfg.For(e).Color1, Color.DeepSkyBlue);
         var map = _cfg.KeyColors ?? new Dictionary<string, string>();
-        _base = _keys.Select(k => map.TryGetValue(k.Id, out var h) ? ColorUtil.Parse(h, c1) : c1).ToArray();
+        // tipke koje nisu obojene kistom dobiju Color.Empty: efekt im sam da zadanu boju (Boja 1 ili preljev više boja)
+        _base = _keys.Select(k => map.TryGetValue(k.Id, out var h) ? ColorUtil.Parse(h, c1) : Color.Empty).ToArray();
     }
 
     public void ForceResend()
