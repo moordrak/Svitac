@@ -172,7 +172,13 @@ public sealed class VideoWallpaper : IDisposable
         /// <summary>Sloj (layered) u Progmanu za Windows 11 24H2; WPF prozor je njegovo dijete.</summary>
         public HostWindow Host;
         public IntPtr Top => Host != null ? Host.Handle : Source?.Handle ?? IntPtr.Zero;
+        /// <summary>Video koji se trenutno vidi (gornji).</summary>
         public WC.MediaElement Media;
+        /// <summary>Drugi primjerak istog videa, zaustavljen na prvom okviru: na kraju petlje preuzima bez premotavanja (bez treptaja).</summary>
+        public WC.MediaElement Spare;
+        public bool SpareReady;
+        public bool PauseFlag;
+        public int Loops;
         public ColorShaderEffect Effect;
         public WM.ScaleTransform Scale;
         public WM.TranslateTransform Shift;
@@ -304,10 +310,11 @@ public sealed class VideoWallpaper : IDisposable
         var tg = new WM.TransformGroup();
         tg.Children.Add(s.Scale);
         tg.Children.Add(s.Shift);
-        s.Media = new WC.MediaElement
+        WC.MediaElement NewMedia() => new WC.MediaElement
         {
             LoadedBehavior = WC.MediaState.Manual,
             UnloadedBehavior = WC.MediaState.Manual,
+            ScrubbingEnabled = true,
             IsMuted = true,
             Volume = 0,
             HorizontalAlignment = W.HorizontalAlignment.Center,
@@ -316,24 +323,32 @@ public sealed class VideoWallpaper : IDisposable
             RenderTransform = tg,
             Source = new Uri(s.Video, UriKind.Absolute)
         };
-        var media = s.Media;
-        media.MediaEnded += (_, _) =>
+        var media = s.Media = NewMedia();
+        var spare = s.Spare = NewMedia();
+        WC.Panel.SetZIndex(media, 1);
+        WC.Panel.SetZIndex(spare, 0);
+        foreach (var m in new[] { media, spare })
         {
-            media.Position = TimeSpan.Zero;
-            if (!_paused) media.Play();
-        };
+            var me = m;
+            me.MediaEnded += (_, _) => { if (s.Media == me) LoopSurface(s); };
+            me.MediaFailed += (_, e) =>
+            {
+                if (me == s.Spare) { s.SpareReady = false; s.Spare = null; Log.Write("Pozadina: drugi primjerak videa se ne može otvoriti, petlja ide premotavanjem – " + e.ErrorException?.Message); return; }
+                LastError = L.F("Video se ne može pustiti: {0}", e.ErrorException?.Message);
+                Log.Write($"Pozadina: video se ne može pustiti ({s.Video}) – {e.ErrorException}");
+                RaiseChanged();
+            };
+        }
         media.MediaOpened += (_, _) =>
         {
             Log.Write($"Pozadina: video otvoren na {s.Device} – {media.NaturalVideoWidth}×{media.NaturalVideoHeight}, {Path.GetFileName(s.Video)}.");
         };
-        media.MediaFailed += (_, e) =>
-        {
-            LastError = L.F("Video se ne može pustiti: {0}", e.ErrorException?.Message);
-            Log.Write($"Pozadina: video se ne može pustiti ({s.Video}) – {e.ErrorException}");
-            RaiseChanged();
-        };
+        spare.MediaOpened += (_, _) => s.SpareReady = true;
 
-        var holder = new WC.Border { Child = media, ClipToBounds = true };
+        var stack = new WC.Grid();
+        stack.Children.Add(spare);
+        stack.Children.Add(media);
+        var holder = new WC.Border { Child = stack, ClipToBounds = true };
         if (shader != null)
         {
             s.Effect = new ColorShaderEffect(shader);
@@ -359,6 +374,47 @@ public sealed class VideoWallpaper : IDisposable
         Log.Write($"Pozadina: prozor {s.Device} 0x{top.ToInt64():X} (ex 0x{GetWindowLongPtr(top, GWL_EXSTYLE).ToInt64():X}) u 0x{_parent.ToInt64():X} na " +
                   $"{wr.Left},{wr.Top}–{wr.Right},{wr.Bottom}, vidljiv: {(IsWindowVisible(top) ? "da" : "ne")}, ispod ikona: {(insertAfter == IntPtr.Zero ? "—" : GetWindow(insertAfter, GW_HWNDNEXT) == top ? "da" : "ne")}.");
         media.Play();
+        spare.Pause();   // otvori i pokaži prvi okvir, čeka kraj petlje
+    }
+
+    /// <summary>
+    /// Kraj videa: umjesto premotavanja (koje na trenutak zatitra/pocrni) preuzima drugi primjerak
+    /// koji već stoji na prvom okviru; stari se u miru premota na početak za sljedeći krug.
+    /// </summary>
+    private void LoopSurface(Surface s)
+    {
+        var old = s.Media;
+        var next = s.Spare;
+        if (old == null) return;
+        s.Loops++;
+        if (next == null || !s.SpareReady)
+        {
+            if (s.Loops <= 3) Log.Write($"Pozadina: petlja {s.Device} premotavanjem (drugi primjerak nije spreman).");
+            old.Position = TimeSpan.Zero;
+            if (!s.PauseFlag) old.Play();
+            return;
+        }
+        if (!s.PauseFlag) next.Play();
+        WC.Panel.SetZIndex(next, 1);
+        WC.Panel.SetZIndex(old, 0);
+        s.Media = next;
+        s.Spare = old;
+        old.Pause();
+        old.Position = TimeSpan.Zero;
+        if (s.Loops <= 3) Log.Write($"Pozadina: petlja {s.Device} – preuzeo drugi primjerak videa.");
+    }
+
+    /// <summary>Zamjena malo prije samog kraja (MediaEnded zna kasniti), provjerava se svakih 33 ms.</summary>
+    private void CheckLoops()
+    {
+        foreach (var s in _surfaces)
+        {
+            var m = s.Media;
+            if (m == null || s.PauseFlag || !s.SpareReady || !m.NaturalDuration.HasTimeSpan) continue;
+            var d = m.NaturalDuration.TimeSpan;
+            if (d.TotalSeconds < 1) continue;
+            if (m.Position >= d - TimeSpan.FromMilliseconds(50)) LoopSurface(s);
+        }
     }
 
     /// <summary>Način prikaza videa u prozoru (rastegni, popuni, cijeli, ručno).</summary>
@@ -368,12 +424,14 @@ public sealed class VideoWallpaper : IDisposable
         foreach (var s in _surfaces)
         {
             if (s.Media == null) continue;
-            s.Media.Stretch = c.Fit switch
+            var st = c.Fit switch
             {
                 "stretch" => WM.Stretch.Fill,
                 "fit" => WM.Stretch.Uniform,
                 _ => WM.Stretch.UniformToFill
             };
+            s.Media.Stretch = st;
+            if (s.Spare != null) s.Spare.Stretch = st;
             bool manual = c.Fit == "manual";
             double z = manual ? Math.Clamp(c.Zoom, 100, 400) / 100.0 : 1;
             s.Scale.ScaleX = z;
@@ -391,7 +449,7 @@ public sealed class VideoWallpaper : IDisposable
         if (_colorTimer == null)
         {
             _colorTimer = new WT.DispatcherTimer(WT.DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
-            _colorTimer.Tick += (_, _) => UpdateColors(false);
+            _colorTimer.Tick += (_, _) => { CheckLoops(); UpdateColors(false); };
             _watchTimer = new WT.DispatcherTimer(WT.DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(1) };
             _watchTimer.Tick += (_, _) => Watch();
         }
@@ -421,6 +479,8 @@ public sealed class VideoWallpaper : IDisposable
             {
                 s.Media?.Stop();
                 s.Media?.Close();
+                s.Spare?.Stop();
+                s.Spare?.Close();
                 s.Source?.Dispose();
                 s.Host?.DestroyHandle();
             }
@@ -479,13 +539,12 @@ public sealed class VideoWallpaper : IDisposable
         {
             if (s.Media == null) continue;
             bool pause = dark || (s.Device == "*" ? covered.Count > 0 : covered.Contains(s.Device));
-            bool was = s.Media.Tag is true;
-            if (pause == was) continue;
-            s.Media.Tag = pause;
+            if (pause == s.PauseFlag) continue;
+            s.PauseFlag = pause;
             if (pause) s.Media.Pause(); else s.Media.Play();
             anyChange = true;
         }
-        bool p = _surfaces.Count > 0 && _surfaces.All(s => s.Media == null || s.Media.Tag is true);
+        bool p = _surfaces.Count > 0 && _surfaces.All(s => s.Media == null || s.PauseFlag);
         if (p != _paused || anyChange)
         {
             if (p != _paused) Log.Write(p ? "Pozadina: pauza (" + (dark ? "rasvjeta ugašena" : "aplikacija preko cijelog zaslona") + ")." : "Pozadina: nastavlja.");

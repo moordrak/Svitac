@@ -4,6 +4,10 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.20.3
+- **The video wallpaper no longer blinks when the video starts over.** Previously the video was rewound at the end, which made the picture flicker or go black for a moment. Now the wallpaper keeps a second copy of the same video paused on its first frame, which takes over just before the end without rewinding. The old copy quietly rewinds for the next loop.
+- `log.txt` shows `Pozadina: petlja … – preuzeo drugi primjerak videa.` for the first three loops.
+
 ## v2.20.2
 - **The video wallpaper no longer stalls every few seconds.** The cause was video colour detection (for *Follow effect colours*): every 1.5 s SVITAC rendered the visible video's frame in software on the same thread that plays the video, freezing the picture for a moment. Now the video colour is read **once** per video, on a separate thread with its own copy of the video (a frame roughly every 2 s across the whole video), and the wallpaper only looks up the finished table during playback. The hue shift still follows the video's colour over time.
 - `log.txt` shows when the analysis is done (`Pozadina: boja videa očitana iz …`).

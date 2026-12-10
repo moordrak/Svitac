@@ -2,6 +2,10 @@
 
 # Popis promjena
 
+## v2.20.3
+- **Video pozadina više ne trepne kad video krene ispočetka.** Prije se na kraju videa premotavalo na početak, a to na trenutak zatitra ili pocrni sliku. Sada pozadina drži i drugi primjerak istog videa, zaustavljen na prvom okviru, koji malo prije kraja preuzme bez premotavanja. Stari se u međuvremenu u miru vrati na početak za sljedeći krug.
+- U `log.txt` se za prva tri kruga vidi `Pozadina: petlja … – preuzeo drugi primjerak videa.`
+
 ## v2.20.2
 - **Video pozadina više ne zastaje svakih par sekundi.** Uzrok je bilo prepoznavanje boje videa (za *Prati boje efekta*): svakih 1,5 s SVITAC je okvir vidljivog videa crtao softverski na istoj niti koja pokreće video, pa je slika na trenutak stala. Sada se boja videa očita **jednom** po videu, na zasebnoj niti s vlastitom kopijom videa (okvir otprilike svake 2 s cijelog videa), a pozadina tijekom reprodukcije samo čita gotovu tablicu. Pomak nijanse i dalje prati boju videa kroz vrijeme.
 - U `log.txt` se vidi kad je očitavanje gotovo (`Pozadina: boja videa očitana iz …`).
