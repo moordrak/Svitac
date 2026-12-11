@@ -578,6 +578,8 @@ public static class SettingsStore
         s.Wallpaper.SceneRender ??= "auto";
         if (s.Wallpaper.SceneFps is not (30 or 60)) s.Wallpaper.SceneFps = 60;
         if (s.Wallpaper.SceneQuality is not (50 or 75 or 100)) s.Wallpaper.SceneQuality = 100;
+        if (s.Wallpaper.SceneSpeed < 25 || s.Wallpaper.SceneSpeed > 300) s.Wallpaper.SceneSpeed = 100;
+        s.Wallpaper.SceneShift = Math.Clamp(s.Wallpaper.SceneShift, -100, 100);
         s.Wallpaper.Layout ??= "span";
         s.Wallpaper.Fit ??= "fill";
         s.Wallpaper.Embed ??= "auto";

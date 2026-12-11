@@ -24,6 +24,10 @@ public sealed class WallpaperSettings
     public int SceneQuality = 100;
     /// <summary>"auto"/"swapchain" = izravno na grafičkoj kartici, "wpf" = kompatibilni prikaz (kopija preko WPF-a).</summary>
     public string SceneRender = "auto";
+    /// <summary>Brzina scene u % (25..300).</summary>
+    public int SceneSpeed = 100;
+    /// <summary>Pomak scene lijevo–desno u % pola širine pozadine (-100..100); na rastegnutoj pozadini lik se tako premjesti na drugi ekran.</summary>
+    public int SceneShift;
     /// <summary>Glavni video ili animirani GIF (puna putanja).</summary>
     public string Video = "";
     /// <summary>"span" = jedan video preko svih ekrana, "each" = svaki ekran svoj prozor (i po želji svoj video).</summary>
@@ -740,7 +744,12 @@ public sealed class VideoWallpaper : IDisposable
         foreach (var s in _surfaces)
         {
             s.Effect?.Set(m, _tr, _tg, _tb, tint);
-            s.Scene?.SetColors(m, _tr, _tg, _tb, tint, bass);
+            if (s.Scene != null)
+            {
+                s.Scene.SetColors(m, _tr, _tg, _tb, tint, bass);
+                s.Scene.Speed = Math.Clamp(c.SceneSpeed, 25, 300) / 100f;
+                s.Scene.Shift = Math.Clamp(c.SceneShift, -100, 100);
+            }
         }
     }
 

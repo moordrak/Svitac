@@ -4,6 +4,10 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.22.0
+- **3D scene speed.** Under *Generated 3D scene* there is a new *Scene speed* slider (25–300 %) that speeds up or slows down the whole animation. It changes live, without restarting the wallpaper.
+- **Shift the scene left–right.** The *Shift left–right* slider (−100 to +100 %) moves the whole scene, so on a wallpaper spanning two screens the main figure (e.g. *Cat (neon)*, *Lion (neon)*, *Cat among flowers*) can sit on the vertical screen. The scene keeps extending on the other side, as on wide screens.
+
 ## v2.21.0
 - **Generated 3D scenes as desktop wallpaper.** The *Video wallpaper* page has a new choice *Source: Video or animated GIF / Generated 3D scene*. The graphics card draws the scene live (Direct3D 11), at full screen resolution, across all screens or on each one separately; on wide screens the scene extends left and right instead of stretching. Colours follow the SVITAC effect just like with video (hue, saturation, brightness, contrast, tint), and *Waves (bass pulse)* also follows the bass while the *Bass pulse* effect runs.
   - **21 scenes:** Neon shapes (3D tori), Molecules (network), Matrix, Dog – psychedelic, Dog – graffiti, Cat – graffiti, Star waterfall, Cat among flowers, Rainy street (dark), Rainy street, Neon city (waterfront), Glitch spider, Glitch elephant, Neon city, Cat (neon), Lion (neon), Spider (neon), Plasma, Waves (bass pulse), Particles and Aurora.

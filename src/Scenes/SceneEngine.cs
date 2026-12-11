@@ -478,7 +478,8 @@ public struct SceneFrame
     public float X1 => X0 + DesignW;
     public float Rand0, Rand1, Rand2, Rand3;
 
-    public static SceneFrame For(Scene s, double seconds, int w, int h)
+    /// <param name="shiftPx">Pomak slike udesno u pikselima (negativno = ulijevo), npr. da glavni lik dođe na drugi ekran.</param>
+    public static SceneFrame For(Scene s, double seconds, int w, int h, float shiftPx = 0)
     {
         var f = new SceneFrame { Time = seconds };
         f.Loop = s.Period > 0 ? (seconds / s.Period) % 1.0 : 0;
@@ -487,7 +488,7 @@ public struct SceneFrame
         f.DesignW = w / f.Scale;
         f.DesignH = Scene.DesignHeight;
         // dizajn 1280×720 u sredini; na širim ekranima vidi se i lijevo (x < 0) i desno (x > 1280)
-        f.OffX = (w - Scene.DesignWidth * f.Scale) / 2;
+        f.OffX = (w - Scene.DesignWidth * f.Scale) / 2 + shiftPx;
         f.OffY = 0;
         var r = new Random((int)(seconds * 12) & 0x7fffffff);
         f.Rand0 = (float)r.NextDouble(); f.Rand1 = (float)r.NextDouble(); f.Rand2 = (float)r.NextDouble(); f.Rand3 = (float)r.NextDouble();
