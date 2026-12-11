@@ -14,9 +14,6 @@ float3 bg(float2 p, float2 uv)
         float rays = 0.6 + 0.4 * sin(x * 40 + sin(x * 7 + t) * 3 + o);
         col += pal4(0.12 + j * 0.25 + x * 0.05) * s * rays * 0.7;
     }
-    // zvijezde u gornjoj polovici: točno jedan piksel zaslona svaka (oko jedne na 1500 piksela)
-    float2 cell = floor(uv * Res.xy);
-    float st = hash21(cell) > 0.99935 ? (0.6 + 0.4 * hash21(cell + 7)) * (0.7 + 0.3 * sin(TIME * 2 + hash21(cell + 3) * 6.28)) : 0;
-    col += st * (v < 0.5);
+    // zvijezde (prava zviježđa i nasumično rasute) crta scena kao vektore od jednog piksela
     return col;
 }
