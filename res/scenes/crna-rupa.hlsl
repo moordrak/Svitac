@@ -51,7 +51,7 @@ float4 disk(float2 xz, float dop)
     float rb = saturate((r - RIN) / (ROUT - RIN));
     float turns = max(1, round(6.4 * pow(RIN / max(r, RIN), 1.5)));
     float a = frac(ph / TAU - turns * LOOP);
-    float s = (pfbm(float2(a * 256, rb * 60), 256) - 0.5) * 2.2 + (pfbm(float2(a * 64, rb * 240 + 50), 64) - 0.5) * 1.4;
+    float s = (pfbm(float2(a * 40, rb * 10), 40) - 0.5) * 2.6 + (pfbm(float2(a * 24, rb * 70 + 50), 24) - 0.5) * 0.9;
     float dens = clamp(0.55 + 0.7 * s, 0, 1.5) * smoothstep(0, 0.06, rb) * smoothstep(1.0, 0.55, rb);
     float temp = pow(RIN / r, 0.75);
     float3 col = lerp(float3(0.9, 0.25, 0.05), float3(1.0, 0.75, 0.4), saturate(temp * 1.3 - 0.2));

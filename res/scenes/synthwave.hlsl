@@ -79,10 +79,10 @@ float3 bg(float2 p, float2 uv)
         float lx = saturate((lw - dxl) / fwx + 0.5), lz = saturate((lw - dzl) / fwz + 0.5);
         float gx = exp(-max(dxl - lw, 0) / (fwx * 3 + 0.02)) * 0.5, gz = exp(-max(dzl - lw, 0) / (fwz * 3 + 0.02)) * 0.5;
         float fade = exp(-Z / 28);
-        float line = max(lx, lz) + 0.5 * max(gx, gz);
-        line = line * fade + (2 * lw + 0.1) * (1 - fade) * 0.8;
+        float ln = max(lx, lz) + 0.5 * max(gx, gz);
+        ln = ln * fade + (2 * lw + 0.1) * (1 - fade) * 0.8;
         float3 gcol = lerp(float3(1, 0.169, 0.839), float3(0.541, 0.169, 0.886), smoothstep(0, 1, saturate(Z / 30)));
-        float3 gi = base + line * gcol * 1.1;
+        float3 gi = base + ln * gcol * 1.1;
         gi += exp(-pow((x - CX) / (SR * 0.8), 2)) * exp(-(y - HY) / 72) * 0.35 * float3(1, 0.373, 0.635);
         img = gi;
     }
