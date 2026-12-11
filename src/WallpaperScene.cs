@@ -24,6 +24,7 @@ internal sealed class ScenePlayer : IDisposable
     private readonly int _w, _h;          // veličina prikaza (pikseli zaslona)
     private readonly int _rw, _rh;        // veličina crtanja (kvaliteta)
     private readonly int _fps;
+    private readonly RectangleF? _main;   // glavni ekran u pikselima crtanja (pozadina preko više ekrana)
     private readonly WT.Dispatcher _ui;
     private ChildWindow _child;
     private WC.Image _image;
@@ -45,7 +46,9 @@ internal sealed class ScenePlayer : IDisposable
     public volatile float[] Opt;
     public bool Failed { get; private set; }
 
-    public ScenePlayer(string sceneId, string device, int w, int h, int fps, int quality, WT.Dispatcher ui)
+    /// <param name="main">Glavni ekran unutar površine (pikseli zaslona, od gornjeg lijevog kuta površine); scena se
+    /// smjesti na njega, a ostali ekrani dobiju produžetak scene. Null = scena prema cijeloj površini.</param>
+    public ScenePlayer(string sceneId, string device, int w, int h, int fps, int quality, WT.Dispatcher ui, Rectangle? main = null)
     {
         _sceneId = sceneId;
         _device = device;
@@ -55,6 +58,11 @@ internal sealed class ScenePlayer : IDisposable
         _rh = Math.Max(16, (int)Math.Round(_h * q));
         _fps = Math.Clamp(fps, 10, 144);
         _ui = ui;
+        if (main is { Width: > 0, Height: > 0 } m)
+        {
+            float kx = _rw / (float)_w, ky = _rh / (float)_h;
+            _main = new RectangleF(m.X * kx, m.Y * ky, m.Width * kx, m.Height * ky);
+        }
         var sc = SceneCatalog.Create(sceneId);
         BaseHue = sc?.BaseHue ?? 200;
         Options = sc?.Options ?? Array.Empty<SceneOption>();
@@ -144,7 +152,8 @@ internal sealed class ScenePlayer : IDisposable
                         rtv = gpu.Device.CreateRenderTargetView(bb);
                     }
                     Log.Write($"Pozadina: scena \"{scene.Name}\" na {_device} – {gpu.AdapterName}, {(Mode == "swapchain" ? "izravni prikaz" : "kompatibilni prikaz")}, " +
-                              $"crtanje {_rw}×{_rh} za zaslon {_w}×{_h}, do {_fps} sl/s.");
+                              $"crtanje {_rw}×{_rh} za zaslon {_w}×{_h}, do {_fps} sl/s" +
+                              (_main is { } mm ? $", scena smještena na glavni ekran {mm.X:0},{mm.Y:0} {mm.Width:0}×{mm.Height:0} (ostali ekrani = produžetak)." : "."));
                 }
 
                 if (_paused)
@@ -163,7 +172,7 @@ internal sealed class ScenePlayer : IDisposable
                 SceneColors col;
                 lock (_colLock) col = _colors;
                 col.Opt = Opt;
-                var f = SceneFrame.For(scene, time, _rw, _rh, Math.Clamp(Shift, -100, 100) / 100f * _rw / 2, Zoom);
+                var f = SceneFrame.For(scene, time, _rw, _rh, Math.Clamp(Shift, -100, 100) / 100f * _rw / 2, Zoom, _main);
                 if (Mode == "swapchain")
                 {
                     gpu.Render(scene, f, rtv, _rw, _rh, col);

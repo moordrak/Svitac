@@ -42,6 +42,12 @@ public static class SceneTest
                         var px = gpu.RenderToBytes(scene, f, w, h, SceneColors.Identity);
                         Save(px, w, h, Path.Combine(dir, $"{id}-{tag}.png"));
                     }
+                    {
+                        // korisnikov raspored (pola veličine): uspravni 1440×2560 lijevo, vodoravni 2560×1440 desno, centriran okomito;
+                        // scena se smjesti na vodoravni, uspravni dobije produžetak do pune visine
+                        var fd = SceneFrame.For(scene, scene.Period * 0.3, 2000, 1280, 0, 1, new RectangleF(720, 280, 1280, 720));
+                        Save(gpu.RenderToBytes(scene, fd, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-ekrani.png"));
+                    }
                     if (id == "aurora")
                     {
                         // izrez 640×360 iz 2560×1440, povećan 2× (slike u logu se umanjuju 2×, pa se vidi 1:1)

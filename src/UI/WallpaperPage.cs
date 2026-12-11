@@ -9,7 +9,7 @@ internal sealed class WallpaperPage : Panel
     private readonly AppController _c;
     private bool _loading;
     private TeleBox _tState, _tScreens, _tHue;
-    private CheckBox _enable, _follow, _fHue, _fSat, _fBri, _fCon, _autoHue, _pauseFull, _pauseMax, _pauseDark;
+    private CheckBox _enable, _sceneMain, _follow, _fHue, _fSat, _fBri, _fCon, _autoHue, _pauseFull, _pauseMax, _pauseDark;
     private Label _videoLbl, _status, _detected;
     private RadioButton _span, _each, _srcVideo, _srcScene;
     private ComboBox _fit, _embed, _scene, _sceneFps, _sceneQuality, _sceneRender;
@@ -171,6 +171,8 @@ internal sealed class WallpaperPage : Panel
         _sceneRows.Controls.Add(_sceneOpts);
         _sceneRows.Controls.Add(SliderRow(L.T("Pomak lijevo–desno"), -100, 100, out _sceneShift, out _sceneShiftLbl, x => S.SceneShift = x, x => $"{x:+0;-0;0} %"));
         _sceneRows.Controls.Add(SliderRow(L.T("Veličina scene"), 25, 200, out _sceneZoom, out _sceneZoomLbl, x => S.SceneZoom = x, x => $"{x} %"));
+        _sceneMain = Check(L.T("Scena prema glavnom ekranu, ostali ekrani je produžuju do pune visine"), x => { S.SceneMainScreen = x; Changed(true); });
+        _sceneRows.Controls.Add(_sceneMain);
         var sm = Ui.Flow();
         sm.Controls.Add(Caption(L.T("Prikaz scene")));
         _sceneRender = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280, Margin = new Padding(3, 5, 14, 3) };
@@ -482,6 +484,7 @@ internal sealed class WallpaperPage : Panel
             _sceneQuality.SelectedIndex = Math.Max(0, Array.IndexOf(QualityChoices, s.SceneQuality));
             _sceneRender.SelectedIndex = s.SceneRender == "wpf" ? 1 : 0;
             Set(_sceneSpeed, s.SceneSpeed); Set(_sceneShift, s.SceneShift); Set(_sceneZoom, s.SceneZoom);
+            _sceneMain.Checked = s.SceneMainScreen;
             RebuildSceneOptions();
             ShowSource();
             _span.Checked = s.Layout != "each";
