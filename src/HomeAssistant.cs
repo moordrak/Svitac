@@ -479,6 +479,86 @@ public sealed class HomeAssistantManager : IDisposable
         Log.Write($"HA: {(exit ? "izlaz, " : "")}{l.Id} vraćeno: {what} ({call.Service} {call.Json})");
     }
 
+    // ================================================================= G tipke: bljesak i gašenje
+
+    /// <summary>Lampe koje je korisnik ugasio G tipkom: pri izlazu se ne vraćaju (ostaju ugašene).</summary>
+    private volatile HashSet<string> _userOff = new();
+
+    public void SetUserOff(IEnumerable<string> ids) => _userOff = new HashSet<string>(ids ?? Array.Empty<string>());
+
+    /// <summary>
+    /// Lampa kratko bljesne da se vidi da je odabrana: ugrađeni "flash" ako ga podržava, inače upaljena padne na
+    /// ~15 % (lampa bez svjetline se ugasi) pa se vrati, a ugašena se kratko upali pa ugasi. Stanje se čita prije bljeska.
+    /// </summary>
+    public void Flash(string id) => Task.Run(() => FlashAsync(id));
+
+    private static int Num(JsonNode n)
+    {
+        if (n is not JsonValue v) return -1;
+        if (v.TryGetValue<int>(out var i)) return i;
+        if (v.TryGetValue<double>(out var d)) return (int)Math.Round(d);
+        return -1;
+    }
+
+    private async Task FlashAsync(string id)
+    {
+        Lamp l;
+        lock (_lock) { if (!_lamps.TryGetValue(id, out l)) _lamps[id] = l = new Lamp { Id = id }; }
+        // poziv koji je već krenuo neka završi; dok lampa bljeska, SVITAC joj ne šalje boje
+        bool got = false;
+        for (int i = 0; i < 80 && !got; i++)
+        {
+            lock (_lock) { if (!l.Busy) { l.Busy = true; got = true; } }
+            if (!got) await Task.Delay(50).ConfigureAwait(false);
+        }
+        if (!got) { Log.Write($"HA: {id} bljesak preskočen, lampa je zauzeta."); return; }
+        try
+        {
+            var n = await SendAsync(HttpMethod.Get, "/api/states/" + id, null, 6000).ConfigureAwait(false) as JsonObject;
+            string state = n?["state"]?.GetValue<string>();
+            var a = n?["attributes"] as JsonObject;
+            int feats = Num(a?["supported_features"]);
+            int bri = Num(a?["brightness"]);
+            string one = $"{{\"entity_id\":\"{id}\"}}";
+            if (state == "on" && feats > 0 && (feats & 8) != 0)
+            {
+                await SendAsync(HttpMethod.Post, "/api/services/light/turn_on", $"{{\"entity_id\":\"{id}\",\"flash\":\"short\"}}", 8000).ConfigureAwait(false);
+                Log.Write($"HA: {id} odabrana, bljesak (flash)");
+            }
+            else if (state == "on" && bri > 0)
+            {
+                await SendAsync(HttpMethod.Post, "/api/services/light/turn_on", $"{{\"entity_id\":\"{id}\",\"brightness_pct\":15}}", 8000).ConfigureAwait(false);
+                await Task.Delay(900).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Post, "/api/services/light/turn_on", $"{{\"entity_id\":\"{id}\",\"brightness\":{bri}}}", 8000).ConfigureAwait(false);
+                Log.Write($"HA: {id} odabrana, bljesak (svjetlina 15 % pa natrag na {bri})");
+            }
+            else if (state == "on")
+            {
+                await SendAsync(HttpMethod.Post, "/api/services/light/turn_off", one, 8000).ConfigureAwait(false);
+                await Task.Delay(900).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Post, "/api/services/light/turn_on", one, 8000).ConfigureAwait(false);
+                Log.Write($"HA: {id} odabrana, bljesak (ugasi pa upali)");
+            }
+            else if (state == "off")
+            {
+                await SendAsync(HttpMethod.Post, "/api/services/light/turn_on", one, 8000).ConfigureAwait(false);
+                await Task.Delay(900).ConfigureAwait(false);
+                await SendAsync(HttpMethod.Post, "/api/services/light/turn_off", one, 8000).ConfigureAwait(false);
+                Log.Write($"HA: {id} odabrana, bljesak (ugašena: upali pa ugasi)");
+            }
+            else Log.Write($"HA: {id} odabrana, ali je {state ?? "nepoznatog stanja"}: bez bljeska");
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"HA: {id} bljesak nije uspio: {ex.Message}");
+        }
+        finally
+        {
+            lock (_lock) l.Busy = false;
+            _wake.Set();
+        }
+    }
+
     // ================================================================= izlaz
 
     /// <summary>
@@ -499,7 +579,9 @@ public sealed class HomeAssistantManager : IDisposable
         }
         string mode = ExitMode;
         List<Lamp> touched;
-        lock (_lock) touched = _lamps.Values.Where(l => l.Touched).ToList();
+        var userOff = _userOff;
+        lock (_lock) touched = _lamps.Values.Where(l => l.Touched && !userOff.Contains(l.Id)).ToList();
+        if (userOff.Count > 0) Log.Write("HA: izlaz, ugašene G tipkom ostaju ugašene: " + string.Join(", ", userOff));
         Log.Write($"HA: izlaz ({mode}), lampi za vraćanje: {touched.Count}" + (touched.Count > 0 ? " – " + string.Join(", ", touched.Select(l => l.Id)) : ""));
         if (mode == "keep" || touched.Count == 0) return;
         var tasks = touched.Select(l => Task.Run(async () =>

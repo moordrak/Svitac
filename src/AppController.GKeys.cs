@@ -174,6 +174,10 @@ public sealed partial class AppController
         if (Settings.RgbBrands.Count > 0)
             foreach (var d in Rgb.Devices.Where(d => d.Connected))
                 r.Add((d.LayoutId, d.DisplayName));
+        // Home Assistant: svaka lampa koja prati SVITAC (ne kad je cijeli HA isključen iz efekata)
+        if (Settings.HaEnabled && Ha.Connected && !IsExcluded("ha"))
+            foreach (var l in Settings.HaLamps.Where(l => l.Follow && !string.IsNullOrEmpty(l.EntityId)))
+                r.Add((HaDeviceId(l.EntityId), string.IsNullOrWhiteSpace(l.Name) ? l.EntityId : l.Name));
         return r;
     }
 
@@ -203,7 +207,8 @@ public sealed partial class AppController
         var next = i < 0 ? list[0] : fresh ? list[(i + 1) % list.Count] : list[i];
         _selDevice = next.Id;
         _selDeviceAt = DateTime.Now;
-        Engine.Highlight(next.Id);
+        if (next.Id.StartsWith(HaPrefix, StringComparison.Ordinal)) Ha.Flash(next.Id[HaPrefix.Length..]);   // HA lampa kratko bljesne (oko sekundu kasnije)
+        else Engine.Highlight(next.Id);
         bool isOff = IsDeviceOff(next.Id);
         Log.Write($"G tipke: odabran uređaj {next.Id} ({next.Name}), {(isOff ? "ugašen" : "upaljen")}");
         OsdWindow.ShowInfo(next.Name, L.F("Uređaj {0} / {1} · {2} · dva brza pritiska: {3}", list.FindIndex(d => d.Id == next.Id) + 1, list.Count,
@@ -240,5 +245,11 @@ public sealed partial class AppController
                 if (!Settings.ExcludedDevices.Contains(d.Id)) Settings.ExcludedDevices.Add(d.Id);
         }
         SetExcluded(id, off);
+        if (id.StartsWith(HaPrefix, StringComparison.Ordinal)) UpdateHa();   // HA lampa: stvarno light.turn_off / light.turn_on
     }
+
+    private const string HaPrefix = "ha:";
+
+    /// <summary>Oznaka HA lampe među uređajima (i u popisu isključenih): "ha:light.xyz".</summary>
+    private static string HaDeviceId(string entityId) => HaPrefix + entityId;
 }
