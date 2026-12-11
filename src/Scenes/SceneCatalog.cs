@@ -32,6 +32,8 @@ public static class SceneCatalog
         () => new SynthwaveScene(),
         () => new BlackHoleScene(),
         () => new WinterCabinScene(),
+        () => new MeadowScene(false),
+        () => new MeadowScene(true),
     };
 
     private static List<(string Id, string Name)> _list;
