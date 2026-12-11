@@ -87,7 +87,9 @@ public sealed partial class MainForm : Form
     private string _selRole = "G4";
     private ListBox _steps;
     private TextBox _macroName, _recSink;
-    private ComboBox _modeCombo;
+    private ComboBox _modeCombo, _actionCombo;
+    private FlowLayoutPanel _stepTools;
+    private Label _actionHint;
     private Button _recBtn;
     private CheckBox _recDelays;
     private Label _recInfo;
@@ -1202,10 +1204,12 @@ public sealed partial class MainForm : Form
         ed.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         ed.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        var head = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 5, RowCount = 1, BackColor = Theme.Surface, Margin = new Padding(0, 0, 0, 6) };
+        var head = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 7, RowCount = 1, BackColor = Theme.Surface, Margin = new Padding(0, 0, 0, 6) };
         head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _editorTitle = new Label { AutoSize = true, Font = Theme.Heading(12f), ForeColor = Theme.Accent, Margin = new Padding(0, 4, 18, 0) };
@@ -1220,8 +1224,21 @@ public sealed partial class MainForm : Form
             RefreshGListLabels();
         };
         head.Controls.Add(_macroName, 2, 0);
-        head.Controls.Add(Ui.Lbl(L.T("Način:")), 3, 0);
-        _modeCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(280), Margin = new Padding(3, 4, 0, 3) };
+        head.Controls.Add(Ui.Lbl(L.T("Tipka radi:")), 3, 0);
+        _actionCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(260), MaxDropDownItems = 12, Margin = new Padding(3, 4, 12, 3) };
+        foreach (var a in MacroActions) _actionCombo.Items.Add(L.T(a.Name));
+        _actionCombo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || CurrentG == 0 || _actionCombo.SelectedIndex < 0) return;
+            Cur(true).Action = MacroActions[_actionCombo.SelectedIndex].Action;
+            _c.SaveSoon();
+            UpdateActionUi();
+            RefreshGListLabels();
+        };
+        _chipTip.SetToolTip(_actionCombo, L.T("Makro izvodi korake ispod. Ostale radnje upravljaju SVITCEM i ne trebaju korake."));
+        head.Controls.Add(_actionCombo, 4, 0);
+        head.Controls.Add(Ui.Lbl(L.T("Način:")), 5, 0);
+        _modeCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(250), Margin = new Padding(3, 4, 0, 3) };
         _modeCombo.Items.AddRange(new object[] { L.T("Jednom po pritisku"), L.T("Ponavljaj dok je tipka držana"), L.T("Uključi / isključi ponavljanje") });
         _modeCombo.SelectedIndexChanged += (_, _) =>
         {
@@ -1229,7 +1246,7 @@ public sealed partial class MainForm : Form
             Cur(true).Mode = (PlayMode)_modeCombo.SelectedIndex;
             _c.SaveSoon();
         };
-        head.Controls.Add(_modeCombo, 4, 0);
+        head.Controls.Add(_modeCombo, 6, 0);
         ed.Controls.Add(head, 0, 0);
 
         // napomena za tipku miša koja još ne pokreće svoj makro
@@ -1250,6 +1267,10 @@ public sealed partial class MainForm : Form
 
         // alatna traka s koracima iznad popisa (popis dobije punu širinu, a svi gumbi su uvijek vidljivi)
         var right = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = true, BackColor = Theme.Surface, Margin = new Padding(0, 0, 0, 6) };
+        _stepTools = right;
+        _actionHint = new Label { AutoSize = true, ForeColor = Theme.Accent, Margin = new Padding(0, 6, 0, 6), Visible = false };
+        right.Controls.Add(_actionHint);
+        right.SetFlowBreak(_actionHint, true);
         right.Controls.Add(Ui.Btn(L.T("+ Tipka / kombinacija…"), (_, _) => AddKeyStep()));
         right.Controls.Add(Ui.Btn(L.T("+ Kašnjenje…"), (_, _) => AddDelayStep()));
         right.Controls.Add(Ui.Btn(L.T("+ Upiši tekst…"), (_, _) => AddTextStep()));
@@ -2736,8 +2757,39 @@ public sealed partial class MainForm : Form
             ? create ? _c.GetOrCreateMouseMacro(P, _selRole) : _c.GetMouseMacro(P, _selRole)
             : create ? _c.GetOrCreateMacro(P, _editBank, _selG) : _c.GetMacro(P, _editBank, _selG);
 
+    /// <summary>Radnje koje tipka može imati umjesto koraka makroa.</summary>
+    private static readonly (MacroAction Action, string Name, string Hint)[] MacroActions =
+    {
+        (MacroAction.Steps, L.N("Makro (koraci ispod)"), null),
+        (MacroAction.NextEffect, L.N("Sljedeći efekt"), L.N("Svaki pritisak uključi sljedeći efekt; nakon zadnjeg kreće ispočetka.")),
+        (MacroAction.NextPalette, L.N("Sljedeća paleta boja"), L.N("Svaki pritisak oboji efekt koji svijetli sljedećom paletom (ugrađene, pa vlastite), u krug.")),
+        (MacroAction.NextScene, L.N("Sljedeća 3D scena"), L.N("Svaki pritisak uključi sljedeću generiranu 3D scenu pozadine, u krug. Ugašena pozadina se prvim pritiskom upali.")),
+        (MacroAction.Device, L.N("Uređaj: odabir i gašenje"), L.N("Jedan pritisak odabere sljedeći uređaj i on brzo zadiše (i kad je ugašen). Dva brza pritiska ugase ili upale odabrani uređaj.")),
+        (MacroAction.Brightness, L.N("Svjetlina: gore / dolje"), L.N("Jedan pritisak pojača svjetlinu za 10 %, dva brza pritiska je smanje za 10 %."))
+    };
+
+    private static string ActionName(MacroAction a) => L.T(MacroActions.FirstOrDefault(x => x.Action == a).Name ?? a.ToString());
+
+    /// <summary>Tipka nema ni korake ni radnju.</summary>
+    private static bool MacroEmpty(Macro m) => m == null || (m.Action == MacroAction.Steps && m.Steps.Count == 0);
+
+    /// <summary>Radnja tipke: koraci i način ponavljanja vrijede samo za obični makro.</summary>
+    private void UpdateActionUi()
+    {
+        var a = Cur(false)?.Action ?? MacroAction.Steps;
+        bool steps = a == MacroAction.Steps;
+        string hint = MacroActions.FirstOrDefault(x => x.Action == a).Hint;
+        _actionHint.Text = steps ? "" : L.T(hint) + "  " + L.T("Koraci ispod se ne izvode dok je odabrana ova radnja.");
+        _actionHint.Visible = !steps;
+        _modeCombo.Enabled = steps;
+        foreach (var b in _stepTools.Controls.OfType<Button>()) b.Enabled = steps;
+        _steps.Enabled = steps;
+    }
+
     private static string MacroDesc(Macro m) =>
-        m == null || m.Steps.Count == 0
+        m != null && m.Action != MacroAction.Steps
+            ? "⚡ " + ActionName(m.Action)
+            : m == null || m.Steps.Count == 0
             ? L.T("(prazno)")
             : L.F("{0}  ·  {1} kor.", string.IsNullOrWhiteSpace(m.Name) ? L.T("bez naziva") : m.Name, m.Steps.Count);
 
@@ -2819,6 +2871,8 @@ public sealed partial class MainForm : Form
             var m = Cur(false);
             if (!_macroName.Focused) _macroName.Text = m?.Name ?? "";
             _modeCombo.SelectedIndex = (int)(m?.Mode ?? PlayMode.Once);
+            _actionCombo.SelectedIndex = Math.Max(0, Array.FindIndex(MacroActions, x => x.Action == (m?.Action ?? MacroAction.Steps)));
+            UpdateActionUi();
             _steps.BeginUpdate();
             _steps.Items.Clear();
             if (m != null) foreach (var s in m.Steps) _steps.Items.Add(s);
@@ -2872,7 +2926,7 @@ public sealed partial class MainForm : Form
             var m = _c.GetMacro(P, _editBank, g);
             var ch = _gChips[g - 1];
             ch.Desc = MacroDesc(m);
-            ch.Empty = m == null || m.Steps.Count == 0;
+            ch.Empty = MacroEmpty(m);
             ch.Note = "M" + _editBank;
             ch.Selected = !_mouseSel && _selG == g;
         }
@@ -2880,7 +2934,7 @@ public sealed partial class MainForm : Form
         {
             string role = (string)ch.Tag;
             var m = _c.GetMouseMacro(P, role);
-            bool empty = m == null || m.Steps.Count == 0;
+            bool empty = MacroEmpty(m);
             ch.Desc = MacroDesc(m);
             ch.Empty = empty;
             var a = MouseAct(role);

@@ -4,6 +4,15 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.27.0
+- **Actions for G keys.** In the macro editor (*Macros* page) the new *Key does:* menu sets whether a key runs a normal macro or controls SVITAC. The same works for mouse buttons with their own macro.
+  - *Next effect*: each press switches to the next effect; after the last one it starts over.
+  - *Next colour palette*: each press colours the running effect with the next palette (built-in, then your own), in a loop.
+  - *Next 3D scene*: each press switches to the next generated 3D wallpaper scene, in a loop. If the wallpaper is off, the first press turns it on.
+  - *Device: select and turn off*: one press selects the next connected device (keyboard, mouse, ASRock, memory, each WLED and each other RGB device separately) and it breathes twice quickly, even when off, then returns to its state. Two quick presses turn the selected device off or on. After an 8-second pause the first press just shows the selected device again.
+  - *Brightness: up / down*: one press raises brightness by 10 %, two quick presses lower it by 10 % (minimum 5 %).
+  - Two presses within 350 ms count as a double press, so a single press for device and brightness runs after that short delay. Actions are logged as `G tipke:`.
+
 ## v2.26.0
 - **New 3D scenes: Samurai beneath Fuji, Samurai and cherry tree and Samurai and mountain range.** Scenes in the style of samurai films, composed by the photographic rule of thirds. A black samurai with a conical kasa hat stands at the edge of a rice field, in profile, facing a large setting sun, with a katana and a wakizashi in his belt. Behind him is Mount Fuji in mist. The first scene is dominated by bright red and black. The second has a yellow sun in an orange sky, the samurai is seated, and next to him is a bonsai-shaped cherry tree with red blossoms and a branch above him. The third is like the second, but the sun sets between the peaks of a mountain range fading into haze. The rice sways in waves of wind, mist drifts, the sun gently breathes, the hat ribbons flutter, and embers and petals float in the air. The loop lasts 6 seconds without a visible seam, and the scenes continue on wide and portrait screens.
 

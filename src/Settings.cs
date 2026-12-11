@@ -245,10 +245,29 @@ public sealed class MacroStep
 
 public enum PlayMode { Once, RepeatWhileHeld, Toggle }
 
+/// <summary>Što G tipka (ili tipka miša s vlastitim makroom) radi: izvodi korake makroa ili upravlja SVITCEM.</summary>
+public enum MacroAction
+{
+    /// <summary>Izvodi korake makroa.</summary>
+    Steps,
+    /// <summary>Svaki pritisak: sljedeći efekt (u krug).</summary>
+    NextEffect,
+    /// <summary>Svaki pritisak: sljedeća paleta boja na trenutnom efektu (u krug).</summary>
+    NextPalette,
+    /// <summary>Svaki pritisak: sljedeća generirana 3D scena pozadine (u krug).</summary>
+    NextScene,
+    /// <summary>Pritisak: odabir sljedećeg uređaja (brzo zadiše); dvostruki pritisak: uređaj se gasi ili pali.</summary>
+    Device,
+    /// <summary>Pritisak: svjetlina gore; dvostruki pritisak: svjetlina dolje.</summary>
+    Brightness
+}
+
 public sealed class Macro
 {
     public string Name = "";
     public PlayMode Mode = PlayMode.Once;
+    /// <summary>Radnja tipke; Steps = obični makro.</summary>
+    public MacroAction Action = MacroAction.Steps;
     public List<MacroStep> Steps = new();
 }
 
@@ -311,7 +330,7 @@ public sealed class AppSettings
     public List<CustomPalette> CustomPalettes = new();
     /// <summary>Napredne postavke miša (DPI, odziv, tipke) – zadnje upisane u ugrađenu memoriju miša.</summary>
     public MouseConfig MouseSetup = new();
-    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram", "wled", "ha", "rgb".</summary>
+    /// <summary>Uređaji isključeni iz efekata: "kb", "mouse", "pc", "ram", "wled", "ha", "rgb", te pojedini "wled:&lt;id&gt;" i "rgb:&lt;id&gt;".</summary>
     public List<string> ExcludedDevices = new();
 
     // WLED uređaji na mreži (2.4.0+)
