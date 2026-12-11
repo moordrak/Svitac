@@ -1098,7 +1098,7 @@
   "Prikaz scene": "Scene display",
   "Izravno na grafičkoj kartici": "Directly on the graphics card",
   "Kompatibilno (ako se scena ne vidi)": "Compatible (if the scene isn't visible)",
-  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "The graphics card draws the scene live (Direct3D 11), at full screen resolution and across all screens; colours follow the effect just like with video. Lower resolution or 30 frames per second save the graphics card. “Shift left–right” moves the whole scene, so on a wallpaper spanning two screens the main figure (cat, lion, spider…) can sit on the vertical screen. If it stays black, choose “Compatible” and send the “Pozadina:” lines from log.txt.",
+  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu, a „Veličina scene“ ga umanji ako izlazi iz ekrana. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "The graphics card draws the scene live (Direct3D 11), at full screen resolution and across all screens; colours follow the effect just like with video. Lower resolution or 30 frames per second save the graphics card. “Shift left–right” moves the whole scene, so on a wallpaper spanning two screens the main figure (cat, lion, spider…) can sit on the vertical screen. If it stays black, choose “Compatible” and send the “Pozadina:” lines from log.txt. The Scene size slider shrinks it if it does not fit on the screen.",
   "Izvor": "Source",
   "Video ili GIF": "Video or GIF",
   "Animirani GIF": "Animated GIF",
@@ -1124,5 +1124,12 @@
   "Mačka (neon)": "Cat (neon)",
   "Brzina scene": "Scene speed",
   "Veličina slova": "Letter size",
-  "Gustoća": "Density"
+  "Gustoća": "Density",
+  "Veličina scene": "Scene size",
+  "Gradijentni valovi": "Paper waves",
+  "Pixel-art jezero": "Pixel-art lake",
+  "Galaksija": "Galaxy",
+  "Synthwave grad": "Synthwave city",
+  "Crna rupa": "Black hole",
+  "Zimska koliba": "Winter cabin"
 }

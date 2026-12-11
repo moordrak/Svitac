@@ -4,6 +4,10 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.23.0
+- **Six new 3D wallpaper scenes** (at the end of the list under *Generated 3D scene*): *Paper waves* (layered paper-like waves in a colour gradient), *Pixel-art lake* (mountains, a cabin with lit windows, clouds, stars, fireflies and a shimmering reflection in the lake), *Galaxy* (a slowly turning spiral galaxy, nebula and stars), *Synthwave city* (striped retro sun, neon mountains and a grid sliding towards you), *Black hole* (a disk spinning around a black hole; light paths through curved space are precomputed, so the arcs above and below the hole are visible) and *Winter cabin* (snow falling in three layers, chimney smoke, glints on the snow). All are drawn live by the graphics card, extend on wide screens, and follow the effect colours.
+- **Scene size.** A new *Scene size* slider (25–200 %) shrinks or enlarges the whole scene around the centre of the screen, e.g. so that *Spider (neon)* or *Lion (neon)* fits on the screen. It changes live.
+
 ## v2.22.1
 - **Aurora: real constellations.** The stars are no longer squares in rows. They are now round, sized and brightened by magnitude like on star charts. The sky shows real constellations (Ursa Major, Cassiopeia, Cygnus, Lyra, Orion, Leo and the Pleiades), surrounded by randomly scattered fainter stars, on wide screens too. The brightest ones have a soft glow and twinkle gently.
 

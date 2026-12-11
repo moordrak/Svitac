@@ -2,6 +2,10 @@
 
 # Popis promjena
 
+## v2.23.0
+- **Šest novih 3D scena pozadine** (na kraju popisa pod *Generirana 3D scena*): *Gradijentni valovi* (slojeviti „papirnati“ valovi u prijelazu boja), *Pixel-art jezero* (planine, koliba s upaljenim prozorima, oblaci, zvijezde, krijesnice i odraz koji titra u jezeru), *Galaksija* (spiralna galaksija koja se polako okreće, maglica i zvijezde), *Synthwave grad* (retro sunce s prugama, neonske planine i mreža koja klizi prema tebi), *Crna rupa* (disk koji se vrti oko crne rupe; putanje svjetla kroz zakrivljeni prostor izračunate su unaprijed, pa se vidi luk iznad i ispod rupe) i *Zimska koliba* (snijeg koji pada u tri sloja, dim iz dimnjaka, iskrice na snijegu). Sve crta grafička kartica uživo, nastavljaju se i na širokim ekranima, a boje prate efekt.
+- **Veličina scene.** Novi klizač *Veličina scene* (25–200 %) umanjuje ili povećava cijelu scenu oko sredine ekrana, npr. da *Pauk (neon)* ili *Lav (neon)* stanu na ekran. Mijenja se uživo.
+
 ## v2.22.1
 - **Aurora: prava zviježđa.** Zvijezde više nisu kvadratići u nizovima. Sada su okrugle, a veličina i sjaj im ovise o magnitudi, kao na zvjezdanim kartama. Na nebu su prava zviježđa (Veliki medvjed, Kasiopeja, Labud, Lira, Orion, Lav i Plejade), a oko njih su nasumično rasute slabije zvijezde, i na širokim ekranima. Najsjajnije imaju blagi sjaj i lagano trepere.
 
