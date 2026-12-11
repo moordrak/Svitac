@@ -34,8 +34,8 @@ internal sealed class ScenePlayer : IDisposable
     private readonly object _colLock = new();
     private SceneColors _colors = SceneColors.Identity;
     private volatile float _bass;
-    /// <summary>Brzina scene (1 = normalno) i pomak slike lijevo–desno u % pola širine (-100..100).</summary>
-    public volatile float Speed = 1, Shift;
+    /// <summary>Brzina scene (1 = normalno), pomak slike lijevo–desno u % pola širine (-100..100) i veličina (1 = normalno).</summary>
+    public volatile float Speed = 1, Shift, Zoom = 1;
     private int _pendingUi;
 
     public string Mode { get; private set; }
@@ -163,7 +163,7 @@ internal sealed class ScenePlayer : IDisposable
                 SceneColors col;
                 lock (_colLock) col = _colors;
                 col.Opt = Opt;
-                var f = SceneFrame.For(scene, time, _rw, _rh, Math.Clamp(Shift, -100, 100) / 100f * _rw / 2);
+                var f = SceneFrame.For(scene, time, _rw, _rh, Math.Clamp(Shift, -100, 100) / 100f * _rw / 2, Zoom);
                 if (Mode == "swapchain")
                 {
                     gpu.Render(scene, f, rtv, _rw, _rh, col);

@@ -26,6 +26,12 @@ public static class SceneCatalog
         () => new WavesScene(),
         () => new ParticlesScene(),
         () => new AuroraScene(),
+        () => new PaperWavesScene(),
+        () => new PixelLakeScene(),
+        () => new GalaxyScene(),
+        () => new SynthwaveScene(),
+        () => new BlackHoleScene(),
+        () => new WinterCabinScene(),
         () => new MeadowScene(false),
         () => new MeadowScene(true),
     };

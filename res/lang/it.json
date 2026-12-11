@@ -1098,7 +1098,7 @@
   "Prikaz scene": "Visualizzazione scena",
   "Izravno na grafičkoj kartici": "Direttamente sulla scheda grafica",
   "Kompatibilno (ako se scena ne vidi)": "Compatibile (se la scena non si vede)",
-  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "La scheda grafica disegna la scena dal vivo (Direct3D 11), a piena risoluzione e su tutti gli schermi; i colori seguono l'effetto come per il video. Una risoluzione minore o 30 fotogrammi al secondo risparmiano la scheda grafica. «Spostamento sinistra–destra» sposta tutta la scena, così con uno sfondo su due schermi la figura principale (gatto, leone, ragno…) può stare sullo schermo verticale. Se resta nero, scegli «Compatibile» e invia le righe «Pozadina:» da log.txt.",
+  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu, a „Veličina scene“ ga umanji ako izlazi iz ekrana. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "La scheda grafica disegna la scena dal vivo (Direct3D 11), a piena risoluzione e su tutti gli schermi; i colori seguono l'effetto come per il video. Una risoluzione minore o 30 fotogrammi al secondo risparmiano la scheda grafica. «Spostamento sinistra–destra» sposta tutta la scena, così con uno sfondo su due schermi la figura principale (gatto, leone, ragno…) può stare sullo schermo verticale. Se resta nero, scegli «Compatibile» e invia le righe «Pozadina:» da log.txt. „Dimensione scena“ la rimpicciolisce se esce dallo schermo.",
   "Izvor": "Sorgente",
   "Video ili GIF": "Video o GIF",
   "Animirani GIF": "GIF animata",
@@ -1126,5 +1126,12 @@
   "Mačka (neon)": "Gatto (neon)",
   "Brzina scene": "Velocità scena",
   "Veličina slova": "Dimensione caratteri",
-  "Gustoća": "Densità"
+  "Gustoća": "Densità",
+  "Veličina scene": "Dimensione scena",
+  "Gradijentni valovi": "Onde sfumate",
+  "Pixel-art jezero": "Lago pixel art",
+  "Galaksija": "Galassia",
+  "Synthwave grad": "Città synthwave",
+  "Crna rupa": "Buco nero",
+  "Zimska koliba": "Baita invernale"
 }
