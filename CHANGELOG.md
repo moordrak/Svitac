@@ -2,6 +2,9 @@
 
 # Popis promjena
 
+## v2.23.0
+- **Nove 3D scene: Livada uz jezero i Livada uz jezero (zalazak).** Krajolik u stilu anime igara otvorenog svijeta: planine sa snijegom i plavim sjenama, šume, jezero, veliko stablo i livada puna cvijeća. Scena je originalna, bez likova i mjesta iz postojećih igara. Grafička kartica uživo crta jezero, koje zrcali planine i nebo, s valićima i odsjajima sunca. Krošnja se njiše, preko krajolika klize sjene oblaka, a kroz lišće padaju zrake sunca. Vlati trave i cvijeće njišu se na vjetru, preko livade putuju udari vjetra, a zrakom lete latice, svjetleći pelud, maslačkovo paperje i jato ptica. Petlja traje 8 sekundi i nema vidljivog šava. Inačica sa zalaskom ima sunce koje zalazi između planina, ružičasto-ljubičasto nebo, narančaste rubove oblaka i zlatan trag sunca na vodi.
+
 ## v2.22.1
 - **Aurora: prava zviježđa.** Zvijezde više nisu kvadratići u nizovima. Sada su okrugle, a veličina i sjaj im ovise o magnitudi, kao na zvjezdanim kartama. Na nebu su prava zviježđa (Veliki medvjed, Kasiopeja, Labud, Lira, Orion, Lav i Plejade), a oko njih su nasumično rasute slabije zvijezde, i na širokim ekranima. Najsjajnije imaju blagi sjaj i lagano trepere.
 

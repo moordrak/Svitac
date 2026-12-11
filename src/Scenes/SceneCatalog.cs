@@ -26,6 +26,8 @@ public static class SceneCatalog
         () => new WavesScene(),
         () => new ParticlesScene(),
         () => new AuroraScene(),
+        () => new MeadowScene(false),
+        () => new MeadowScene(true),
     };
 
     private static List<(string Id, string Name)> _list;
