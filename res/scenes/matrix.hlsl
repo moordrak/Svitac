@@ -11,7 +11,7 @@ float3 layer(float2 p, float sz, float bright, float prob, float seed)
     float cw = floor(sz * 0.62) + 2, ch = floor(sz * 1.1);
     float rows = floor(720 / ch) + 1;
     float c = floor(p.x / cw), r = floor(p.y / ch);
-    if ((r + 1) * ch > 720 || r < 0) return 0;
+    // stupac se ponavlja svakih (rows + ln) redaka, pa kiša ide i iznad i ispod 0..720 (uspravni ekran uz vodoravni)
     float2 local = float2(p.x / cw - c, p.y / ch - r);
     float h0 = hash21(float2(c, seed));
     if (h0 >= prob) return 0;
@@ -25,7 +25,8 @@ float3 layer(float2 p, float sz, float bright, float prob, float seed)
         float ph = hash21(ds), n = hash21(ds + 1) < 0.5 ? 1 : 2;
         float ln = 8 + floor(hash21(ds + 2) * max(rows - 8, 1)), sd = hash21(ds + 3);
         float hp = frac(ph + LOOP * n) * (rows + ln);
-        float i = floor(hp) - r;
+        float P = rows + ln, i = floor(hp) - r;
+        i -= floor(i / P) * P;
         if (i < 0 || i >= ln) continue;
         float kdiv = floor(FRAMEK / (i > 0 ? 3 : 1));
         float fl = (flickCell || i == 0) ? fmod(kdiv + floor(sd * 8), 8) : 0;

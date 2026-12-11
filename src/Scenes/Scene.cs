@@ -52,15 +52,19 @@ public abstract class Scene
 
     private bool _inited;
     protected float VisX0 = 0, VisX1 = DesignWidth;
+    /// <summary>Vidljivi raspon y (dizajn); izvan 0..720 kad je pozadina preko uspravnog i vodoravnog ekrana.</summary>
+    protected float VisY0 = 0, VisY1 = DesignHeight;
 
     /// <summary>Pripremi okvir: napuni BaseList, GlowList i Data.</summary>
     public void Frame(SceneFrame f)
     {
         BaseList.Scale = GlowList.Scale = f.Scale;
-        if (!_inited || Math.Abs(VisX0 - f.X0) > 1)
+        if (!_inited || Math.Abs(VisX0 - f.X0) > 1 || Math.Abs(VisY0 - f.Y0) > 1 || Math.Abs(VisY1 - f.Y1) > 1)
         {
             VisX0 = f.X0;
             VisX1 = f.X1;
+            VisY0 = f.Y0;
+            VisY1 = f.Y1;
             Init();
             _inited = true;
         }

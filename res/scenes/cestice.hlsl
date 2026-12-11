@@ -2,7 +2,7 @@
 float3 bg(float2 p, float2 uv)
 {
     float u = p.x / 720, v = p.y / 720, t = LOOP;
-    float3 img = float3(0.03, 0, 0.07) * (1 - v);
+    float3 img = float3(0.03, 0, 0.07) * (1 - saturate(v));
     float x0 = Map.y / -Map.x / 720;            // lijevi rub ekrana u jedinicama visine
     float wv = Map.w / 720;                     // vidljiva širina
     int n = (int)clamp(140 * wv / 1.778, 60, 320);
@@ -13,6 +13,7 @@ float3 bg(float2 p, float2 uv)
         float sp = h3 < 0.5 ? 1 : 2;
         float pr = h4 * 0.006 + 0.003;
         float y = frac(h2 - t * sp) * 1.1 - 0.05;
+        y += round((v - y) / 1.1) * 1.1;        // ponavlja se po visini (uspravni ekran uz vodoravni)
         float x = x0 + h1 * wv + 0.03 * sin(TAU * t * sp + h5 * 6.28);
         float d = length(float2(u - x, v - y));
         if (d > 0.15) continue;

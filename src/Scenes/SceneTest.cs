@@ -42,6 +42,12 @@ public static class SceneTest
                         var px = gpu.RenderToBytes(scene, f, w, h, SceneColors.Identity);
                         Save(px, w, h, Path.Combine(dir, $"{id}-{tag}.png"));
                     }
+                    {
+                        // korisnikov raspored (pola veličine): uspravni 1440×2560 lijevo, vodoravni 2560×1440 desno, centriran okomito;
+                        // scena se smjesti na vodoravni, uspravni dobije produžetak do pune visine
+                        var fd = SceneFrame.For(scene, scene.Period * 0.3, 2000, 1280, 0, 1, new RectangleF(720, 280, 1280, 720));
+                        Save(gpu.RenderToBytes(scene, fd, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-ekrani.png"));
+                    }
                     if (id == "aurora")
                     {
                         // izrez 640×360 iz 2560×1440, povećan 2× (slike u logu se umanjuju 2×, pa se vidi 1:1)
@@ -59,6 +65,14 @@ public static class SceneTest
                         // korisnikov raspored: uspravni ekran lijevo (1440×2560) i vodoravni desno; pola veličine, pomak -64 %
                         var fp = SceneFrame.For(scene, scene.Period * 0.3, 2000, 1280, -0.64f * 1000);
                         Save(gpu.RenderToBytes(scene, fp, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-pomak.png"));
+                    }
+                    if (id == "crna-rupa")
+                    {
+                        // povećano 200 % (donji dio prstena, gdje su bile cik-cak crte)
+                        var fz = SceneFrame.For(scene, scene.Period * 0.3, 1280, 720, 0, 2f);
+                        Save(gpu.RenderToBytes(scene, fz, 1280, 720, SceneColors.Identity), 1280, 720, Path.Combine(dir, $"{id}-zum200.png"));
+                        fz = SceneFrame.For(scene, scene.Period * 0.7, 2560, 1440, 0, 2f);
+                        Save(gpu.RenderToBytes(scene, fz, 2560, 1440, SceneColors.Identity), 2560, 1440, Path.Combine(dir, $"{id}-zum200-1440.png"));
                     }
                     if (id is "pauk" or "glitch-pauk" or "zimska-koliba")
                     {

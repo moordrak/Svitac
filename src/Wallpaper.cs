@@ -30,6 +30,9 @@ public sealed class WallpaperSettings
     public int SceneShift;
     /// <summary>Veličina scene u % (25..200): manje umanji cijelu scenu (npr. da pauk stane na ekran), više je poveća.</summary>
     public int SceneZoom = 100;
+    /// <summary>Preko više ekrana: scena se smjesti na glavni ekran, a ostali (npr. uspravni) dobiju produžetak scene do pune visine.
+    /// false = scena prema cijelom pravokutniku svih ekrana (kao prije 2.25.0).</summary>
+    public bool SceneMainScreen = true;
     /// <summary>Klizači pojedinih scena: "id.ključ" → vrijednost u % (npr. "matrix.velicina").</summary>
     public Dictionary<string, int> SceneOptions = new();
     /// <summary>Glavni video ili animirani GIF (puna putanja).</summary>
@@ -202,6 +205,8 @@ public sealed class VideoWallpaper : IDisposable
         public GifPlayer Gif;
         /// <summary>Generirana scena (Direct3D 11) umjesto videa.</summary>
         public ScenePlayer Scene;
+        /// <summary>Glavni ekran unutar površine (od njezina gornjeg lijevog kuta), za scenu preko više ekrana.</summary>
+        public Rectangle? Main;
         public bool HasContent => Media != null || Gif != null || Scene != null;
         public WM.ScaleTransform Scale;
         public WM.TranslateTransform Shift;
@@ -212,7 +217,7 @@ public sealed class VideoWallpaper : IDisposable
     {
         var sb = new StringBuilder();
         sb.Append(c.Layout).Append('|').Append(c.Embed).Append('|');
-        if (IsScene(c)) sb.Append("scena:").Append(c.Scene).Append('|').Append(c.SceneFps).Append('|').Append(c.SceneQuality).Append('|').Append(c.SceneRender).Append('|');
+        if (IsScene(c)) sb.Append("scena:").Append(c.Scene).Append('|').Append(c.SceneFps).Append('|').Append(c.SceneQuality).Append('|').Append(c.SceneRender).Append(c.SceneMainScreen ? "|glavni" : "").Append('|');
         else sb.Append(c.Video).Append('|');
         foreach (var s in Screen.AllScreens.OrderBy(x => x.DeviceName))
         {
@@ -290,7 +295,7 @@ public sealed class VideoWallpaper : IDisposable
         else
         {
             var all = screens.Select(s => s.Bounds).Aggregate(Rectangle.Union);
-            _surfaces.Add(new Surface { Device = "*", Bounds = all, Video = IsScene(c) ? null : c.Video });
+            _surfaces.Add(new Surface { Device = "*", Bounds = all, Video = IsScene(c) ? null : c.Video, Main = MainScreenIn(screens, all, c) });
         }
 
         string shaderErr = null;
@@ -320,6 +325,21 @@ public sealed class VideoWallpaper : IDisposable
         StartTimers();
         EnsureHueAnalysis();
         RaiseChanged();
+    }
+
+    /// <summary>
+    /// Scena preko svih ekrana: glavni (vodoravni) ekran dobije scenu kao na jednom ekranu, a ostali ekrani njezin produžetak
+    /// (uspravni ekran do pune visine, bez crnih traka). Glavni = Windowsov glavni ekran ako je vodoravan, inače najveći vodoravni.
+    /// </summary>
+    private static Rectangle? MainScreenIn(Screen[] screens, Rectangle all, WallpaperSettings c)
+    {
+        if (!IsScene(c) || !c.SceneMainScreen || screens.Length < 2) return null;
+        var land = screens.Where(x => x.Bounds.Width >= x.Bounds.Height).ToList();
+        var m = land.FirstOrDefault(x => x.Primary) ?? land.OrderByDescending(x => x.Bounds.Width * x.Bounds.Height).FirstOrDefault()
+                ?? screens.FirstOrDefault(x => x.Primary) ?? screens[0];
+        var r = m.Bounds;
+        if (r == all) return null;
+        return new Rectangle(r.X - all.X, r.Y - all.Y, r.Width, r.Height);
     }
 
     private void CreateSurface(Surface s, WE.PixelShader shader, IntPtr insertAfter)
@@ -358,13 +378,13 @@ public sealed class VideoWallpaper : IDisposable
             s.Source.RootVisual = sroot;
             PlaceWindows(s, pt, layer, insertAfter);
             string mode = c.SceneRender == "wpf" ? "wpf" : "swapchain";
-            var sp = new ScenePlayer(c.Scene, s.Device, s.Bounds.Width, s.Bounds.Height, c.SceneFps, c.SceneQuality, _dispatcher);
+            var sp = new ScenePlayer(c.Scene, s.Device, s.Bounds.Width, s.Bounds.Height, c.SceneFps, c.SceneQuality, _dispatcher, s.Main);
             try { sp.Start(s.Source.Handle, sroot, mode); }
             catch (Exception ex) when (mode == "swapchain")
             {
                 Log.Write("Pozadina: izravni prikaz scene nije uspio, prelazim na kompatibilni – " + ex.Message);
                 sp.Dispose();
-                sp = new ScenePlayer(c.Scene, s.Device, s.Bounds.Width, s.Bounds.Height, c.SceneFps, c.SceneQuality, _dispatcher);
+                sp = new ScenePlayer(c.Scene, s.Device, s.Bounds.Width, s.Bounds.Height, c.SceneFps, c.SceneQuality, _dispatcher, s.Main);
                 sp.Start(s.Source.Handle, sroot, "wpf");
             }
             s.Scene = sp;

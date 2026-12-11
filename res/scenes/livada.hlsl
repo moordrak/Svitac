@@ -6,8 +6,10 @@
 // izvan pečenog raspona (vrlo široki ekrani) slika se zrcali
 float mirrorU(float u) { return 1 - abs(1 - 2 * frac(u * 0.5)); }
 float mirrorX(float ox) { return mirrorU((ox + 240) / 1440) * 1440 - 240; }
-float3 t0o(float2 o) { return Tex0.SampleLevel(SL, float2(mirrorU((o.x + 240) / 1440), o.y / 540), 0).rgb; }
-float4 t1o(float2 o) { return Tex1.SampleLevel(SL, float2(mirrorU((o.x + 240) / 1440), o.y / 540), 0); }
+// ispod slike (uspravni ekran uz vodoravni) tlo livade se nastavlja: pojas trave 450..540 zrcali se naizmjence
+float groundY(float y) { return y <= 540 ? y : 540 - mirrorU((y - 540) / 90) * 90; }
+float3 t0o(float2 o) { return Tex0.SampleLevel(SL, float2(mirrorU((o.x + 240) / 1440), groundY(o.y) / 540), 0).rgb; }
+float4 t1o(float2 o) { return Tex1.SampleLevel(SL, float2(mirrorU((o.x + 240) / 1440), groundY(o.y) / 540), 0); }
 float shoreAt(float px)
 {
     int i = clamp((int)(px + 320), 0, 1919);
@@ -24,8 +26,8 @@ float sway(float2 o)
 float4 treeO(float2 o)
 {
     float dx = sway(o);
-    float2 t = float2((o.x - dx - 600) / 600, o.y / 540);
-    if (t.x < 0 || t.x > 1 || t.y > 1) return 0;
+    float2 t = float2((o.x - dx - 600) / 600, min(o.y / 540, 0.998));   // ispod slike deblo ide dalje
+    if (t.x < 0 || t.x > 1) return 0;
     return Tex2.SampleLevel(SL, t, 0);
 }
 float fbm4(float2 p)
@@ -101,6 +103,6 @@ float3 post(float2 uv, float2 p)
     float l = dot(c, 1.0 / 3);
     c = l + (c - l) * 1.12;
     float cx = (Res.x * 0.5 - Map.y) / Map.x * 0.75, hw = Map.w * 0.75 * 0.65;
-    float v = 1 - 0.22 * (pow((o.x - cx) / hw, 2) + pow((o.y - 270) / 405, 2));
+    float v = 1 - 0.22 * (pow((o.x - cx) / hw, 2) + pow((clamp(o.y, 0, 540) - 270) / 405, 2));
     return max(c * v, 0);
 }

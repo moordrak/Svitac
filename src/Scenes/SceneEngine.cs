@@ -481,11 +481,16 @@ public struct SceneFrame
     /// <summary>Vidljivi raspon x u jedinicama dizajna (lijevi i desni rub ekrana).</summary>
     public float X0 => -OffX / Scale;
     public float X1 => X0 + DesignW;
+    /// <summary>Vidljivi raspon y u jedinicama dizajna (gornji i donji rub); na uspravnom ekranu uz vodoravni ide i ispod 0 i preko 720.</summary>
+    public float Y0 => -OffY / Scale;
+    public float Y1 => Y0 + DesignH;
     public float Rand0, Rand1, Rand2, Rand3;
 
     /// <param name="shiftPx">Pomak slike udesno u pikselima (negativno = ulijevo), npr. da glavni lik dođe na drugi ekran.</param>
     /// <param name="zoom">Veličina scene (1 = dizajn 1280×720 ispunjava visinu ekrana; manje = cijela scena manja, oko sredine).</param>
-    public static SceneFrame For(Scene s, double seconds, int w, int h, float shiftPx = 0, float zoom = 1)
+    /// <param name="main">Glavni ekran unutar pozadine (pikseli crtanja): dizajn 1280×720 smjesti se na njega (visina dizajna = visina
+    /// glavnog ekrana), a ostali ekrani prikazuju produžetak scene lijevo, desno, iznad i ispod. Null = cijela površina.</param>
+    public static SceneFrame For(Scene s, double seconds, int w, int h, float shiftPx = 0, float zoom = 1, System.Drawing.RectangleF? main = null)
     {
         var f = new SceneFrame { Time = seconds };
         f.Loop = s.Period > 0 ? (seconds / s.Period) % 1.0 : 0;
@@ -498,6 +503,14 @@ public struct SceneFrame
         f.OffX = (w - Scene.DesignWidth * f.Scale) / 2 + shiftPx;
         // umanjena scena ostaje u sredini po visini (vidi se i iznad 0 i ispod 720)
         f.OffY = (h - Scene.DesignHeight * f.Scale) / 2;
+        if (main is { Width: > 0, Height: > 0 } m)
+        {
+            f.Scale = m.Height / Scene.DesignHeight * zoom;
+            f.DesignW = w / f.Scale;
+            f.DesignH = h / f.Scale;
+            f.OffX = m.X + (m.Width - Scene.DesignWidth * f.Scale) / 2 + shiftPx;
+            f.OffY = m.Y + (m.Height - Scene.DesignHeight * f.Scale) / 2;
+        }
         var r = new Random((int)(seconds * 12) & 0x7fffffff);
         f.Rand0 = (float)r.NextDouble(); f.Rand1 = (float)r.NextDouble(); f.Rand2 = (float)r.NextDouble(); f.Rand3 = (float)r.NextDouble();
         return f;
