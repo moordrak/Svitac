@@ -4,7 +4,7 @@
 
 # SVITAC
 
-Lagan program za RGB osvjetljenje i makroe na Windowsima 10/11 (prije *G815 Studio*). Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury**, uređajima **ASUS Aura, MSI Mystic Light, Corsair i Razer Chroma** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**, a u **Google Homeu** se pojavi kao Matter svjetlo. Svi uređaji prate iste efekte.
+Program za RGB osvjetljenje i makroe na Windowsima 10/11. Upravlja tipkovnicom **Logitech G815 LIGHTSYNC**, mišem **Logitech G502 X PLUS** (i drugim Logitechovim RGB miševima), **ASRock Polychrome** rasvjetom na matičnoj ploči (ARGB i RGB headeri) i memorijom **Kingston Fury**, uređajima **ASUS Aura, MSI Mystic Light, Corsair i Razer Chroma** te LED trakama s **WLED** kontrolerom na mreži i lampama iz **Home Assistanta**, a u **Google Homeu** se pojavi kao Matter svjetlo. Svi uređaji prate iste efekte.
 
 SVITAC upravlja osvjetljenjem svake tipke, efektima, makroima na G tipkama i profilima. Živi kao mala ikona u trayu, bez servisa u pozadini i bez telemetrije. Nema vanjskih ovisnosti: uređajima upravlja izravno preko USB-a (Logitechov HID++ 2.0 protokol) i SMBus-a, na isti način kao OpenRGB.
 
@@ -67,7 +67,7 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 
 ![Lampe](docs/screenshots/lampe.png)
 
-### Google Home (Matter, nije isprobano na uređajima)
+### Google Home (Matter)
 - **SVITAC kao Matter uređaj:** stranica *Google Home* pokrene mali most (`svitac-matter.exe`, [matter.js](https://github.com/matter-js/matter.js)) koji se Google Homeu predstavi preko Wi-Fi mreže, bez Home Assistanta i bez Threada.
 - **Svjetlo u boji:** paljenje i gašenje sve rasvjete, svjetlina profila i boja („Hey Google, set Svitac to red“). Boja privremeno oboji sve jednom bojom; promjena u SVITCU vraća efekt profila.
 - **Efekti kao prekidači:** odabrani efekti (zadano Duga, Disanje, Izmjena boja, Vatra, Aurora, Spektar) su zasebni uređaji s imenom po želji („Hey Google, turn on Vatra“). Efektu se može dati i paleta („turn on Matrix forest“).
