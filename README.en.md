@@ -96,6 +96,7 @@ Before the first launch, fully close Logitech G HUB, including from the tray.
 
 ### Macros
 - **G1–G5 in three banks (M1/M2/M3):** 15 macros per profile.
+- **G key actions:** instead of a macro, a key can cycle effects, palettes or 3D scenes, select a device (it breathes quickly) and turn it off or on with a double press, or change brightness (press up, double press down).
 - **Mouse button macros:** every G502 X PLUS button (except left and right) has its own macro, independent of the bank. The button runs it once you assign it the *SVITAC: this button's macro* action on the *Mouse* page.
 - **A page organised by device:** a *Keyboard* tile (banks and G1–G5), a *Mouse* tile (mouse buttons), a recording bar and, below it, a large panel with the contents of the selected macro.
 - **Steps:** key or key combination, key down/up, delay, type text (including č/ć/š/đ/ž), run a program, **HTTP request** (e.g. a Home Assistant webhook) and **value input**.

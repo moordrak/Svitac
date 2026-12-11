@@ -94,6 +94,7 @@ Prije prvog pokretanja potpuno zatvori Logitech G HUB, i iz traya.
 
 ### Makroi
 - **G1–G5 u tri banke (M1/M2/M3):** 15 makroa po profilu.
+- **Radnje G tipki:** umjesto makroa tipka može mijenjati efekte, palete ili 3D scene u krug, odabrati uređaj (brzo zadiše) i dvostrukim pritiskom ga ugasiti ili upaliti, ili mijenjati svjetlinu (pritisak gore, dvostruki pritisak dolje).
 - **Makroi tipki miša:** svaka tipka miša G502 X PLUS (osim lijeve i desne) ima svoj makro, neovisno o banci. Tipka ga pokreće kad joj na stranici *Miš* dodijeliš radnju *SVITAC: makro ove tipke*.
 - **Stranica po uređajima:** pločica *Tipkovnica* (banke i G1–G5), pločica *Miš* (tipke miša), traka za snimanje i ispod nje veliki prozor sa sadržajem odabranog makroa.
 - **Koraci:** tipka ili kombinacija, spusti/otpusti, kašnjenje, upiši tekst (i č/ć/š/đ/ž), pokreni program, **HTTP poziv** (npr. Home Assistant webhook) i **unos vrijednosti**.

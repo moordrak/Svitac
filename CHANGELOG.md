@@ -2,6 +2,15 @@
 
 # Popis promjena
 
+## v2.27.0
+- **Radnje za G tipke.** U uređivaču makroa (stranica *Makroi*) novi izbornik *Tipka radi:* određuje radi li tipka obični makro ili upravlja SVITCEM. Isto vrijedi i za tipke miša s vlastitim makroom.
+  - *Sljedeći efekt*: svaki pritisak uključi sljedeći efekt, nakon zadnjeg kreće ispočetka.
+  - *Sljedeća paleta boja*: svaki pritisak oboji efekt koji svijetli sljedećom paletom (ugrađene, pa vlastite), u krug.
+  - *Sljedeća 3D scena*: svaki pritisak uključi sljedeću generiranu 3D scenu pozadine, u krug. Ako je pozadina ugašena, prvi pritisak je upali.
+  - *Uređaj: odabir i gašenje*: jedan pritisak odabere sljedeći spojeni uređaj (tipkovnica, miš, ASRock, memorija, svaki WLED i svaki ostali RGB uređaj posebno) i on dvaput brzo zadiše, i kad je ugašen, pa se vrati u svoje stanje. Dva brza pritiska ugase ili upale odabrani uređaj. Nakon stanke od 8 sekundi prvi pritisak samo ponovno pokaže odabrani uređaj.
+  - *Svjetlina: gore / dolje*: jedan pritisak pojača svjetlinu za 10 %, dva brza pritiska je smanje za 10 % (najmanje 5 %).
+  - Dva pritiska unutar 350 ms broje se kao dvostruki pritisak, pa se jedan pritisak kod uređaja i svjetline izvede s tim malim zakašnjenjem. Radnje se upisuju u log s oznakom „G tipke:“.
+
 ## v2.26.0
 - **Nove 3D scene: Samuraj pod Fujijem, Samuraj i trešnja i Samuraj i lanac planina.** Scene u stilu samurajskih filmova, složene po fotografskom pravilu trećina. Crni samuraj sa stožastim šeširom kasa stoji na rubu polja riže, iz profila, okrenut prema velikom zalazećem suncu, a za pojasom ima katanu i wakizashi. Iza njega je Fuji u magli. U prvoj sceni prevladavaju žarko crvena i crna boja. U drugoj je žuto sunce na narančastom nebu, samuraj sjedi, a uz njega je trešnja u obliku bonsaija s crvenim cvjetovima i granom iznad njega. Treća je kao druga, ali sunce zalazi između vrhova lanca planina koji tonu u izmaglicu. Riža se njiše u valovima vjetra, magla plovi, sunce lagano diše, vrpce šešira lepršaju, a zrakom lebde žar i latice. Petlja traje 6 sekundi i nema vidljivog šava, a scene se nastavljaju i na širokim te uspravnim ekranima.
 

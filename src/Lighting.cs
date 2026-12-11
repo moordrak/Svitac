@@ -624,19 +624,94 @@ public sealed class LightingEngine : IDisposable
     /// <summary>Uređaji isključeni iz efekata (izbornik ikone u traci): njihove LED-ice ostaju ugašene.</summary>
     public volatile bool KbExcluded, MouseExcluded, PcExcluded, RamExcluded, WledExcluded, RgbExcluded;
 
-    private void ApplyExclusions()
+    /// <summary>Pojedini WLED i RGB uređaji isključeni iz efekata ("wled:&lt;id&gt;", "rgb:&lt;id&gt;").</summary>
+    private volatile HashSet<string> _excludedGroups = new();
+
+    public void SetExcludedGroups(IEnumerable<string> ids) => _excludedGroups = new HashSet<string>(ids ?? Array.Empty<string>());
+
+    // istaknuti uređaj (G tipka "Uređaj"): kratko brzo zadiše, i kad je ugašen, pa se vrati u svoje stanje
+    private string _hlDevice;
+    private double _hlStart, _hlEnd;
+
+    /// <summary>Uređaj ("kb", "mouse", "pc", "ram", "wled:&lt;id&gt;", "rgb:&lt;id&gt;") dvaput brzo zadiše.</summary>
+    public void Highlight(string device, double seconds = 1.6)
     {
-        int[] mz, pz, rz;
-        (string Device, int[] Zones)[] wz, gz;
-        lock (_lock) { mz = _mouseZones; pz = _pcZones; rz = _ramZones; wz = _wledGroups; gz = _rgbGroups; }
-        if (KbExcluded)
-            for (int z = 0; z < FirstVirtualZone && z < _frame.Length; z++)
-                if (!_mouseZone[z]) _frame[z] = Color.Black;
-        if (MouseExcluded) foreach (int z in mz) _frame[z] = Color.Black;
-        if (PcExcluded) foreach (int z in pz) _frame[z] = Color.Black;
-        if (RamExcluded) foreach (int z in rz) _frame[z] = Color.Black;
-        if (WledExcluded) foreach (var g in wz) foreach (int z in g.Zones) _frame[z] = Color.Black;
-        if (RgbExcluded) foreach (var g in gz) foreach (int z in g.Zones) _frame[z] = Color.Black;
+        lock (_lock)
+        {
+            _hlDevice = device;
+            _hlStart = _clock.Elapsed.TotalSeconds;
+            _hlEnd = _hlStart + seconds;
+        }
+    }
+
+    private int[] ZonesOf(string device, LightKey[] keys)
+    {
+        lock (_lock)
+        {
+            switch (device)
+            {
+                case "kb": return keys.Where(k => k.Zone < FirstVirtualZone && !_mouseZone[k.Zone]).Select(k => (int)k.Zone).Distinct().ToArray();
+                case "mouse": return _mouseZones;
+                case "pc": return _pcZones;
+                case "ram": return _ramZones;
+            }
+            foreach (var g in _wledGroups) if (g.Device == device) return g.Zones;
+            foreach (var g in _rgbGroups) if (g.Device == device) return g.Zones;
+        }
+        return Array.Empty<int>();
+    }
+
+    private void ApplyExclusions(LightKey[] keys, bool rendered)
+    {
+        // istaknuti uređaj: boje se pamte prije gašenja isključenih uređaja
+        int[] hz = null;
+        Color[] hc = null;
+        double f = 0;
+        string hd;
+        double hs, he;
+        lock (_lock) { hd = _hlDevice; hs = _hlStart; he = _hlEnd; }
+        if (hd != null)
+        {
+            double now = _clock.Elapsed.TotalSeconds;
+            if (now < he)
+            {
+                hz = ZonesOf(hd, keys);
+                hc = new Color[hz.Length];
+                for (int i = 0; i < hz.Length; i++) hc[i] = hz[i] < _frame.Length ? _frame[hz[i]] : Color.Black;
+                // dva brza udaha: tamno → puno → tamno
+                f = 0.06 + 0.94 * (0.5 - 0.5 * Math.Cos(2 * Math.PI * (now - hs) / ((he - hs) / 2)));
+            }
+            else lock (_lock) { if (_hlDevice == hd) _hlDevice = null; }
+        }
+
+        if (rendered)
+        {
+            int[] mz, pz, rz;
+            (string Device, int[] Zones)[] wz, gz;
+            lock (_lock) { mz = _mouseZones; pz = _pcZones; rz = _ramZones; wz = _wledGroups; gz = _rgbGroups; }
+            var ex = _excludedGroups;
+            if (KbExcluded)
+                for (int z = 0; z < FirstVirtualZone && z < _frame.Length; z++)
+                    if (!_mouseZone[z]) _frame[z] = Color.Black;
+            if (MouseExcluded) foreach (int z in mz) _frame[z] = Color.Black;
+            if (PcExcluded) foreach (int z in pz) _frame[z] = Color.Black;
+            if (RamExcluded) foreach (int z in rz) _frame[z] = Color.Black;
+            foreach (var g in wz)
+                if (WledExcluded || ex.Contains(g.Device)) foreach (int z in g.Zones) _frame[z] = Color.Black;
+            foreach (var g in gz)
+                if (RgbExcluded || ex.Contains(g.Device)) foreach (int z in g.Zones) _frame[z] = Color.Black;
+        }
+
+        if (hz == null) return;
+        for (int i = 0; i < hz.Length; i++)
+        {
+            if (hz[i] >= _frame.Length) continue;
+            var c = hc[i];
+            int m = Math.Max(c.R, Math.Max(c.G, c.B));
+            // ugašen uređaj (ili vrlo tamna boja) diše bijelo, upaljen svojom bojom punom jačinom
+            c = m < 40 ? Color.White : ColorUtil.Scale(c, 255.0 / m);
+            _frame[hz[i]] = ColorUtil.Scale(c, f);
+        }
     }
 
     public void SetKeys(IEnumerable<KeyDef> defs)
@@ -803,8 +878,9 @@ public sealed class LightingEngine : IDisposable
                 {
                     _renderer.Render(cfg, keys, bas, _clock.Elapsed.TotalSeconds, _frame);
                     if (MoodWanted) UpdateMood(keys);
-                    ApplyExclusions();
+                    ApplyExclusions(keys, true);
                 }
+                else ApplyExclusions(keys, false);   // i kad je sve ugašeno, istaknuti uređaj zadiše
             }
             catch (Exception ex)
             {

@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace Svitac;
 
 /// <summary>Središnja logika: povezuje tipkovnicu, efekte, makroe, profile i postavke. Živi na UI niti.</summary>
-public sealed class AppController : IDisposable
+public sealed partial class AppController : IDisposable
 {
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
@@ -589,6 +589,7 @@ public sealed class AppController : IDisposable
             {
                 var m = GetOrCreateMacro(EffectiveProfile, Bank, g);
                 m.Steps = steps;
+                m.Action = MacroAction.Steps;   // snimljeni slijed zamjenjuje radnju tipke
                 if (string.IsNullOrWhiteSpace(m.Name)) m.Name = L.F("Snimljeno {0:dd.MM. HH:mm}", DateTime.Now);
                 SaveSoon();
                 MacrosChanged?.Invoke();
@@ -597,12 +598,15 @@ public sealed class AppController : IDisposable
             StateChanged?.Invoke();
             return;
         }
-        Player.OnKeyDown(g, GetMacro(EffectiveProfile, Bank, g));
+        var gm = GetMacro(EffectiveProfile, Bank, g);
+        if (RunMacroAction(g, gm)) return;
+        Player.OnKeyDown(g, gm);
     }
 
     private void OnGKeyUp(int g)
     {
-        Player.OnKeyUp(g, GetMacro(EffectiveProfile, Bank, g));
+        var gm = GetMacro(EffectiveProfile, Bank, g);
+        if (gm?.Action is null or MacroAction.Steps) Player.OnKeyUp(g, gm);
     }
 
     private void OnMr()
@@ -689,6 +693,7 @@ public sealed class AppController : IDisposable
         Engine.RamExcluded = IsExcluded("ram");
         Engine.WledExcluded = IsExcluded("wled");
         Engine.RgbExcluded = IsExcluded("rgb");
+        Engine.SetExcludedGroups(Settings.ExcludedDevices.Where(d => d.StartsWith("wled:", StringComparison.Ordinal) || d.StartsWith("rgb:", StringComparison.Ordinal)));
         Engine.ForceResend();
         ApplySolidModes();
     }
@@ -726,14 +731,20 @@ public sealed class AppController : IDisposable
                 case ActPrevEffect: StepEffect(-1); break;
                 case ActNextBank: SetBank(Bank % 3 + 1); break;
                 case ActNextFanProfile: NextFanProfile(); break;
-                case ActMouseMacro: Player.OnKeyDown(MouseMacroSlot(e.Vk), GetMouseMacro(EffectiveProfile, role)); break;
+                case ActMouseMacro:
+                {
+                    var mm = GetMouseMacro(EffectiveProfile, role);
+                    if (!RunMacroAction(MouseMacroSlot(e.Vk), mm)) Player.OnKeyDown(MouseMacroSlot(e.Vk), mm);
+                    break;
+                }
             }
         }
         else
         {
             _mouseKeysHeld.Remove(e.Vk);
             if (act.Code is >= 1 and <= 5) OnGKeyUp(act.Code);
-            else if (act.Code == ActMouseMacro) Player.OnKeyUp(MouseMacroSlot(e.Vk), GetMouseMacro(EffectiveProfile, role));
+            else if (act.Code == ActMouseMacro && GetMouseMacro(EffectiveProfile, role) is { Action: MacroAction.Steps } mm)
+                Player.OnKeyUp(MouseMacroSlot(e.Vk), mm);
         }
         return true;
     }
