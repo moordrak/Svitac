@@ -34,6 +34,9 @@ public static class SceneCatalog
         () => new WinterCabinScene(),
         () => new MeadowScene(false),
         () => new MeadowScene(true),
+        () => new SamuraiScene(0),
+        () => new SamuraiScene(1),
+        () => new SamuraiScene(2),
     };
 
     private static List<(string Id, string Name)> _list;
