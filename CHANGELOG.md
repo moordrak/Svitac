@@ -2,6 +2,9 @@
 
 # Popis promjena
 
+## v2.22.1
+- **Aurora: prava zviježđa.** Zvijezde više nisu kvadratići u nizovima. Sada su okrugle, a veličina i sjaj im ovise o magnitudi, kao na zvjezdanim kartama. Na nebu su prava zviježđa (Veliki medvjed, Kasiopeja, Labud, Lira, Orion, Lav i Plejade), a oko njih su nasumično rasute slabije zvijezde, i na širokim ekranima. Najsjajnije imaju blagi sjaj i lagano trepere.
+
 ## v2.22.0
 - **Brzina 3D scena.** Pod *Generirana 3D scena* je novi klizač *Brzina scene* (25–300 %), koji ubrzava ili usporava cijelu animaciju. Mijenja se uživo, bez ponovnog pokretanja pozadine.
 - **Pomak scene lijevo–desno.** Klizač *Pomak lijevo–desno* (−100 do +100 %) pomiče cijelu scenu, pa se glavni lik (npr. *Mačka (neon)*, *Lav (neon)*, *Mačka u cvijeću*) na pozadini rastegnutoj preko dva ekrana može smjestiti na uspravni ekran. Scena se s druge strane nastavlja kao i dosad na širokim ekranima.

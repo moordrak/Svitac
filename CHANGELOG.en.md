@@ -4,6 +4,9 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.22.1
+- **Aurora: real constellations.** The stars are no longer squares in rows. They are now round, sized and brightened by magnitude like on star charts. The sky shows real constellations (Ursa Major, Cassiopeia, Cygnus, Lyra, Orion, Leo and the Pleiades), surrounded by randomly scattered fainter stars, on wide screens too. The brightest ones have a soft glow and twinkle gently.
+
 ## v2.22.0
 - **3D scene speed.** Under *Generated 3D scene* there is a new *Scene speed* slider (25–300 %) that speeds up or slows down the whole animation. It changes live, without restarting the wallpaper.
 - **Shift the scene left–right.** The *Shift left–right* slider (−100 to +100 %) moves the whole scene, so on a wallpaper spanning two screens the main figure (e.g. *Cat (neon)*, *Lion (neon)*, *Cat among flowers*) can sit on the vertical screen. The scene keeps extending on the other side, as on wide screens.
