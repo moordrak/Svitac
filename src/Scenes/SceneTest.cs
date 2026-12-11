@@ -66,6 +66,14 @@ public static class SceneTest
                         var fp = SceneFrame.For(scene, scene.Period * 0.3, 2000, 1280, -0.64f * 1000);
                         Save(gpu.RenderToBytes(scene, fp, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-pomak.png"));
                     }
+                    if (id == "crna-rupa")
+                    {
+                        // povećano 200 % (donji dio prstena, gdje su bile cik-cak crte)
+                        var fz = SceneFrame.For(scene, scene.Period * 0.3, 1280, 720, 0, 2f);
+                        Save(gpu.RenderToBytes(scene, fz, 1280, 720, SceneColors.Identity), 1280, 720, Path.Combine(dir, $"{id}-zum200.png"));
+                        fz = SceneFrame.For(scene, scene.Period * 0.7, 2560, 1440, 0, 2f);
+                        Save(gpu.RenderToBytes(scene, fz, 2560, 1440, SceneColors.Identity), 2560, 1440, Path.Combine(dir, $"{id}-zum200-1440.png"));
+                    }
                     if (id is "pauk" or "glitch-pauk" or "zimska-koliba")
                     {
                         // klizač „Veličina scene“: 50 % (cijela scena umanjena, oko sredine)

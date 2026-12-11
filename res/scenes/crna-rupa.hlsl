@@ -12,19 +12,28 @@ void hitAt(Texture2D TX, Texture2D TZ, float2 p, out float2 xz, out float w, out
     float2 t = p * (1600.0 / 1280) - 0.5;
     float2 i0 = floor(t), f = t - i0;
     xz = 0; w = 0; dop = 0;
-    float ws = 0;
+    float2 h[4]; float v[4], dp[4];
+    float best = -1; float2 ref = 0;
     [unroll] for (int k = 0; k < 4; k++)
     {
         int2 o = int2(k & 1, k >> 1);
         int2 ij = clamp(int2(i0) + o, int2(0, 0), int2(1599, 899));
         float wt = (o.x ? f.x : 1 - f.x) * (o.y ? f.y : 1 - f.y);
         float4 a = TX.Load(int3(ij, 0)), b = TZ.Load(int3(ij, 0));
-        float v = a.b * wt;
-        xz += float2(dec16(a), dec16(b)) * v;
-        dop += b.b * 4 * v;
-        ws += v;
+        h[k] = float2(dec16(a), dec16(b));
+        v[k] = a.b * wt;
+        dp[k] = b.b * 4;
+        w += v[k];
+        if (v[k] > best) { best = v[k]; ref = h[k]; }
     }
-    w = ws;
+    // susjedni pikseli tablice mogu pogoditi sasvim druga mjesta diska (rub luka, preklop): miješaju se samo bliski
+    // pogoci, inače bi prosjek dao točku između njih i tanku cik-cak crtu preko prstena
+    float ws = 0;
+    [unroll] for (int k = 0; k < 4; k++)
+    {
+        float m = v[k] * (distance(h[k], ref) < 0.35 ? 1 : 0);
+        xz += h[k] * m; dop += dp[k] * m; ws += m;
+    }
     if (ws > 1e-4) { xz /= ws; dop /= ws; }
 }
 
