@@ -484,17 +484,20 @@ public struct SceneFrame
     public float Rand0, Rand1, Rand2, Rand3;
 
     /// <param name="shiftPx">Pomak slike udesno u pikselima (negativno = ulijevo), npr. da glavni lik dođe na drugi ekran.</param>
-    public static SceneFrame For(Scene s, double seconds, int w, int h, float shiftPx = 0)
+    /// <param name="zoom">Veličina scene (1 = dizajn 1280×720 ispunjava visinu ekrana; manje = cijela scena manja, oko sredine).</param>
+    public static SceneFrame For(Scene s, double seconds, int w, int h, float shiftPx = 0, float zoom = 1)
     {
         var f = new SceneFrame { Time = seconds };
         f.Loop = s.Period > 0 ? (seconds / s.Period) % 1.0 : 0;
         f.Frame = (int)Math.Floor(f.Loop * s.Frames);
-        f.Scale = h / (float)Scene.DesignHeight;
+        zoom = Math.Clamp(zoom, 0.25f, 2f);
+        f.Scale = h / (float)Scene.DesignHeight * zoom;
         f.DesignW = w / f.Scale;
-        f.DesignH = Scene.DesignHeight;
+        f.DesignH = h / f.Scale;
         // dizajn 1280×720 u sredini; na širim ekranima vidi se i lijevo (x < 0) i desno (x > 1280)
         f.OffX = (w - Scene.DesignWidth * f.Scale) / 2 + shiftPx;
-        f.OffY = 0;
+        // umanjena scena ostaje u sredini po visini (vidi se i iznad 0 i ispod 720)
+        f.OffY = (h - Scene.DesignHeight * f.Scale) / 2;
         var r = new Random((int)(seconds * 12) & 0x7fffffff);
         f.Rand0 = (float)r.NextDouble(); f.Rand1 = (float)r.NextDouble(); f.Rand2 = (float)r.NextDouble(); f.Rand3 = (float)r.NextDouble();
         return f;

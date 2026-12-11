@@ -16,8 +16,8 @@ internal sealed class WallpaperPage : Panel
     private FlowLayoutPanel _videoRows, _sceneRows, _sceneOpts;
     private string _sceneOptsFor;
     private FlowLayoutPanel _manualRows, _screenList, _followRows;
-    private TrackBar _sceneSpeed, _sceneShift;
-    private Label _sceneSpeedLbl, _sceneShiftLbl;
+    private TrackBar _sceneSpeed, _sceneShift, _sceneZoom;
+    private Label _sceneSpeedLbl, _sceneShiftLbl, _sceneZoomLbl;
     private TrackBar _zoom, _offX, _offY, _strength, _videoHue, _tint, _hue, _sat, _bri, _con;
     private Label _zoomLbl, _offXLbl, _offYLbl, _strengthLbl, _videoHueLbl, _tintLbl, _hueLbl, _satLbl, _briLbl, _conLbl;
     private Panel _videoHueSwatch, _tintSwatch;
@@ -170,6 +170,7 @@ internal sealed class WallpaperPage : Panel
         _sceneOpts = Ui.Flow(FlowDirection.TopDown);
         _sceneRows.Controls.Add(_sceneOpts);
         _sceneRows.Controls.Add(SliderRow(L.T("Pomak lijevo–desno"), -100, 100, out _sceneShift, out _sceneShiftLbl, x => S.SceneShift = x, x => $"{x:+0;-0;0} %"));
+        _sceneRows.Controls.Add(SliderRow(L.T("Veličina scene"), 25, 200, out _sceneZoom, out _sceneZoomLbl, x => S.SceneZoom = x, x => $"{x} %"));
         var sm = Ui.Flow();
         sm.Controls.Add(Caption(L.T("Prikaz scene")));
         _sceneRender = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280, Margin = new Padding(3, 5, 14, 3) };
@@ -177,7 +178,7 @@ internal sealed class WallpaperPage : Panel
         _sceneRender.SelectedIndexChanged += (_, _) => { if (!_loading && _sceneRender.SelectedIndex >= 0) { S.SceneRender = SceneRenders[_sceneRender.SelectedIndex].Id; Changed(true); } };
         sm.Controls.Add(_sceneRender);
         _sceneRows.Controls.Add(sm);
-        _sceneRows.Controls.Add(Note(L.T("Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.")));
+        _sceneRows.Controls.Add(Note(L.T("Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu, a „Veličina scene“ ga umanji ako izlazi iz ekrana. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.")));
         v.Controls.Add(_sceneRows);
         flow.Controls.Add(Ui.Group(L.T("Izvor"), v));
 
@@ -480,7 +481,7 @@ internal sealed class WallpaperPage : Panel
             _sceneFps.SelectedIndex = Math.Max(0, Array.IndexOf(FpsChoices, s.SceneFps));
             _sceneQuality.SelectedIndex = Math.Max(0, Array.IndexOf(QualityChoices, s.SceneQuality));
             _sceneRender.SelectedIndex = s.SceneRender == "wpf" ? 1 : 0;
-            Set(_sceneSpeed, s.SceneSpeed); Set(_sceneShift, s.SceneShift);
+            Set(_sceneSpeed, s.SceneSpeed); Set(_sceneShift, s.SceneShift); Set(_sceneZoom, s.SceneZoom);
             RebuildSceneOptions();
             ShowSource();
             _span.Checked = s.Layout != "each";

@@ -60,6 +60,12 @@ public static class SceneTest
                         var fp = SceneFrame.For(scene, scene.Period * 0.3, 2000, 1280, -0.64f * 1000);
                         Save(gpu.RenderToBytes(scene, fp, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-pomak.png"));
                     }
+                    if (id is "pauk" or "glitch-pauk" or "zimska-koliba")
+                    {
+                        // klizač „Veličina scene“: 50 % (cijela scena umanjena, oko sredine)
+                        var fz = SceneFrame.For(scene, scene.Period * 0.3, 1280, 720, 0, 0.5f);
+                        Save(gpu.RenderToBytes(scene, fz, 1280, 720, SceneColors.Identity), 1280, 720, Path.Combine(dir, $"{id}-zum50.png"));
+                    }
                     report.Add($"{id}: u redu ({sw.ElapsedMilliseconds} ms za 3 slike)");
                 }
                 catch (Exception ex)
