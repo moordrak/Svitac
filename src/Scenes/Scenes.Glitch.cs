@@ -27,7 +27,7 @@ internal abstract class GlitchScene : Scene
         K = f.Frame;
         T = (float)(f.Loop * Math.PI * 2);
         // podloga maske (crno), pa životinja
-        GlowList.Rect(VisX0 - 10, -10, VisX1 + 10, DesignHeight + 10, Off);
+        GlowList.Rect(VisX0 - 10, Math.Min(-10, VisY0 - 10), VisX1 + 10, Math.Max(DesignHeight + 10, VisY1 + 10), Off);
         Mask();
         // glitch: okviri 5, 6 i 17 od svaka 24; trake pomaknute lijevo-desno
         bool gl = (K % 24) is 5 or 6 or 17;

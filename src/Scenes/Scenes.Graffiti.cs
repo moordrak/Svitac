@@ -57,6 +57,28 @@ internal abstract class GraffitiScene : Scene
             Strokes.Add((x, y, x + L * MathF.Cos(a), y + L * MathF.Sin(a), new[] { RED, BLK, RED, YEL }[R0.Next(4)], R0.Next(8, 18)));
         }
         for (int i = 0; i < (int)(8 * wide); i++) Dr.Add(((float)R0.U(x0, x1), -5, (float)R0.U(60, 200), R0.NextDouble(), new[] { RED, BLK }[R0.Next(2)], (float)R0.U(3, 6)));
+        // iznad i ispod slike (uspravni ekran uz vodoravni): zid se nastavlja istom gustoćom šara; zaseban niz slučajnih
+        // brojeva, da slika u sredini ostane ista
+        var r2 = new Random(dog ? 13 : 12);
+        foreach (var (ya, yb) in new[] { (VisY0, 0f), (DesignHeight, VisY1) })
+        {
+            float e = yb - ya;
+            if (e < 20) continue;
+            for (int i = 0; i < (int)(70 * wide * e / 660); i++)
+            {
+                float x = (float)r2.U(x0, x1), y = (float)r2.U(ya + 30, yb - 30);
+                if (!Keep(x, y)) continue;
+                Marks.Add((r2.Next(5), x, y, (float)r2.U(10, 40), r2.Next(1000), four[r2.Next(4)]));
+            }
+            for (int i = 0; i < (int)(160 * wide * e / DesignHeight); i++)
+                Spl.Add(((float)r2.U(VisX0, VisX1), (float)r2.U(ya, yb), (float)r2.U(1.5, 7), three[r2.Next(3)]));
+            for (int i = 0; i < (int)(9 * wide * e / 640); i++)
+            {
+                float x = (float)r2.U(x0, x1), y = (float)r2.U(ya + 10, yb - 10), a = (float)r2.U(-0.6, 0.6), L = (float)r2.U(60, 170);
+                if (!Keep(x, y)) continue;
+                Strokes.Add((x, y, x + L * MathF.Cos(a), y + L * MathF.Sin(a), new[] { RED, BLK, RED, YEL }[r2.Next(4)], r2.Next(8, 18)));
+            }
+        }
     }
 
     protected override void Draw(SceneFrame f)

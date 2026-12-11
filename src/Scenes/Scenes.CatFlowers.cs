@@ -66,9 +66,9 @@ internal sealed class CatFlowersScene : Scene
     private static void PilEllipse(VecList d, float x0, float y0, float x1, float y1, Vector4 c) =>
         d.Ellipse((x0 + x1) / 2, (y0 + y1) / 2, Math.Abs(x1 - x0) / 2, Math.Abs(y1 - y0) / 2, c);
 
-    private static void Flower(VecList d, Fl f, double T, float ox)
+    private static void Flower(VecList d, Fl f, double T, float ox, float oy = 0)
     {
-        float x = f.X + ox, y = f.Y, r = f.R;
+        float x = f.X + ox, y = f.Y + oy, r = f.R, H = CatFlowersScene.H + oy;
         float sw = (float)Math.Sin(T + f.Ph) * r * 0.15f, hx = x + sw;
         d.Line(new[] { V(x, H + 20), V(x + sw * 0.3f, (y + H) / 2), V(hx, y) }, Math.Max(2, (int)(r / 9)), Rgb(50, 110, 50));
         float lx = x + sw * 0.4f, ly = y + (H - y) * 0.45f;
@@ -134,7 +134,7 @@ internal sealed class CatFlowersScene : Scene
         for (int i = 0; i < pts.Count; i++) d.Dot(pts[i].X, pts[i].Y, w0 + (w1 - w0) * i / (pts.Count - 1f), c);
     }
 
-    private static void Cat(VecList d, double k, double T)
+    private static void Cat(VecList d, double k, double T, float bottom)
     {
         var BLK = Rgb(18, 16, 26);
         float cx = 640, bob = 3 * (float)Math.Sin(T);
@@ -154,6 +154,7 @@ internal sealed class CatFlowersScene : Scene
         for (int i = lft.Count - 1; i >= 0; i--) body.Add(V(2 * cx - lft[i].X, lft[i].Y));
         d.Polygon(body, BLK);
         PilEllipse(d, cx - 165, 460, cx + 170, H + 120, BLK);
+        if (bottom > H + 100) d.Polygon(new[] { V(cx - 167, 640), V(cx + 172, 640), V(cx + 172, bottom), V(cx - 167, bottom) }, BLK);   // tijelo ide do dna uspravnog ekrana
         float hy = 215 + bob;
         d.Ellipse(cx, hy, 125, 95, BLK);
         float tw = 12 * (float)Math.Pow(Math.Max(0, Math.Sin(T * 2)), 6);
@@ -203,14 +204,20 @@ internal sealed class CatFlowersScene : Scene
         double k = f.Loop * 72, T = 2 * Math.PI * f.Loop;
         var d = BaseList;
         foreach (var fl in _fl) if (fl.Layer == 0) foreach (var o in Offsets(fl.X, fl.R * 1.4f)) Flower(d, fl, T, o);
-        Cat(d, k, T);
+        // ispod slike (uspravni ekran uz vodoravni): polje se nastavlja kopijama cvijeća pomaknutim prema dolje
+        for (float oy = H * 0.5f; oy < VisY1 - H * 0.2f; oy += H * 0.5f)
+            foreach (var fl in _fl)
+                if (fl.Y + oy > H + fl.R && fl.Y + oy - fl.R * 1.5f < VisY1)
+                    foreach (var o in Offsets(fl.X + oy * 0.37f, fl.R * 1.4f)) Flower(d, fl, T, o + oy * 0.37f, oy);
+        Cat(d, k, T, VisY1 + 10);
         foreach (var fl in _fl) if (fl.Layer == 1) foreach (var o in Offsets(fl.X, fl.R * 1.4f)) Flower(d, fl, T, o);
         for (int i = 0; i < _pollen.Count; i++)
         {
             var p = _pollen[i];
             float yy = (float)(((p[1] - f.Loop * H * 0.3 * (1 + i % 2)) % H + H) % H);
             float xx = p[0] + 12 * (float)Math.Sin(T * (1 + i % 2) + p[2] * 6);
-            foreach (var o in Offsets(xx, 4)) d.Dot(xx + o, yy, 3, Rgb(255, 250, 220));
+            for (float y = yy + MathF.Floor((VisY0 - yy) / H) * H; y < VisY1 + 4; y += H)
+                foreach (var o in Offsets(xx, 4)) d.Dot(xx + o, y, 3, Rgb(255, 250, 220));
         }
     }
 }

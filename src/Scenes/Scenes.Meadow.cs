@@ -110,6 +110,22 @@ internal sealed class MeadowScene : Scene
             if (y0 < 480 && Math.Abs(x0 - 898) < 24) continue;   // iza debla
             list.Add(new Blade(y0, x0, h, w, tone, ph, lean, false));
         }
+        // ispod slike (uspravni ekran uz vodoravni): livada se nastavlja, vlati pune veličine, rjeđe (tlo je i na slici)
+        float yb = VisY1 / K + 40;
+        if (yb > 560)
+        {
+            int ne = (int)(22 * (yb - 545) * (xb - xa) / 1000);
+            for (int i = 0; i < ne; i++)
+            {
+                float y0 = (float)U(r, 545, yb), x0 = (float)U(r, xa, xb);
+                double q = r.NextDouble();
+                int tone = q < 0.22 ? 0 : q < 0.60 ? 1 : q < 0.88 ? 2 : 3;
+                if (r.NextDouble() < 0.05)
+                    list.Add(new Blade(y0, x0, (float)U(r, 16, 40), (float)U(r, 3.0, 5.5), r.Next(5), (float)U(r, 0, Tau), 0, true));
+                else
+                    list.Add(new Blade(y0, x0, (float)U(r, 22, 60), (float)U(r, 2.6, 5.0), tone, (float)U(r, 0, Tau), (float)U(r, -0.35, 0.15), false));
+            }
+        }
         int nf = (int)(420 * (xb - xa) / 1000);
         float[] patches = { 120, 330, 560, 700, 820 };
         for (int i = 0; i < nf; i++)
