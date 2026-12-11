@@ -104,7 +104,8 @@ float3 bg(float2 p, float2 uv)
     if (p.x > -2 && p.x < 1282)
     {
         float2 xz; float w, dop;
-        // drugi presjek (Tex2/Tex3) se ne crta: od njega su se ispod prednjeg diska vidjela samo dva oštra šiljka
+        hitAt(Tex2, Tex3, p, xz, w, dop);
+        if (w > 0.002) { float4 d = disk(xz, dop); float a = d.a * w; img = img * (1 - a) + d.rgb * w; }
         hitAt(Tex0, Tex1, p, xz, w, dop);
         if (w > 0.002) { float4 d = disk(xz, dop); float a = d.a * w; img = img * (1 - a) + d.rgb * w; }
     }
