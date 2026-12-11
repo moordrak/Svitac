@@ -11,6 +11,7 @@ cbuffer Frame : register(b0)
     float4 Post;    // sloj sjaja, malo zamućenje, veliko zamućenje, tonemap
     float4 Aux;     // bas 0..1, visina dizajna, okvir petlje, parametar scene
     float4 Rnd;     // slučajni brojevi (mijenjaju se 12× u sekundi)
+    float4 Opt;     // korisnikovi klizači scene (1 = 100 %)
 };
 cbuffer Data : register(b1) { float4 D[1024]; };
 cbuffer BlurC : register(b2) { float4 Dir; };

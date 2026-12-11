@@ -1098,7 +1098,7 @@
   "Prikaz scene": "Szenenanzeige",
   "Izravno na grafičkoj kartici": "Direkt auf der Grafikkarte",
   "Kompatibilno (ako se scena ne vidi)": "Kompatibel (falls die Szene nicht sichtbar ist)",
-  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "Die Grafikkarte zeichnet die Szene live (Direct3D 11), in voller Bildschirmauflösung und über alle Bildschirme; die Farben folgen dem Effekt wie beim Video. Geringere Auflösung oder 30 Bilder pro Sekunde schonen die Grafikkarte. Bleibt es schwarz, wähle „Kompatibel“ und sende die „Pozadina:“-Zeilen aus log.txt.",
+  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "Die Grafikkarte zeichnet die Szene live (Direct3D 11), in voller Bildschirmauflösung und über alle Bildschirme; die Farben folgen dem Effekt wie beim Video. Geringere Auflösung oder 30 Bilder pro Sekunde schonen die Grafikkarte. „Verschiebung links–rechts“ verschiebt die ganze Szene, sodass die Hauptfigur (Katze, Löwe, Spinne…) bei einem Hintergrund über zwei Bildschirme auf dem Hochkant-Bildschirm stehen kann. Bleibt es schwarz, wähle „Kompatibel“ und sende die „Pozadina:“-Zeilen aus log.txt.",
   "Izvor": "Quelle",
   "Video ili GIF": "Video oder GIF",
   "Animirani GIF": "Animiertes GIF",
@@ -1121,5 +1121,8 @@
   "Glitch slon": "Glitch-Elefant",
   "Pauk (neon)": "Spinne (Neon)",
   "Lav (neon)": "Löwe (Neon)",
-  "Mačka (neon)": "Katze (Neon)"
+  "Mačka (neon)": "Katze (Neon)",
+  "Brzina scene": "Szenengeschwindigkeit",
+  "Veličina slova": "Zeichengröße",
+  "Gustoća": "Dichte"
 }

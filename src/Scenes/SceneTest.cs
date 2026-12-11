@@ -42,6 +42,12 @@ public static class SceneTest
                         var px = gpu.RenderToBytes(scene, f, w, h, SceneColors.Identity);
                         Save(px, w, h, Path.Combine(dir, $"{id}-{tag}.png"));
                     }
+                    if (id is "lav" or "macka-u-cvijecu")
+                    {
+                        // korisnikov raspored: uspravni ekran lijevo (1440×2560) i vodoravni desno; pola veličine, pomak -64 %
+                        var fp = SceneFrame.For(scene, scene.Period * 0.3, 2000, 1280, -0.64f * 1000);
+                        Save(gpu.RenderToBytes(scene, fp, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-pomak.png"));
+                    }
                     report.Add($"{id}: u redu ({sw.ElapsedMilliseconds} ms za 3 slike)");
                 }
                 catch (Exception ex)

@@ -2,6 +2,12 @@
 
 # Popis promjena
 
+## v2.22.0
+- **Brzina 3D scena.** Pod *Generirana 3D scena* je novi klizač *Brzina scene* (25–300 %), koji ubrzava ili usporava cijelu animaciju. Mijenja se uživo, bez ponovnog pokretanja pozadine.
+- **Pomak scene lijevo–desno.** Klizač *Pomak lijevo–desno* (−100 do +100 %) pomiče cijelu scenu, pa se glavni lik (npr. *Mačka (neon)*, *Lav (neon)*, *Mačka u cvijeću*) na pozadini rastegnutoj preko dva ekrana može smjestiti na uspravni ekran. Scena se s druge strane nastavlja kao i dosad na širokim ekranima.
+- **Aurora: sitne zvijezde.** Zvijezde na *Aurori* sada su veličine jednog piksela zaslona (prije su bile veći kvadratići), ima ih više i blago trepere.
+- **Matrix: veličina slova i gustoća.** Kad je odabran *Matrix*, ispod izbora scene su klizači *Veličina slova* (30–150 %) i *Gustoća* (20–150 %). Zadano su slova manja (60 %) i stupaca je manje (55 %) nego u v2.21.0.
+
 ## v2.21.0
 - **Generirane 3D scene kao pozadina radne površine.** Na stranici *Video pozadina* novi je izbor *Izvor: Video ili animirani GIF / Generirana 3D scena*. Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana, preko svih ekrana ili na svakom zasebno; na širokim ekranima scena se proširi lijevo i desno umjesto da se razvuče. Boje prate efekt SVITCA isto kao kod videa (nijansa, zasićenje, svjetlina, kontrast, obojenje), a *Valovi (bas puls)* prate i bas kad radi efekt *Bas puls*.
   - **21 scena:** Neonski oblici (3D torusi), Molekule (mreža), Matrix, Pas – psihodelija, Pas – grafiti, Mačka – grafiti, Zvjezdani vodopad, Mačka u cvijeću, Kišna ulica (tamno), Kišna ulica, Neonski grad (obala), Glitch pauk, Glitch slon, Neonski grad, Mačka (neon), Lav (neon), Pauk (neon), Plazma, Valovi (bas puls), Čestice i Aurora.

@@ -40,8 +40,10 @@ float3 layer(float2 p, float sz, float bright, float prob, float seed)
 float3 bg(float2 p, float2 uv)
 {
     float3 o = 0;
-    o = max(o, layer(p, 14, 0.35, 0.75, 14));
-    o = max(o, layer(p, 20, 0.65, 0.75, 20));
-    o = max(o, layer(p, 28, 1.0, 0.55, 28));
+    // Opt.x = veličina slova, Opt.y = gustoća stupaca (klizači na stranici pozadine)
+    float k = max(Opt.x, 0.2), g = Opt.y;
+    o = max(o, layer(p, 14 * k, 0.35, saturate(0.75 * g), 14));
+    o = max(o, layer(p, 20 * k, 0.65, saturate(0.75 * g), 20));
+    o = max(o, layer(p, 28 * k, 1.0, saturate(0.55 * g), 28));
     return o + float3(0, 0.015, 0.005);
 }

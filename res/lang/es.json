@@ -1098,7 +1098,7 @@
   "Prikaz scene": "Visualización de la escena",
   "Izravno na grafičkoj kartici": "Directamente en la tarjeta gráfica",
   "Kompatibilno (ako se scena ne vidi)": "Compatible (si la escena no se ve)",
-  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "La tarjeta gráfica dibuja la escena en directo (Direct3D 11), a resolución completa y en todas las pantallas; los colores siguen al efecto como con el vídeo. Menor resolución o 30 fotogramas por segundo ahorran tarjeta gráfica. Si se queda en negro, elige «Compatible» y envía las líneas «Pozadina:» de log.txt.",
+  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "La tarjeta gráfica dibuja la escena en directo (Direct3D 11), a resolución completa y en todas las pantallas; los colores siguen al efecto como con el vídeo. Menor resolución o 30 fotogramas por segundo ahorran tarjeta gráfica. «Desplazamiento izquierda–derecha» mueve toda la escena, así que con un fondo en dos pantallas la figura principal (gato, león, araña…) puede quedar en la pantalla vertical. Si se queda en negro, elige «Compatible» y envía las líneas «Pozadina:» de log.txt.",
   "Izvor": "Origen",
   "Video ili GIF": "Vídeo o GIF",
   "Animirani GIF": "GIF animado",
@@ -1121,5 +1121,8 @@
   "Glitch slon": "Elefante glitch",
   "Pauk (neon)": "Araña (neón)",
   "Lav (neon)": "León (neón)",
-  "Mačka (neon)": "Gato (neón)"
+  "Mačka (neon)": "Gato (neón)",
+  "Brzina scene": "Velocidad de la escena",
+  "Veličina slova": "Tamaño de letra",
+  "Gustoća": "Densidad"
 }

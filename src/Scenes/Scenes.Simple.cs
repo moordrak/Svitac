@@ -47,4 +47,9 @@ internal sealed class MatrixScene : Scene
     public override float GlowSmall => 0.7f;
     public override float GlowBig => 0;
     public override float SmallSigma => 6;
+    public override SceneOption[] Options => new[]
+    {
+        new SceneOption("velicina", "Veličina slova", 30, 150, 60),
+        new SceneOption("gustoca", "Gustoća", 20, 150, 55),
+    };
 }

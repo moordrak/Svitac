@@ -1098,7 +1098,7 @@
   "Prikaz scene": "Affichage de la scène",
   "Izravno na grafičkoj kartici": "Directement sur la carte graphique",
   "Kompatibilno (ako se scena ne vidi)": "Compatible (si la scène n'est pas visible)",
-  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "La carte graphique dessine la scène en direct (Direct3D 11), en pleine résolution et sur tous les écrans ; les couleurs suivent l'effet comme pour la vidéo. Une résolution plus basse ou 30 images par seconde ménagent la carte graphique. Si l'écran reste noir, choisissez « Compatible » et envoyez les lignes « Pozadina: » de log.txt.",
+  "Scenu crta grafička kartica uživo (Direct3D 11), u punoj razlučivosti ekrana i preko svih ekrana; boje prate efekt kao i kod videa. Manja razlučivost ili 30 slika u sekundi štede grafičku karticu. „Pomak lijevo–desno“ pomiče cijelu scenu, pa glavni lik (mačka, lav, pauk…) na pozadini preko dva ekrana može stajati na uspravnom ekranu. Ako ostane crno, odaberi „Kompatibilno“ i pošalji retke „Pozadina:“ iz log.txt.": "La carte graphique dessine la scène en direct (Direct3D 11), en pleine résolution et sur tous les écrans ; les couleurs suivent l'effet comme pour la vidéo. Une résolution plus basse ou 30 images par seconde ménagent la carte graphique. « Décalage gauche–droite » déplace toute la scène : avec un fond sur deux écrans, le sujet principal (chat, lion, araignée…) peut se placer sur l'écran vertical. Si l'écran reste noir, choisissez « Compatible » et envoyez les lignes « Pozadina: » de log.txt.",
   "Izvor": "Source",
   "Video ili GIF": "Vidéo ou GIF",
   "Animirani GIF": "GIF animé",
@@ -1121,5 +1121,8 @@
   "Glitch slon": "Éléphant glitch",
   "Pauk (neon)": "Araignée (néon)",
   "Lav (neon)": "Lion (néon)",
-  "Mačka (neon)": "Chat (néon)"
+  "Mačka (neon)": "Chat (néon)",
+  "Brzina scene": "Vitesse de la scène",
+  "Veličina slova": "Taille des caractères",
+  "Gustoća": "Densité"
 }
