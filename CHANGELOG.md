@@ -2,6 +2,9 @@
 
 # Popis promjena
 
+## v2.25.0
+- **3D scena preko vodoravnog i uspravnog ekrana do pune visine.** Kad je pozadina *Jedan video preko svih ekrana*, scena se sada smjesti na glavni (vodoravni) ekran točno kao na jednom ekranu, a ostali ekrani dobiju njezin produžetak lijevo, desno, iznad i ispod. Raspored se čita iz Windowsovih postavki zaslona (stvarni položaji ekrana), pa uspravni ekran uz vodoravni bude popunjen cijelom visinom, bez crnih traka. Prije se cijela scena ravnala prema pravokutniku oko svih ekrana pa je na vodoravnom ekranu bila previše povećana, a kad bi se umanjila, na uspravnom su ostajale prazne trake. Scene su dorađene da se lijepo nastavljaju: *Livada uz jezero* dobiva travu i cvijeće do dna, *Mačka u cvijeću* cvjetno polje, *Matrix* i *Čestice* padaju i dižu se cijelom visinom, a grafiti se šire po cijelom zidu. Slika na vodoravnom ekranu ostaje ista. Ponašanje se može isključiti kvačicom *Scena prema glavnom ekranu, ostali ekrani je produžuju do pune visine*.
+
 ## v2.24.0
 - **Nove 3D scene: Livada uz jezero i Livada uz jezero (zalazak).** Krajolik u stilu anime igara otvorenog svijeta: planine sa snijegom i plavim sjenama, šume, jezero, veliko stablo i livada puna cvijeća. Scena je originalna, bez likova i mjesta iz postojećih igara. Grafička kartica uživo crta jezero, koje zrcali planine i nebo, s valićima i odsjajima sunca. Krošnja se njiše, preko krajolika klize sjene oblaka, a kroz lišće padaju zrake sunca. Vlati trave i cvijeće njišu se na vjetru, preko livade putuju udari vjetra, a zrakom lete latice, svjetleći pelud, maslačkovo paperje i jato ptica. Petlja traje 8 sekundi i nema vidljivog šava. Inačica sa zalaskom ima sunce koje zalazi između planina, ružičasto-ljubičasto nebo, narančaste rubove oblaka i zlatan trag sunca na vodi.
 
