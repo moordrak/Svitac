@@ -4,6 +4,10 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.29.0
+- **Home Assistant lamps on the device G key.** Every lamp that follows SVITAC is now a separate device in the *Device: select and turn off* action. When selected, the lamp flashes briefly: if it supports Home Assistant's built-in "flash", that is used. Otherwise a lamp that is on drops to 15 % brightness and comes back (a lamp without brightness turns off and on), and a lamp that is off turns on briefly and off again. The state is read before the flash and restored after it. Because of the cloud (Tuya) the flash comes about a second late.
+- Two quick presses really turn the lamp off (`light.turn_off`) or on (`light.turn_on`). A lamp that is off gets no effect colours, stays off after SVITAC restarts, and is not turned on when the program exits. Once on, it follows the effect again. Log lines: `HA: … odabrana, bljesak …`.
+
 ## v2.28.0
 - **On-screen display for G keys.** When a G key changes the effect, palette, 3D scene, device or brightness, a caption showing what is now active appears for two seconds at the bottom centre of the main screen, instead of a Windows notification. For effect and palette it shows the effect name, the palette name and a colour bar. For a scene its name and number. For a device its name, whether it is on or off and what two quick presses will do. For brightness the percentage and a bar. The caption doesn't take focus, clicks pass through it, and it fades out.
 

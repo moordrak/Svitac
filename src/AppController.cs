@@ -1185,6 +1185,8 @@ public sealed partial class AppController : IDisposable
         if (dark && !Settings.HaOffWhenDark && Settings.HaEnabled) return;
         var targets = new Dictionary<string, HaTarget>();
         _haCycling = false;
+        Ha.SetUserOff(Settings.HaEnabled && !IsExcluded("ha")
+            ? Settings.HaLamps.Where(l => l.Follow && IsExcluded(HaDeviceId(l.EntityId))).Select(l => l.EntityId) : null);
         if (Settings.HaEnabled && !IsExcluded("ha"))
         {
             var colors = HaBrightColors(HaThemeColors());
@@ -1207,6 +1209,12 @@ public sealed partial class AppController : IDisposable
             {
                 // lampa bez boje (samo pali/gasi): upali se, ne broji se u redoslijedu boja
                 var hl = lights.FirstOrDefault(x => x.EntityId == lamp.EntityId);
+                if (IsExcluded(HaDeviceId(lamp.EntityId)))
+                {
+                    // ugašena G tipkom: ostaje ugašena i ne prima boje efekta
+                    targets[lamp.EntityId] = new HaTarget(false, Color.Black, 0, PowerOnly: hl != null && !hl.SupportsColor);
+                    continue;
+                }
                 if (hl != null && !hl.SupportsColor)
                 {
                     targets[lamp.EntityId] = new HaTarget(!dark && bri > 0, Color.White, 100, PowerOnly: true);

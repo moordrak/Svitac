@@ -2,6 +2,10 @@
 
 # Popis promjena
 
+## v2.29.0
+- **Home Assistant lampe na G tipki za uređaje.** Svaka lampa koja prati SVITAC sada je zaseban uređaj u radnji *Uređaj: odabir i gašenje*. Kad je odabereš, lampa kratko bljesne: ako podržava ugrađeni „flash“ iz Home Assistanta, koristi se on. Inače upaljena lampa padne na 15 % svjetline pa se vrati (lampa bez svjetline se ugasi pa upali), a ugašena se kratko upali pa ugasi. Stanje se pročita prije bljeska i nakon njega vrati. Zbog oblaka (Tuya) bljesak kasni oko sekundu.
+- Dva brza pritiska lampu stvarno ugase (`light.turn_off`) ili upale (`light.turn_on`). Ugašena lampa ne prima boje efekta, ostaje ugašena i nakon ponovnog pokretanja SVITCA, a pri izlazu iz programa se ne pali. Upaljena opet prati efekt. U logu su retci „HA: … odabrana, bljesak …“.
+
 ## v2.28.0
 - **Natpis na ekranu za G tipke.** Kad G tipka promijeni efekt, paletu, 3D scenu, uređaj ili svjetlinu, dolje u sredini glavnog ekrana na dvije sekunde se pojavi natpis s onim što je sada aktivno, umjesto Windowsove obavijesti. Za efekt i paletu prikazuju se naziv efekta, naziv palete i traka s bojama. Za scenu naziv scene i njezin redni broj. Za uređaj naziv uređaja, je li upaljen ili ugašen i što će učiniti dva brza pritiska. Za svjetlinu postotak i traka. Natpis ne preuzima fokus, klikovi prolaze kroz njega i polako nestaje.
 
