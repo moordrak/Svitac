@@ -117,7 +117,7 @@ public sealed partial class AppController : IDisposable
 
         Keyboard.GKeyDown += g => _ui.Post(_ => OnGKeyDown(g), null);
         Keyboard.GKeyUp += g => _ui.Post(_ => OnGKeyUp(g), null);
-        Keyboard.MKeyPressed += m => _ui.Post(_ => SetBank(m), null);
+        Keyboard.MKeyPressed += m => _ui.Post(_ => { SetBank(m); ShowBankOsd(); }, null);
         Keyboard.MrPressed += () => _ui.Post(_ => OnMr(), null);
         Keyboard.Disconnected += () => _ui.Post(_ => OnDisconnected(), null);
         Hook.KeyEvent += OnHookKey;
@@ -729,7 +729,7 @@ public sealed partial class AppController : IDisposable
                 case >= 1 and <= 5: OnGKeyDown(act.Code); break;
                 case ActNextEffect: StepEffect(1); break;
                 case ActPrevEffect: StepEffect(-1); break;
-                case ActNextBank: SetBank(Bank % 3 + 1); break;
+                case ActNextBank: SetBank(Bank % 3 + 1); ShowBankOsd(); break;
                 case ActNextFanProfile: NextFanProfile(); break;
                 case ActMouseMacro:
                 {

@@ -4,6 +4,9 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.30.0
+- **On-screen display for banks M1–M3.** When you press M1, M2 or M3 on the keyboard (or a mouse button with *SVITAC: next bank*), a caption at the bottom centre of the main screen shows the active bank and the list of command names on G1–G5 of that bank (macro or action name, one key per line; an empty key shows a dash). Handy when the M1–M3 lamps are turned off.
+
 ## v2.29.0
 - **Home Assistant lamps on the device G key.** Every lamp that follows SVITAC is now a separate device in the *Device: select and turn off* action. When selected, the lamp flashes briefly: if it supports Home Assistant's built-in "flash", that is used. Otherwise a lamp that is on drops to 15 % brightness and comes back (a lamp without brightness turns off and on), and a lamp that is off turns on briefly and off again. The state is read before the flash and restored after it. Because of the cloud (Tuya) the flash comes about a second late.
 - Two quick presses really turn the lamp off (`light.turn_off`) or on (`light.turn_on`). A lamp that is off gets no effect colours, stays off after SVITAC restarts, and is not turned on when the program exits. Once on, it follows the effect again. Log lines: `HA: … odabrana, bljesak …`.
