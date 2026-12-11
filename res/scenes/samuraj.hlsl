@@ -16,6 +16,14 @@ float3 bg(float2 p, float2 uv)
     float3 c = Tex0.SampleLevel(SL, tuv, 0).rgb;
     float mask = Tex1.SampleLevel(SL, tuv, 0).r;
     float2 sun = D[0].xy; float SR = D[0].z;
+    if (p.y < 0)
+    {
+        // iznad slike (uspravni ekran): čisto nebo gornjeg ruba + sjaj sunca koji dalje slabi
+        float3 top = Tex0.SampleLevel(SL, float2(0.002, 0), 0).rgb;
+        float2 q = float2(p.x, 0);
+        float g0 = exp(-max(length(q - sun) - SR, 0) / (720 * 0.30)), g1 = exp(-max(length(p - sun) - SR, 0) / (720 * 0.30));
+        c = top + (c - top) * (g1 / max(g0, 1e-3)) * (1 - 0.35 * saturate(-p.y / 720));
+    }
     float br = breathe(), b0 = 1 + 0.03 * sin(1.3);   // slika je pečena pri b0
     float ds = length(p - sun), e = max(ds - SR, 0);
     float g = exp(-e / (720 * 0.07)) * 0.55 + exp(-e / (720 * 0.30)) * 0.35;
