@@ -3,8 +3,8 @@ using System.Numerics;
 namespace Svitac.Scenes;
 
 /// <summary>
-/// Aurora: zavjese polarne svjetlosti crta shader; zvijezde su točke veličine jednog piksela zaslona –
-/// prava zviježđa (položaji iz rektascenzije i deklinacije) i nasumično rasute slabije zvijezde.
+/// Aurora: zavjese polarne svjetlosti crta shader; zvijezde su okrugle točke veličine prema magnitudi, kao na zvjezdanim
+/// kartama – prava zviježđa (položaji iz rektascenzije i deklinacije) i nasumično rasute slabije zvijezde.
 /// </summary>
 internal sealed class AuroraScene : Scene
 {
@@ -29,7 +29,7 @@ internal sealed class AuroraScene : Scene
         ("Plejade", 95, 250, 14f, new[] { (3.791, 24.10, 2.9, 1), (3.747, 24.11, 3.7, 1), (3.763, 24.37, 3.9, 1), (3.819, 24.05, 3.6, 1), (3.749, 23.95, 4.2, 1), (3.755, 24.47, 4.3, 1), (3.773, 24.55, 5.0, 1) }),
     };
 
-    private readonly List<(float x, float y, float b, Vector3 c, float ph)> _stars = new();
+    private readonly List<(float x, float y, float mag, Vector3 c, float ph)> _stars = new();
 
     protected override void Init()
     {
@@ -44,8 +44,7 @@ internal sealed class AuroraScene : Scene
                 // nebo gledano odozdo: istok je lijevo
                 float x = con.Cx - (float)((ra - ra0) * 15 * cosd) * con.Scale;
                 float y = con.Cy - (float)(dec - dec0) * con.Scale;
-                float b = (float)Math.Clamp(Math.Pow(2.512, (2.0 - mag) / 1.6), 0.25, 2.2);
-                _stars.Add((x, y, b, cols[c], (float)(x * 0.137 + y * 0.311)));
+                _stars.Add((x, y, (float)mag, cols[c], (float)(x * 0.137 + y * 0.311)));
             }
         }
         // slabije zvijezde nasumično po cijelom nebu (i na širokim ekranima), gušće pri vrhu
@@ -56,9 +55,10 @@ internal sealed class AuroraScene : Scene
         {
             float x = (float)rng.U(x0, x1);
             float y = (float)(Math.Pow(rng.NextDouble(), 1.35) * 400);
-            float b = (float)(0.12 + 0.55 * Math.Pow(rng.NextDouble(), 3));
+            // kao na nebu: puno slabih, malo sjajnih (magnituda 3,2 … 6)
+            float mag = (float)(6 - 2.8 * Math.Pow(rng.NextDouble(), 2.2));
             var c = rng.NextDouble() < 0.7 ? cols[0] : cols[rng.Next(1, 3)];
-            _stars.Add((x, y, b, c, (float)(rng.NextDouble() * 6.28)));
+            _stars.Add((x, y, mag, c, (float)(rng.NextDouble() * 6.28)));
         }
     }
 
@@ -66,17 +66,18 @@ internal sealed class AuroraScene : Scene
     {
         BaseList.Blend(true);
         GlowList.Blend(true);
-        float px = 1f / f.Scale;
-        foreach (var (x, y, b, c, ph) in _stars)
+        // promjer točke u pikselima zaslona 1440p prema magnitudi (kao na zvjezdanim kartama), razmjerno visini ekrana
+        float k = f.Scale / 2f;
+        foreach (var (x, y, mag, c, ph) in _stars)
         {
-            // pridržano na mrežu piksela, da svaka zvijezda bude točno jedan oštar piksel
-            float sx = MathF.Floor(x * f.Scale + f.OffX), sy = MathF.Floor(y * f.Scale + f.OffY);
-            float dx = (sx - f.OffX) / f.Scale, dy = (sy - f.OffY) / f.Scale;
-            if (dx < VisX0 - 2 || dx > VisX1 + 2) continue;
-            float tw = b * (0.72f + 0.28f * (float)Math.Sin(f.Time * (1.3 + (ph % 1.7)) + ph));
-            var col = new Vector4(c * Math.Min(tw, 1.6f), 1);
-            BaseList.Rect(dx, dy, dx + px, dy + px, col);
-            if (b > 0.9f) GlowList.Rect(dx, dy, dx + px, dy + px, new Vector4(c * (b - 0.6f) * 0.5f, 1));
+            if (x < VisX0 - 10 || x > VisX1 + 10) continue;
+            float rPx = MathF.Max(0.7f, 4.6f - 0.75f * mag) * MathF.Max(k, 0.5f);
+            float r = rPx / f.Scale;
+            float b = Math.Clamp(1.25f - 0.13f * mag, 0.35f, 1.3f);
+            float tw = 0.85f + 0.15f * (float)Math.Sin(f.Time * (1.3 + (ph % 1.7)) + ph);
+            var col = new Vector4(c * b * tw, 1);
+            BaseList.Dot(x, y, r, col);
+            if (mag < 2.6f) GlowList.Dot(x, y, r * 1.8f, new Vector4(c * (2.6f - mag) * 0.18f, 1));
         }
     }
 }
