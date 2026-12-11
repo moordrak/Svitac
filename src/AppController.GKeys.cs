@@ -138,6 +138,33 @@ public sealed partial class AppController
         else OsdWindow.ShowInfo(name, pal != null ? L.F("Efekt · paleta {0}", pal) : L.T("Efekt"), cols);
     }
 
+    /// <summary>Natpis na ekranu: koja je banka M1–M3 aktivna i što je na G tipkama (lampice M1–M3 mogu biti ugašene).</summary>
+    private void ShowBankOsd()
+    {
+        var p = EffectiveProfile;
+        var parts = new List<string>();
+        for (int g = 1; g <= 5 && p != null; g++)
+        {
+            var m = GetMacro(p, Bank, g);
+            string what = m == null ? null : m.Action != MacroAction.Steps ? MacroActionName(m.Action)
+                : m.Steps.Count > 0 ? (string.IsNullOrWhiteSpace(m.Name) ? L.T("makro") : m.Name) : null;
+            parts.Add($"G{g}   {what ?? "—"}");
+        }
+        // popis naziva komandi, jedna G tipka po retku
+        OsdWindow.ShowInfo(L.F("Banka M{0}", Bank), string.Join("\n", parts));
+        Log.Write($"G tipke: banka M{Bank}");
+    }
+
+    private static string MacroActionName(MacroAction a) => a switch
+    {
+        MacroAction.NextEffect => L.T("Sljedeći efekt"),
+        MacroAction.NextPalette => L.T("Sljedeća paleta boja"),
+        MacroAction.NextScene => L.T("Sljedeća 3D scena"),
+        MacroAction.Device => L.T("Uređaj: odabir i gašenje"),
+        MacroAction.Brightness => L.T("Svjetlina: gore / dolje"),
+        _ => a.ToString()
+    };
+
     // ------------------------------------------------------------ svjetlina
 
     /// <summary>Svjetlina gore (+1) ili dolje (−1) za korak; najmanje 5 %, najviše 100 %.</summary>

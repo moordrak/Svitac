@@ -27,7 +27,8 @@ internal sealed class OsdWindow : Form
         }
     }
 
-    private const int HoldMs = 1800, FadeMs = 450;
+    private const int FadeMs = 450;
+    private int _holdMs = 1800;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 30 };
     private readonly System.Diagnostics.Stopwatch _clock = new();
     private Bitmap _bmp;
@@ -96,7 +97,14 @@ internal sealed class OsdWindow : Form
             {
                 y += gap / 2;
                 using var db = new SolidBrush(Color.FromArgb(210, 220, 228, 240));
-                g.DrawString(detail, fDetail, db, new RectangleF(pad, y, w - pad * 2, dSize.Height), fmt);
+                if (detail.Contains('\n'))
+                {
+                    // popis (npr. komande banke): lijevo poravnati retci, blok u sredini
+                    using var left = new StringFormat { Alignment = StringAlignment.Near, Trimming = StringTrimming.EllipsisCharacter };
+                    float x = Math.Max(pad, (w - dSize.Width) / 2f);
+                    g.DrawString(detail, fDetail, db, new RectangleF(x, y, w - x - pad, dSize.Height), left);
+                }
+                else g.DrawString(detail, fDetail, db, new RectangleF(pad, y, w - pad * 2, dSize.Height), fmt);
                 y += dSize.Height;
             }
             if (bar)
@@ -128,6 +136,7 @@ internal sealed class OsdWindow : Form
             }
         }
 
+        _holdMs = detail != null && detail.Contains('\n') ? 3000 : 1800;   // popis se čita dulje
         _bmp?.Dispose();
         _bmp = bmp;
         var wa = scr.WorkingArea;
@@ -147,14 +156,14 @@ internal sealed class OsdWindow : Form
     private void Step()
     {
         long t = _clock.ElapsedMilliseconds;
-        if (t < HoldMs) return;
-        if (t >= HoldMs + FadeMs)
+        if (t < _holdMs) return;
+        if (t >= _holdMs + FadeMs)
         {
             _timer.Stop();
             Hide();
             return;
         }
-        Push((byte)(255 * (1 - (t - HoldMs) / (double)FadeMs)));
+        Push((byte)(255 * (1 - (t - _holdMs) / (double)FadeMs)));
     }
 
     private void Push(int alpha)

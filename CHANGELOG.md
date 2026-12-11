@@ -2,6 +2,9 @@
 
 # Popis promjena
 
+## v2.30.0
+- **Natpis na ekranu za banke M1–M3.** Kad pritisneš M1, M2 ili M3 na tipkovnici (ili tipku miša sa *SVITAC: sljedeća banka*), dolje u sredini glavnog ekrana pojavi se natpis s aktivnom bankom i popisom naziva komandi na G1–G5 te banke (naziv makroa ili radnje, jedna tipka po retku; prazna tipka ima crticu). Korisno kad su lampice M1–M3 ugašene.
+
 ## v2.29.0
 - **Home Assistant lampe na G tipki za uređaje.** Svaka lampa koja prati SVITAC sada je zaseban uređaj u radnji *Uređaj: odabir i gašenje*. Kad je odabereš, lampa kratko bljesne: ako podržava ugrađeni „flash“ iz Home Assistanta, koristi se on. Inače upaljena lampa padne na 15 % svjetline pa se vrati (lampa bez svjetline se ugasi pa upali), a ugašena se kratko upali pa ugasi. Stanje se pročita prije bljeska i nakon njega vrati. Zbog oblaka (Tuya) bljesak kasni oko sekundu.
 - Dva brza pritiska lampu stvarno ugase (`light.turn_off`) ili upale (`light.turn_on`). Ugašena lampa ne prima boje efekta, ostaje ugašena i nakon ponovnog pokretanja SVITCA, a pri izlazu iz programa se ne pali. Upaljena opet prati efekt. U logu su retci „HA: … odabrana, bljesak …“.

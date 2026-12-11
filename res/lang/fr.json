@@ -1166,5 +1166,7 @@
   "Ugašeno": "Éteint",
   "Upaljeno": "Allumé",
   "Paleta · efekt {0}": "Palette · effet {0}",
-  "Efekt · paleta {0}": "Effet · palette {0}"
+  "Efekt · paleta {0}": "Effet · palette {0}",
+  "Banka M{0}": "Banque M{0}",
+  "G tipke nemaju makroe u ovoj banci": "Les touches G n'ont pas de macros dans cette banque"
 }
