@@ -26,14 +26,6 @@ internal sealed class ParticlesScene : Scene
     public override float BaseHue => 260;
 }
 
-internal sealed class AuroraScene : Scene
-{
-    public override string Id => "aurora";
-    public override string Name => "Aurora";
-    public override float ToneMap => 1.4f;
-    public override float BaseHue => 230;
-}
-
 internal sealed class MatrixScene : Scene
 {
     public override string Id => "matrix";
