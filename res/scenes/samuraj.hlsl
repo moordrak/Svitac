@@ -1,10 +1,10 @@
 // Samuraj (pod Fujijem / i trešnja / i lanac planina). Tex0 = pečeno nebo, sunce, oblaci i planine (bez magle i polja,
-// dizajn 0..1280 × 0..720), Tex1 = maska planina (R). Shader dodaje disanje sjaja sunca, maglu koja plovi i polje riže;
+// dizajn x -640..1920, y 0..720), Tex1 = maska planina (R). Shader dodaje disanje sjaja sunca, maglu koja plovi i polje riže;
 // riža, samuraj, trešnja, latice i žar su vektori. D[0] = sunce (x, y, polumjer), D[1] = boja magle, D[2] = boja sjaja.
 float2 uvOf(float2 p)
 {
-    float u = p.x / 1280;
-    u = 1 - abs(1 - 2 * frac(u * 0.5));          // izvan slike zrcali (široki ekrani)
+    float u = (p.x + 640) / 2560;                 // pečeno od x = -640 do 1920
+    u = 1 - abs(1 - 2 * frac(u * 0.5));          // još šire (vrlo široki ekrani): zrcali
     return float2(u, saturate(p.y / 720));
 }
 float smooth01(float a, float b, float x) { float t = saturate((x - a) / (b - a)); return t * t * (3 - 2 * t); }
