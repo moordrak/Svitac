@@ -3,8 +3,11 @@
 // Jedinice "o" su jedinice pregleda 960×540 (o = p·0,75). D[0..479] = red obale po stupcu, D[480..] = boje i sunce.
 #define HZ 262.0
 #define FOC 640.0
-float3 t0o(float2 o) { return Tex0.SampleLevel(SL, float2((o.x + 240) / 1440, o.y / 540), 0).rgb; }
-float4 t1o(float2 o) { return Tex1.SampleLevel(SL, float2((o.x + 240) / 1440, o.y / 540), 0); }
+// izvan pečenog raspona (vrlo široki ekrani) slika se zrcali
+float mirrorU(float u) { return 1 - abs(1 - 2 * frac(u * 0.5)); }
+float mirrorX(float ox) { return mirrorU((ox + 240) / 1440) * 1440 - 240; }
+float3 t0o(float2 o) { return Tex0.SampleLevel(SL, float2(mirrorU((o.x + 240) / 1440), o.y / 540), 0).rgb; }
+float4 t1o(float2 o) { return Tex1.SampleLevel(SL, float2(mirrorU((o.x + 240) / 1440), o.y / 540), 0); }
 float shoreAt(float px)
 {
     int i = clamp((int)(px + 320), 0, 1919);
@@ -40,19 +43,20 @@ float3 bg(float2 p, float2 uv)
     float2 cs = float2(cos(LT), sin(LT));
     if (wa > 0.003)
     {
-        float so = shoreAt(p.x);
+        float mx = mirrorX(o.x);
+        float so = shoreAt(mx / 0.75);
         float ripx = (fbm4(float2(o.x / 40, o.y / 7) + cs * 1.5) - 0.5) * 2.4;
         float ripy = (fbm4(float2(o.x / 40 + 7.3, o.y / 7 + 3.1) + cs * 1.5) - 0.5) * 2.4;
         float dfac = (o.y - HZ) / 130;
-        float2 src = float2(o.x + ripx * 5 * dfac, 2 * so - o.y - 3 + ripy * 4 * dfac);
+        float2 src = float2(mx + ripx * 5 * dfac, 2 * so - o.y - 3 + ripy * 4 * dfac);
         float3 refl = t0o(src);
         float fres = saturate(0.25 + (o.y - so) / 120);
         float3 w = refl * float3(0.8, 0.9, 1.0) * (1 - fres * 0.45) + D[483].rgb * fres * 0.45;
         w = lerp(w, D[484].rgb, saturate(ripy * 2.2) * 0.35);
         float n = vnoise(float2(o.x / 3.75, o.y / 3.0) + cs * 2.0) * 0.6 + vnoise(float2(o.x / 9, o.y / 2) + float2(-cs.y, cs.x) * 1.3) * 0.4;
         float2 sun = D[480].xy;
-        float spot = D[480].z > 0.5 ? exp(-pow((o.x - sun.x) / (30 + (o.y - 300) * 0.9), 2)) * 1.6 + 0.06
-                                    : exp(-pow((o.x - sun.x - (o.y - 300) * 0.4) / 70, 2)) + 0.12;
+        float spot = D[480].z > 0.5 ? exp(-pow((mx - sun.x) / (30 + (o.y - 300) * 0.9), 2)) * 1.6 + 0.06
+                                    : exp(-pow((mx - sun.x - (o.y - 300) * 0.4) / 70, 2)) + 0.12;
         w += smoothstep(0.78, 0.92, n) * spot * D[482].rgb * 1.3;
         c = lerp(c, w, saturate(wa));
     }
