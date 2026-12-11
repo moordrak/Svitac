@@ -26,6 +26,7 @@ public sealed partial class AppController
             case MacroAction.NextEffect:
                 StepEffect(1);
                 Log.Write("G tipke: efekt " + EffectiveProfile?.Lighting.Effect);
+                ShowEffectOsd(null);
                 break;
             case MacroAction.NextPalette: NextPalette(); break;
             case MacroAction.NextScene: NextScene(); break;
@@ -72,7 +73,7 @@ public sealed partial class AppController
         if (!MainForm.UsesColors(fx))
         {
             Log.Write($"G tipke: efekt {fx} ne koristi boje, paleta nije promijenjena");
-            Notify?.Invoke(L.T("Ovaj efekt ne koristi boje – paleta nije promijenjena."));
+            OsdWindow.ShowInfo(EffectDisplayName(fx), L.T("Ovaj efekt ne koristi boje – paleta nije promijenjena."));
             return;
         }
         var ids = Palettes.All.Select(x => x.Id).Concat(Settings.CustomPalettes.Select(x => x.Id)).Distinct().ToList();
@@ -86,6 +87,7 @@ public sealed partial class AppController
         Log.Write($"G tipke: paleta {id} na efektu {fx}");
         LightingChanged(p);
         EffectChangedExternally?.Invoke();
+        ShowEffectOsd(id);
     }
 
     /// <summary>Sljedeća generirana 3D scena pozadine; ugašena pozadina se upali na trenutnoj sceni.</summary>
@@ -109,6 +111,31 @@ public sealed partial class AppController
         }
         Log.Write("G tipke: 3D scena " + w.Scene);
         WallpaperSettingsChanged();
+        int at = 0;
+        for (int k = 0; k < all.Count; k++) if (all[k].Id == w.Scene) at = k;
+        OsdWindow.ShowInfo(L.T(all[at].Name), L.F("3D scena {0} / {1}", at + 1, all.Count));
+    }
+
+    private static string EffectDisplayName(EffectType e) =>
+        MainForm.EffectList.FirstOrDefault(x => x.Type == e).Name ?? e.ToString();
+
+    /// <summary>Natpis na ekranu: efekt koji svijetli, njegova paleta i boje.</summary>
+    private void ShowEffectOsd(string changedPalette)
+    {
+        var p = EffectiveProfile;
+        if (p == null) return;
+        var fx = p.Lighting.Effect;
+        string name = EffectDisplayName(fx);
+        if (!MainForm.UsesColors(fx))
+        {
+            OsdWindow.ShowInfo(name, L.T("Efekt"));
+            return;
+        }
+        var ep = p.Lighting.For(fx);
+        var cols = ep.ActiveColors().Select(h => ColorUtil.Parse(h, Color.White)).ToList();
+        string pal = string.IsNullOrEmpty(ep.Palette) ? null : Palettes.NameOf(ep.Palette, Settings);
+        if (changedPalette != null) OsdWindow.ShowInfo(pal ?? changedPalette, L.F("Paleta · efekt {0}", name), cols);
+        else OsdWindow.ShowInfo(name, pal != null ? L.F("Efekt · paleta {0}", pal) : L.T("Efekt"), cols);
     }
 
     // ------------------------------------------------------------ svjetlina
@@ -123,6 +150,7 @@ public sealed partial class AppController
             ? Math.Min(100, b < BrightnessStep ? BrightnessStep : (b + BrightnessStep) / BrightnessStep * BrightnessStep)
             : Math.Max(5, b <= BrightnessStep ? 5 : (b - 1) / BrightnessStep * BrightnessStep);
         Log.Write($"G tipke: svjetlina {b} % → {nb} %");
+        OsdWindow.ShowInfo(L.F("Svjetlina {0} %", nb), null, null, nb);
         if (nb == b) return;
         p.Lighting.Brightness = nb;
         LightingChanged(p);
@@ -167,7 +195,7 @@ public sealed partial class AppController
         if (list.Count == 0)
         {
             Log.Write("G tipke: nema spojenih uređaja za odabir");
-            Notify?.Invoke(L.T("Nema spojenih uređaja za odabir."));
+            OsdWindow.ShowInfo(L.T("Nema spojenih uređaja za odabir."), null);
             return;
         }
         int i = list.FindIndex(d => d.Id == _selDevice);
@@ -176,7 +204,10 @@ public sealed partial class AppController
         _selDevice = next.Id;
         _selDeviceAt = DateTime.Now;
         Engine.Highlight(next.Id);
-        Log.Write($"G tipke: odabran uređaj {next.Id} ({next.Name}), {(IsDeviceOff(next.Id) ? "ugašen" : "upaljen")}");
+        bool isOff = IsDeviceOff(next.Id);
+        Log.Write($"G tipke: odabran uređaj {next.Id} ({next.Name}), {(isOff ? "ugašen" : "upaljen")}");
+        OsdWindow.ShowInfo(next.Name, L.F("Uređaj {0} / {1} · {2} · dva brza pritiska: {3}", list.FindIndex(d => d.Id == next.Id) + 1, list.Count,
+            isOff ? L.T("ugašen") : L.T("upaljen"), isOff ? L.T("upali") : L.T("ugasi")));
     }
 
     private void ToggleSelectedDevice()
@@ -193,7 +224,7 @@ public sealed partial class AppController
         bool off = !IsDeviceOff(dev.Id);
         SetDeviceOff(dev.Id, off);
         Log.Write($"G tipke: uređaj {dev.Id} ({dev.Name}) {(off ? "ugašen" : "upaljen")}");
-        Notify?.Invoke(off ? L.F("{0}: ugašeno", dev.Name) : L.F("{0}: upaljeno", dev.Name));
+        OsdWindow.ShowInfo(dev.Name, off ? L.T("Ugašeno") : L.T("Upaljeno"));
     }
 
     /// <summary>Gasi ili pali jedan uređaj (isključuje ga iz efekata).</summary>

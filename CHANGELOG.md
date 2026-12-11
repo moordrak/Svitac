@@ -2,6 +2,9 @@
 
 # Popis promjena
 
+## v2.28.0
+- **Natpis na ekranu za G tipke.** Kad G tipka promijeni efekt, paletu, 3D scenu, uređaj ili svjetlinu, dolje u sredini glavnog ekrana na dvije sekunde se pojavi natpis s onim što je sada aktivno, umjesto Windowsove obavijesti. Za efekt i paletu prikazuju se naziv efekta, naziv palete i traka s bojama. Za scenu naziv scene i njezin redni broj. Za uređaj naziv uređaja, je li upaljen ili ugašen i što će učiniti dva brza pritiska. Za svjetlinu postotak i traka. Natpis ne preuzima fokus, klikovi prolaze kroz njega i polako nestaje.
+
 ## v2.27.0
 - **Radnje za G tipke.** U uređivaču makroa (stranica *Makroi*) novi izbornik *Tipka radi:* određuje radi li tipka obični makro ili upravlja SVITCEM. Isto vrijedi i za tipke miša s vlastitim makroom.
   - *Sljedeći efekt*: svaki pritisak uključi sljedeći efekt, nakon zadnjeg kreće ispočetka.

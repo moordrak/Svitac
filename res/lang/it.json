@@ -1155,5 +1155,16 @@
   "Ovaj efekt ne koristi boje – paleta nije promijenjena.": "Questo effetto non usa colori – tavolozza invariata.",
   "Nema spojenih uređaja za odabir.": "Nessun dispositivo collegato da scegliere.",
   "{0}: ugašeno": "{0}: spento",
-  "{0}: upaljeno": "{0}: acceso"
+  "{0}: upaljeno": "{0}: acceso",
+  "3D scena {0} / {1}": "Scena 3D {0} / {1}",
+  "Svjetlina {0} %": "Luminosità {0} %",
+  "Uređaj {0} / {1} · {2} · dva brza pritiska: {3}": "Dispositivo {0} / {1} · {2} · due pressioni rapide: {3}",
+  "ugašen": "spento",
+  "upaljen": "acceso",
+  "upali": "accendi",
+  "ugasi": "spegni",
+  "Ugašeno": "Spento",
+  "Upaljeno": "Acceso",
+  "Paleta · efekt {0}": "Tavolozza · effetto {0}",
+  "Efekt · paleta {0}": "Effetto · tavolozza {0}"
 }

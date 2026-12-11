@@ -1155,5 +1155,16 @@
   "Ovaj efekt ne koristi boje – paleta nije promijenjena.": "This effect doesn't use colours – palette not changed.",
   "Nema spojenih uređaja za odabir.": "No connected devices to select.",
   "{0}: ugašeno": "{0}: off",
-  "{0}: upaljeno": "{0}: on"
+  "{0}: upaljeno": "{0}: on",
+  "3D scena {0} / {1}": "3D scene {0} / {1}",
+  "Svjetlina {0} %": "Brightness {0} %",
+  "Uređaj {0} / {1} · {2} · dva brza pritiska: {3}": "Device {0} / {1} · {2} · two quick presses: {3}",
+  "ugašen": "off",
+  "upaljen": "on",
+  "upali": "turn on",
+  "ugasi": "turn off",
+  "Ugašeno": "Off",
+  "Upaljeno": "On",
+  "Paleta · efekt {0}": "Palette · effect {0}",
+  "Efekt · paleta {0}": "Effect · palette {0}"
 }

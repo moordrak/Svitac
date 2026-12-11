@@ -4,6 +4,9 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.28.0
+- **On-screen display for G keys.** When a G key changes the effect, palette, 3D scene, device or brightness, a caption showing what is now active appears for two seconds at the bottom centre of the main screen, instead of a Windows notification. For effect and palette it shows the effect name, the palette name and a colour bar. For a scene its name and number. For a device its name, whether it is on or off and what two quick presses will do. For brightness the percentage and a bar. The caption doesn't take focus, clicks pass through it, and it fades out.
+
 ## v2.27.0
 - **Actions for G keys.** In the macro editor (*Macros* page) the new *Key does:* menu sets whether a key runs a normal macro or controls SVITAC. The same works for mouse buttons with their own macro.
   - *Next effect*: each press switches to the next effect; after the last one it starts over.
