@@ -196,7 +196,7 @@ internal sealed class SamuraiScene : Scene
                 if (Yel) DrawTree(d, p);
                 samDone = true;
             }
-            bool trampled = Sit && samDone && c.X > zx0 && c.X < zx1;
+            bool trampled = Sit && samDone && c.Y < H + 30 && c.X > zx0 && c.X < zx1;
             DrawClump(d, c, p, trampled);
         }
         if (!samDone) { DrawSamurai(d, p); if (Yel) DrawTree(d, p); }
