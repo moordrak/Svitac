@@ -28,6 +28,8 @@ public sealed class WallpaperSettings
     public int SceneSpeed = 100;
     /// <summary>Pomak scene lijevo–desno u % pola širine pozadine (-100..100); na rastegnutoj pozadini lik se tako premjesti na drugi ekran.</summary>
     public int SceneShift;
+    /// <summary>Klizači pojedinih scena: "id.ključ" → vrijednost u % (npr. "matrix.velicina").</summary>
+    public Dictionary<string, int> SceneOptions = new();
     /// <summary>Glavni video ili animirani GIF (puna putanja).</summary>
     public string Video = "";
     /// <summary>"span" = jedan video preko svih ekrana, "each" = svaki ekran svoj prozor (i po želji svoj video).</summary>
@@ -749,6 +751,18 @@ public sealed class VideoWallpaper : IDisposable
                 s.Scene.SetColors(m, _tr, _tg, _tb, tint, bass);
                 s.Scene.Speed = Math.Clamp(c.SceneSpeed, 25, 300) / 100f;
                 s.Scene.Shift = Math.Clamp(c.SceneShift, -100, 100);
+                var opts = s.Scene.Options;
+                if (opts.Length > 0)
+                {
+                    var a = new float[opts.Length];
+                    for (int i = 0; i < a.Length; i++)
+                    {
+                        var o = opts[i];
+                        int val = c.SceneOptions != null && c.SceneOptions.TryGetValue(c.Scene + "." + o.Key, out var v) ? v : o.Default;
+                        a[i] = Math.Clamp(val, o.Min, o.Max) / 100f;
+                    }
+                    s.Scene.Opt = a;
+                }
             }
         }
     }

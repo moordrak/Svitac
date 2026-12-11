@@ -35,6 +35,10 @@ public abstract class Scene
     public virtual float SmallSigma => 8;
     public virtual float BigSigma => 28;
     public virtual float Param0 => 0;
+
+    /// <summary>Klizači scene na stranici pozadine (do 4); vrijednost u % dolazi u shader kao Opt.x..w = %/100.</summary>
+    public virtual SceneOption[] Options => Array.Empty<SceneOption>();
+    public float[] DefaultOptions() => Options.Select(x => x.Default / 100f).ToArray();
     /// <summary>Sloj sjaja se prekriva (alfa) umjesto zbraja.</summary>
     public virtual bool GlowOver => false;
     /// <summary>Sjaj se računa iz cijele slike (pozadinski shader), ne iz vektorskog sloja.</summary>
@@ -105,6 +109,9 @@ public abstract class Scene
 /// Popis trokuta (x, y, r, g, b, a; boje predmnožene alfom) za vektorski sloj.
 /// Linije imaju zaobljene spojeve kao PIL (joint="curve").
 /// </summary>
+/// <summary>Klizač scene: ključ (spremljen u postavkama), naziv, raspon i zadano u %.</summary>
+public sealed record SceneOption(string Key, string Name, int Min, int Max, int Default);
+
 public sealed class VecList
 {
     public const int Floats = 6;

@@ -17,6 +17,8 @@ public struct SceneColors
     public float TintR, TintG, TintB, TintAmount;
     /// <summary>Jačina basa 0..1 (za scene koje pulsiraju uz glazbu).</summary>
     public float Bass;
+    /// <summary>Korisnikove postavke scene (do 4, 1 = zadano); null = zadane vrijednosti scene.</summary>
+    public float[] Opt;
 
     public static SceneColors Identity => new()
     {
@@ -286,6 +288,9 @@ public sealed class SceneGpu : IDisposable
         fc.Set(7, scene.GlowLayer, scene.GlowSmall, scene.GlowBig, scene.ToneMap);
         fc.Set(8, colors.Bass, f.DesignH, (float)f.Frame, scene.Param0);
         fc.Set(9, f.Rand0, f.Rand1, f.Rand2, f.Rand3);
+        var o = colors.Opt ?? scene.DefaultOptions();
+        float O(int i) => i < o.Length ? o[i] : 1;
+        fc.Set(10, O(0), O(1), O(2), O(3));
         Upload<float>(_cbFrame, fc.Values);
         Upload<Vector4>(_cbData, scene.Data.Values);
 
@@ -433,7 +438,7 @@ public sealed class SceneGpu : IDisposable
 /// <summary>Stalne vrijednosti okvira (cbuffer b0), 10 × float4.</summary>
 internal struct FrameConsts
 {
-    public const int Regs = 10;
+    public const int Regs = 11;
     public const uint Size = Regs * 16;
     public float[] Values;
     public void Set(int reg, float x, float y, float z, float w)

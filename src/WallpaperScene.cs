@@ -40,6 +40,9 @@ internal sealed class ScenePlayer : IDisposable
 
     public string Mode { get; private set; }
     public float BaseHue { get; }
+    public SceneOption[] Options { get; }
+    /// <summary>Vrijednosti klizača scene (1 = 100 %), null = zadano.</summary>
+    public volatile float[] Opt;
     public bool Failed { get; private set; }
 
     public ScenePlayer(string sceneId, string device, int w, int h, int fps, int quality, WT.Dispatcher ui)
@@ -52,7 +55,9 @@ internal sealed class ScenePlayer : IDisposable
         _rh = Math.Max(16, (int)Math.Round(_h * q));
         _fps = Math.Clamp(fps, 10, 144);
         _ui = ui;
-        BaseHue = SceneCatalog.Create(sceneId)?.BaseHue ?? 200;
+        var sc = SceneCatalog.Create(sceneId);
+        BaseHue = sc?.BaseHue ?? 200;
+        Options = sc?.Options ?? Array.Empty<SceneOption>();
     }
 
     /// <summary>Pokreni na niti pozadine. parent = WPF prozor pozadine (HwndSource), root = njegov sadržaj (za kompatibilni način).</summary>
@@ -157,6 +162,7 @@ internal sealed class ScenePlayer : IDisposable
 
                 SceneColors col;
                 lock (_colLock) col = _colors;
+                col.Opt = Opt;
                 var f = SceneFrame.For(scene, time, _rw, _rh, Math.Clamp(Shift, -100, 100) / 100f * _rw / 2);
                 if (Mode == "swapchain")
                 {

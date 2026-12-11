@@ -7,6 +7,8 @@
 ## v2.22.0
 - **3D scene speed.** Under *Generated 3D scene* there is a new *Scene speed* slider (25–300 %) that speeds up or slows down the whole animation. It changes live, without restarting the wallpaper.
 - **Shift the scene left–right.** The *Shift left–right* slider (−100 to +100 %) moves the whole scene, so on a wallpaper spanning two screens the main figure (e.g. *Cat (neon)*, *Lion (neon)*, *Cat among flowers*) can sit on the vertical screen. The scene keeps extending on the other side, as on wide screens.
+- **Aurora: tiny stars.** The stars on *Aurora* are now a single screen pixel each (previously larger squares); there are more of them and they twinkle gently.
+- **Matrix: letter size and density.** With *Matrix* selected, *Letter size* (30–150 %) and *Density* (20–150 %) sliders appear below the scene choice. By default the letters are smaller (60 %) and there are fewer columns (55 %) than in v2.21.0.
 
 ## v2.21.0
 - **Generated 3D scenes as desktop wallpaper.** The *Video wallpaper* page has a new choice *Source: Video or animated GIF / Generated 3D scene*. The graphics card draws the scene live (Direct3D 11), at full screen resolution, across all screens or on each one separately; on wide screens the scene extends left and right instead of stretching. Colours follow the SVITAC effect just like with video (hue, saturation, brightness, contrast, tint), and *Waves (bass pulse)* also follows the bass while the *Bass pulse* effect runs.
