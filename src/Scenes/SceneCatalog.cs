@@ -37,6 +37,7 @@ public static class SceneCatalog
         () => new SamuraiScene(0),
         () => new SamuraiScene(1),
         () => new SamuraiScene(2),
+        () => new NeonFallsScene(),
     };
 
     private static List<(string Id, string Name)> _list;
