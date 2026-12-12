@@ -22,7 +22,7 @@ float3 groundExt(float2 p)
         float w = sin(PI * saturate(v)); w *= w;
         c += w * tex0(p.x + 173 + h11(k) * 900, 720 - GB + v * GB);
     }
-    c = lerp(c, tex0(p.x, 720 - d), 1 - smoothstep(0, 36, d));
+    c = lerp(c, tex0(p.x, 720 - d), 1 - smoothstep(0, 16, d));
     return c * lerp(1, 0.72, smoothstep(0, 320, d));
 }
 // iznad slike (uspravni ekran): gornji red slike (zamućen) prelazi u čisto nebo koje prema zenitu tamni
