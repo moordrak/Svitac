@@ -15,30 +15,30 @@ internal sealed class AnimeScene : Scene
         string Id, string Name, string Image, float Hue,
         AnimeBake.Entry Tree, float Sway, Vector4 Grass, Vector3 GustColor,
         (int r, int g, int b)[] Fall, int FallCount, bool Petals,
-        (int r, int g, int b) Mote, int MoteCount);
+        (int r, int g, int b) Mote, int MoteCount, (int r, int g, int b) Sky);
 
     private static readonly Look[] Looks =
     {
         new("veliko-stablo-proljece", "Veliko stablo u cvatu", "anime-veliko-stablo-proljece", 330,
             AnimeBake.VelikoStabloProljece, 7, new(380, 720, 3.2f, 0.10f), new(0.95f, 1f, 0.85f),
             new[] { (255, 182, 206), (252, 150, 184), (255, 226, 236), (240, 120, 160) }, 70, true,
-            (255, 250, 225), 26),
+            (255, 250, 225), 26, (57, 116, 191)),
         new("veliko-stablo-jesen", "Veliko stablo u jesen", "anime-veliko-stablo-jesen", 25,
             AnimeBake.VelikoStabloJesen, 7, new(360, 720, 3.0f, 0.12f), new(1f, 0.82f, 0.5f),
             new[] { (214, 58, 40), (236, 140, 40), (250, 196, 64), (170, 40, 36) }, 60, false,
-            (255, 214, 140), 40),
+            (255, 214, 140), 40, (53, 56, 84)),
         new("zalazak-jesen", "Jesenski zalazak", "anime-zalazak", 25,
             AnimeBake.Zalazak, 5, new(470, 720, 2.6f, 0.12f), new(1f, 0.8f, 0.5f),
             new[] { (200, 52, 40), (232, 120, 40), (246, 184, 60) }, 40, false,
-            (255, 206, 130), 40),
+            (255, 206, 130), 40, (52, 59, 80)),
         new("proljece-bor", "Proljeće sa starim borom", "anime-proljece", 110,
             AnimeBake.Proljece, 3.5f, new(450, 720, 2.6f, 0.10f), new(0.92f, 1f, 0.8f),
             new[] { (255, 255, 250), (255, 226, 236), (250, 246, 210) }, 30, true,
-            (255, 252, 230), 30),
+            (255, 252, 230), 30, (14, 79, 155)),
         new("jesenska-padina", "Jesenska padina", "anime-jesen", 35,
             AnimeBake.Jesen, 5, new(520, 720, 2.6f, 0.10f), new(1f, 0.86f, 0.55f),
             new[] { (214, 90, 36), (236, 150, 46), (246, 200, 80), (176, 64, 32) }, 45, false,
-            (255, 236, 180), 24),
+            (255, 236, 180), 24, (55, 100, 156)),
     };
 
     private readonly Look _l;
@@ -98,6 +98,9 @@ internal sealed class AnimeScene : Scene
         Data.Set(1, 0, tr.BaseY, tr.Crown.Y, _l.Sway);
         Data.Set(2, _l.Grass.X, _l.Grass.Y, _l.Grass.Z, _l.Grass.W);
         Data.Set(3, _l.GustColor.X, _l.GustColor.Y, _l.GustColor.Z, 0);
+        // nebo iznad slike (uspravni ekran): boja vrha slike i tamniji zenit
+        Data.Set(4, _l.Sky.r / 255f, _l.Sky.g / 255f, _l.Sky.b / 255f, 0);
+        Data.Set(5, _l.Sky.r / 255f * 0.72f, _l.Sky.g / 255f * 0.74f, _l.Sky.b / 255f * 0.8f, 0);
         var d = BaseList;
         float loop = (float)Period;
         foreach (var p in _parts)

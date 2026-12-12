@@ -42,7 +42,9 @@ internal sealed class WallpaperPage : Panel
     };
 
     private static readonly int[] FpsChoices = { 30, 60 };
-    private static readonly int[] QualityChoices = { 100, 75, 50 };
+    /// <summary>Stavke izbornika „Razlučivost“: (postotak zaslona, razlučivost 3D rendera); 0 = prema zaslonu.</summary>
+    private static readonly (int q, int res, string label)[] ResChoices =
+        { (100, 0, "100 %"), (75, 0, "75 %"), (50, 0, "50 %"), (100, 1080, "1080p"), (100, 1440, "2K (1440p)"), (100, 2160, "4K (2160p)") };
     private static readonly (string Id, string Text)[] SceneRenders =
     {
         ("auto", "Izravno na grafičkoj kartici"),
@@ -161,9 +163,15 @@ internal sealed class WallpaperPage : Panel
         _sceneFps.SelectedIndexChanged += (_, _) => { if (!_loading && _sceneFps.SelectedIndex >= 0) { S.SceneFps = FpsChoices[_sceneFps.SelectedIndex]; Changed(true); } };
         sq.Controls.Add(_sceneFps);
         sq.Controls.Add(Caption(L.T("Razlučivost")));
-        _sceneQuality = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80, Margin = new Padding(3, 5, 14, 3) };
-        foreach (var x in QualityChoices) _sceneQuality.Items.Add($"{x} %");
-        _sceneQuality.SelectedIndexChanged += (_, _) => { if (!_loading && _sceneQuality.SelectedIndex >= 0) { S.SceneQuality = QualityChoices[_sceneQuality.SelectedIndex]; Changed(true); } };
+        _sceneQuality = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110, Margin = new Padding(3, 5, 14, 3) };
+        foreach (var x in ResChoices) _sceneQuality.Items.Add(x.label);
+        _sceneQuality.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _sceneQuality.SelectedIndex < 0) return;
+            var x = ResChoices[_sceneQuality.SelectedIndex];
+            S.SceneQuality = x.q; S.SceneResolution = x.res;
+            Changed(true);
+        };
         sq.Controls.Add(_sceneQuality);
         _sceneRows.Controls.Add(sq);
         _sceneRows.Controls.Add(SliderRow(L.T("Brzina scene"), 25, 300, out _sceneSpeed, out _sceneSpeedLbl, x => S.SceneSpeed = x, x => $"{x} %"));
@@ -481,7 +489,7 @@ internal sealed class WallpaperPage : Panel
             for (int i = 0; i < all.Count; i++) if (all[i].Id == s.Scene) si = i;
             _scene.SelectedIndex = Math.Max(0, si);
             _sceneFps.SelectedIndex = Math.Max(0, Array.IndexOf(FpsChoices, s.SceneFps));
-            _sceneQuality.SelectedIndex = Math.Max(0, Array.IndexOf(QualityChoices, s.SceneQuality));
+            _sceneQuality.SelectedIndex = Math.Max(0, Array.FindIndex(ResChoices, x => s.SceneResolution > 0 ? x.res == s.SceneResolution : x.res == 0 && x.q == s.SceneQuality));
             _sceneRender.SelectedIndex = s.SceneRender == "wpf" ? 1 : 0;
             Set(_sceneSpeed, s.SceneSpeed); Set(_sceneShift, s.SceneShift); Set(_sceneZoom, s.SceneZoom);
             _sceneMain.Checked = s.SceneMainScreen;
