@@ -4,6 +4,9 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.32.0
+- **Five new anime-style 3D scenes: Great tree in blossom, Great tree in autumn, Autumn sunset, Spring with an old pine and Autumn hillside.** Each scene has one main tree with the landscape painted behind it: a meadow with grass and flowers, a fence or a path, a mixed forest of broadleaf trees and conifers in light haze, and a sky with clouds. The tree is a separate layer and sways in the wind, more towards the top of the crown, while the trunk stays still at the ground. The grass in the foreground bends, and gentle gusts of wind cross the meadow. Petals or autumn leaves fall from the crown, and bright motes float in the air. The foreground stays sharp, with no haze or blur over the tree and the grass. The loop lasts 8 seconds with no visible seam. The scenes continue on wide screens, and on a vertical screen the ground extends downwards.
+
 ## v2.31.0
 - **New 3D scene: Neon waterfall.** Green and lime laser lines fall down a wall in the distance, curve at the bottom and rush along the floor towards you, with trails of glowing dots flowing between them. The lines are at different distances, so the movement shows real depth, and the middle of the waterfall stays dark. The waterfall behaves like water: its density changes as surges and thinner stretches travel down the wall, over the bend and along the floor. The loop lasts 20 seconds with no visible seam. The scene extends across wide screens, and on a vertical screen the wall continues to the top. Colours follow the effect, as in the other scenes.
 

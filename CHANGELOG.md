@@ -2,6 +2,9 @@
 
 # Popis promjena
 
+## v2.32.0
+- **Pet novih 3D scena u anime stilu: Veliko stablo u cvatu, Veliko stablo u jesen, Jesenski zalazak, Proljeće sa starim borom i Jesenska padina.** Svaka scena ima jedno glavno stablo, a ostatak krajolika je naslikan iza njega: livada s travom i cvijećem, ograda ili put, mješovita šuma listopadnog drveća i četinjača u laganoj izmaglici i nebo s oblacima. Stablo je zaseban sloj i njiše se na vjetru, jače prema vrhu krošnje, dok deblo pri tlu miruje. Trava u prvom planu se povija, a preko livade prelaze blagi udari vjetra. S krošnje padaju latice ili jesensko lišće, a zrakom lebde svjetle čestice. Prvi plan ostaje oštar, bez magle i zamućenja preko stabla i trave. Petlja traje 8 sekundi i nema vidljivog šava. Scene se nastavljaju na širokim ekranima, a na uspravnom ekranu tlo se produži prema dolje.
+
 ## v2.31.0
 - **Nova 3D scena: Neonski slap.** Zelene i limun-zelene laserske linije padaju niz zid u dubini, pri dnu se zakrive i jure po podu prema tebi, a između njih teku staze od svjetlećih točaka. Linije su na različitim udaljenostima, pa se pri kretanju lijepo vidi dubina, a sredina slapa ostaje tamna. Slap se ponaša kao voda: gustoća nije uvijek ista, nego niz zid, preko zavoja i po podu putuju naleti i rjeđi dijelovi. Petlja traje 20 sekundi i nema vidljivog šava. Scena se nastavlja na širokim ekranima, a na uspravnom ekranu zid se produži do vrha. Boje prate efekt kao i kod ostalih scena.
 
