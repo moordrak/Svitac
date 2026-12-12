@@ -7,19 +7,23 @@
 float mirrorU(float u) { return 1 - abs(1 - 2 * frac(u * 0.5)); }
 float3 tex0(float x, float y) { return Tex0.SampleLevel(SL, float2(mirrorU(x / 1280), clamp(y, 0.5, 719.5) / 720), 0).rgb; }
 float h11(float n) { return frac(sin(n * 127.1 + 31.7) * 43758.5453); }
-// ispod slike (uspravni ekran uz vodoravni) tlo se nastavlja pločama pojasa 600..720: svaka ploča je zrcaljena po visini
-// i pomaknuta vodoravno, a na spoju se dvije ploče pretapaju (bez šava i bez "kaleidoskopa" ravnih ponavljanja)
-#define GB 120.0
+// ispod slike (uspravni ekran uz vodoravni) tlo se nastavlja pločama donjeg pojasa trave: ploče se preklapaju napola
+// (težine sin² daju zbroj 1), svaka je pomaknuta vodoravno, pa nema šava ni zrcalnih uzoraka; uz rub slike pojas se
+// zrcali (bez skoka), a prema dnu tlo lagano tamni kao prvi plan u sjeni
+#define GB 90.0
 float3 groundExt(float2 p)
 {
-    float t = (p.y - 720) / GB, i = floor(t), f = t - i;
-    float sy = fmod(i, 2) < 0.5 ? 720 - f * GB : 720 - GB + f * GB;
-    float o0 = i < 0.5 ? 0 : 160 + h11(i) * 900;
-    float j = f < 0.5 ? i - 1 : i + 1;
-    float o1 = j < 0.5 ? 0 : 160 + h11(j) * 900;
-    float e = min(f, 1 - f) * GB;
-    float w = (i < 0.5 && f < 0.5) ? 0 : 0.5 * (1 - smoothstep(0, 26, e));
-    return lerp(tex0(p.x + o0, sy), tex0(p.x + o1, sy), w);
+    float d = p.y - 720, h = GB * 0.5;
+    float k0 = floor(d / h) - 1;
+    float3 c = 0;
+    [unroll] for (int n = 0; n < 2; n++)
+    {
+        float k = k0 + n, v = (d - k * h) / GB;
+        float w = sin(PI * saturate(v)); w *= w;
+        c += w * tex0(p.x + 173 + h11(k) * 900, 720 - GB + v * GB);
+    }
+    c = lerp(c, tex0(p.x, 720 - d), 1 - smoothstep(0, 36, d));
+    return c * lerp(1, 0.72, smoothstep(0, 320, d));
 }
 // iznad slike (uspravni ekran): gornji red slike (zamućen) prelazi u čisto nebo koje prema zenitu tamni
 // D[4] = boja neba pri vrhu slike, D[5] = boja zenita
