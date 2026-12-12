@@ -154,7 +154,7 @@ internal sealed class NeonFallsScene : Scene
             for (int k = 0; k < n - 1; k++)
             {
                 float b0 = Bright(l, rs[k]), b1 = Bright(l, rs[k + 1]);
-                var c0 = C(l.Col, b0 * 0.16f); var c1 = C(l.Col, b1 * 0.16f);
+                var c0 = C(l.Col, b0 * 0.2f); var c1 = C(l.Col, b1 * 0.2f);
                 c0.W = c1.W = 0;                                  // zbraja se s pozadinom
                 B.Segment(new(rp[k].X, rp[k].Y), new(rp[k + 1].X, rp[k + 1].Y), 0.5f, c0, c1);
             }
@@ -176,7 +176,7 @@ internal sealed class NeonFallsScene : Scene
                     float dd = Dens(l, t - s / (l.Sk[m] * (double)span));
                     dmax = Math.Max(dmax, dd);
                     float fade = MathF.Pow(Math.Clamp((s - tail) / l.SL[m], 0, 1), 1.6f) * dd;
-                    kk[j] = Bright(l, s) * (0.15f + 1.1f * fade);
+                    kk[j] = 1.3f * Bright(l, s) * (0.15f + 1.1f * fade);
                 }
                 if (dmax < 0.02f) continue;
                 for (int j = 0; j < Seg; j++)
@@ -190,8 +190,8 @@ internal sealed class NeonFallsScene : Scene
                 {
                     float dd = Dens(l, t - head / (l.Sk[m] * (double)span));
                     float br = Bright(l, head);
-                    var hc = new Vector4(Math.Min(1, (l.Col.X * 0.5f + 0.59f * br) * dd), Math.Min(1, (l.Col.Y * 0.5f + 0.59f * br) * dd),
-                                         Math.Min(1, (l.Col.Z * 0.5f + 0.59f * br) * dd), 1);
+                    var hc = new Vector4(Math.Min(1, (l.Col.X * 0.5f + 0.75f * br) * dd), Math.Min(1, (l.Col.Y * 0.5f + 0.75f * br) * dd),
+                                         Math.Min(1, (l.Col.Z * 0.5f + 0.75f * br) * dd), 1);
                     G.Dot(pp[Seg].X, pp[Seg].Y, (l.Th + 1) * 0.5f, hc);
                 }
             }
@@ -206,7 +206,7 @@ internal sealed class NeonFallsScene : Scene
                     if (!OnScreen(p, 6)) continue;
                     float br = Bright(l, s) * (0.15f + 0.85f * Dens(l, t - s / (l.Dk * (double)DotStep)));
                     float r = 0.667f * Math.Max(1.2f, Math.Min(5f, 12.6f / z));
-                    var c = C(l.Col, br * 0.85f);
+                    var c = C(l.Col, br * 1.1f);
                     if (r < 1.1f) G.Rect(p.X - r, p.Y - r, p.X + r, p.Y + r, c);
                     else G.Dot(p.X, p.Y, r, c);
                 }

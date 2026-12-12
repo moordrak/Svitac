@@ -2,6 +2,9 @@
 
 # Popis promjena
 
+## v2.31.0
+- **Nova 3D scena: Neonski slap.** Zelene i limun-zelene laserske linije padaju niz zid u dubini, pri dnu se zakrive i jure po podu prema tebi, a između njih teku staze od svjetlećih točaka. Linije su na različitim udaljenostima, pa se pri kretanju lijepo vidi dubina, a sredina slapa ostaje tamna. Slap se ponaša kao voda: gustoća nije uvijek ista, nego niz zid, preko zavoja i po podu putuju naleti i rjeđi dijelovi. Petlja traje 20 sekundi i nema vidljivog šava. Scena se nastavlja na širokim ekranima, a na uspravnom ekranu zid se produži do vrha. Boje prate efekt kao i kod ostalih scena.
+
 ## v2.30.0
 - **Natpis na ekranu za banke M1–M3.** Kad pritisneš M1, M2 ili M3 na tipkovnici (ili tipku miša sa *SVITAC: sljedeća banka*), dolje u sredini glavnog ekrana pojavi se natpis s aktivnom bankom i popisom naziva komandi na G1–G5 te banke (naziv makroa ili radnje, jedna tipka po retku; prazna tipka ima crticu). Korisno kad su lampice M1–M3 ugašene.
 

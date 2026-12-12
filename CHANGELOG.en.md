@@ -4,6 +4,9 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.31.0
+- **New 3D scene: Neon waterfall.** Green and lime laser lines fall down a wall in the distance, curve at the bottom and rush along the floor towards you, with trails of glowing dots flowing between them. The lines are at different distances, so the movement shows real depth, and the middle of the waterfall stays dark. The waterfall behaves like water: its density changes as surges and thinner stretches travel down the wall, over the bend and along the floor. The loop lasts 20 seconds with no visible seam. The scene extends across wide screens, and on a vertical screen the wall continues to the top. Colours follow the effect, as in the other scenes.
+
 ## v2.30.0
 - **On-screen display for banks M1–M3.** When you press M1, M2 or M3 on the keyboard (or a mouse button with *SVITAC: next bank*), a caption at the bottom centre of the main screen shows the active bank and the list of command names on G1–G5 of that bank (macro or action name, one key per line; an empty key shows a dash). Handy when the M1–M3 lamps are turned off.
 
