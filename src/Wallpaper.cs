@@ -22,6 +22,9 @@ public sealed class WallpaperSettings
     public int SceneFps = 60;
     /// <summary>Razlučivost crtanja scene u % zaslona (50, 75, 100).</summary>
     public int SceneQuality = 100;
+    /// <summary>Razlučivost 3D rendera kao visina glavnog ekrana u pikselima crtanja: 1080, 1440 (2K) ili 2160 (4K);
+    /// 0 = prema zaslonu (vidi <see cref="SceneQuality"/>). Ostali ekrani crtaju se u istom omjeru.</summary>
+    public int SceneResolution;
     /// <summary>"auto"/"swapchain" = izravno na grafičkoj kartici, "wpf" = kompatibilni prikaz (kopija preko WPF-a).</summary>
     public string SceneRender = "auto";
     /// <summary>Brzina scene u % (25..300).</summary>
@@ -217,7 +220,7 @@ public sealed class VideoWallpaper : IDisposable
     {
         var sb = new StringBuilder();
         sb.Append(c.Layout).Append('|').Append(c.Embed).Append('|');
-        if (IsScene(c)) sb.Append("scena:").Append(c.Scene).Append('|').Append(c.SceneFps).Append('|').Append(c.SceneQuality).Append('|').Append(c.SceneRender).Append(c.SceneMainScreen ? "|glavni" : "").Append('|');
+        if (IsScene(c)) sb.Append("scena:").Append(c.Scene).Append('|').Append(c.SceneFps).Append('|').Append(c.SceneQuality).Append('|').Append(c.SceneResolution).Append('|').Append(c.SceneRender).Append(c.SceneMainScreen ? "|glavni" : "").Append('|');
         else sb.Append(c.Video).Append('|');
         foreach (var s in Screen.AllScreens.OrderBy(x => x.DeviceName))
         {
@@ -378,13 +381,13 @@ public sealed class VideoWallpaper : IDisposable
             s.Source.RootVisual = sroot;
             PlaceWindows(s, pt, layer, insertAfter);
             string mode = c.SceneRender == "wpf" ? "wpf" : "swapchain";
-            var sp = new ScenePlayer(c.Scene, s.Device, s.Bounds.Width, s.Bounds.Height, c.SceneFps, c.SceneQuality, _dispatcher, s.Main);
+            var sp = new ScenePlayer(c.Scene, s.Device, s.Bounds.Width, s.Bounds.Height, c.SceneFps, c.SceneQuality, _dispatcher, s.Main, c.SceneResolution);
             try { sp.Start(s.Source.Handle, sroot, mode); }
             catch (Exception ex) when (mode == "swapchain")
             {
                 Log.Write("Pozadina: izravni prikaz scene nije uspio, prelazim na kompatibilni – " + ex.Message);
                 sp.Dispose();
-                sp = new ScenePlayer(c.Scene, s.Device, s.Bounds.Width, s.Bounds.Height, c.SceneFps, c.SceneQuality, _dispatcher, s.Main);
+                sp = new ScenePlayer(c.Scene, s.Device, s.Bounds.Width, s.Bounds.Height, c.SceneFps, c.SceneQuality, _dispatcher, s.Main, c.SceneResolution);
                 sp.Start(s.Source.Handle, sroot, "wpf");
             }
             s.Scene = sp;

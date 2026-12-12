@@ -48,12 +48,21 @@ internal sealed class ScenePlayer : IDisposable
 
     /// <param name="main">Glavni ekran unutar površine (pikseli zaslona, od gornjeg lijevog kuta površine); scena se
     /// smjesti na njega, a ostali ekrani dobiju produžetak scene. Null = scena prema cijeloj površini.</param>
-    public ScenePlayer(string sceneId, string device, int w, int h, int fps, int quality, WT.Dispatcher ui, Rectangle? main = null)
+    /// <param name="resolution">Razlučivost 3D rendera: visina glavnog ekrana (ili cijele površine) u pikselima crtanja
+    /// (1080, 1440, 2160); 0 = prema zaslonu umanjeno za <paramref name="quality"/> %. Slika se rasteže na ekran.</param>
+    public ScenePlayer(string sceneId, string device, int w, int h, int fps, int quality, WT.Dispatcher ui, Rectangle? main = null, int resolution = 0)
     {
         _sceneId = sceneId;
         _device = device;
         _w = Math.Max(1, w); _h = Math.Max(1, h);
         double q = Math.Clamp(quality, 25, 100) / 100.0;
+        if (resolution > 0)
+        {
+            int refH = main is { Height: > 0 } mh ? mh.Height : _h;
+            q = Math.Clamp(resolution / (double)refH, 0.25, 2.0);
+        }
+        // najveća tekstura u D3D11 je 16384 piksela
+        q = Math.Min(q, Math.Min(16384.0 / _w, 16384.0 / _h));
         _rw = Math.Max(16, (int)Math.Round(_w * q));
         _rh = Math.Max(16, (int)Math.Round(_h * q));
         _fps = Math.Clamp(fps, 10, 144);

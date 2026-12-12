@@ -2,6 +2,10 @@
 
 # Popis promjena
 
+## v2.33.0
+- **Anime scene preko dva monitora i na uspravnom (pivot) monitoru.** Veliko stablo u cvatu, Veliko stablo u jesen, Jesenski zalazak, Proljeće sa starim borom i Jesenska padina sada se ispravno iscrtavaju kad je scena smještena na vodoravni 2K monitor, a uspravni monitor dobiva njezin produžetak do pune visine. Iznad slike više nema okomitih pruga: gornji rub neba (s oblacima) mekano prelazi u čisto nebo koje prema vrhu lagano tamni, a krošnja koja dodiruje vrh slike kratko izblijedi umjesto da bude ravno odrezana. Ispod slike tlo se nastavlja travom bez zrcalnih "kaleidoskop" uzoraka i lagano tamni prema dnu, kao prvi plan u sjeni. Neonski slap je već bio prilagođen i nije mijenjan.
+- **Izbor razlučivosti 3D rendera: 1080p, 2K i 4K.** U *Video pozadina* → *Razlučivost* uz 100 %, 75 % i 50 % sada su i 1080p, 2K (1440p) i 4K (2160p). Razlučivost se odnosi na visinu glavnog ekrana: scena se crta u toj veličini i rasteže preko ekrana, a ostali ekrani crtaju se u istom omjeru. 1080p štedi grafičku karticu, a 4K na 2K monitorima daje glađe rubove (supersampling) uz veće opterećenje kartice. U zapisniku redak *Pozadina: scena … crtanje Š×V za zaslon …* pokazuje stvarnu veličinu crtanja.
+
 ## v2.32.0
 - **Pet novih 3D scena u anime stilu: Veliko stablo u cvatu, Veliko stablo u jesen, Jesenski zalazak, Proljeće sa starim borom i Jesenska padina.** Svaka scena ima jedno glavno stablo, a ostatak krajolika je naslikan iza njega: livada s travom i cvijećem, ograda ili put, mješovita šuma listopadnog drveća i četinjača u laganoj izmaglici i nebo s oblacima. Stablo je zaseban sloj i njiše se na vjetru, jače prema vrhu krošnje, dok deblo pri tlu miruje. Trava u prvom planu se povija, a preko livade prelaze blagi udari vjetra. S krošnje padaju latice ili jesensko lišće, a zrakom lebde svjetle čestice. Prvi plan ostaje oštar, bez magle i zamućenja preko stabla i trave. Petlja traje 8 sekundi i nema vidljivog šava. Scene se nastavljaju na širokim ekranima, a na uspravnom ekranu tlo se produži prema dolje.
 
