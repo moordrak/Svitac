@@ -1174,5 +1174,7 @@
   "Paleta · efekt {0}": "Palette · effect {0}",
   "Efekt · paleta {0}": "Effect · palette {0}",
   "Banka M{0}": "Bank M{0}",
-  "G tipke nemaju makroe u ovoj banci": "G keys have no macros in this bank"
+  "G tipke nemaju makroe u ovoj banci": "G keys have no macros in this bank",
+  "3D scena: naprijed / natrag": "3D scene: forward / back",
+  "Jedan pritisak uključi sljedeću generiranu 3D scenu pozadine, dva brza pritiska vrate prethodnu (u krug). Ugašena pozadina se prvim pritiskom upali.": "One press switches to the next generated 3D wallpaper scene, two quick presses go back to the previous one (in a loop). If the wallpaper is off, the first press turns it on."
 }
