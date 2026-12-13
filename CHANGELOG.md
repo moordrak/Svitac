@@ -2,6 +2,12 @@
 
 # Popis promjena
 
+## v2.34.1
+- **Popravci anime scena.**
+  - Veliko stablo u cvatu i Veliko stablo u jesen: kora debla se više ne miče. Dio debla bio je greškom pripisan grmu uz deblo pa se njihao s njim (komadi kore su se pomicali i kroz njih se vidjela trava), a deblo i grane glavnog stabla savijali su se s vjetrom. Deblo i grane glavnog stabla sada stoje, a njiše se samo lišće.
+  - Jesenski zalazak: tamna mrlja oko kraja puta i svijetli trag puta više ne idu preko ruba šume, nego završavaju točno na rubu livade.
+  - Rubovi krošnji u svim anime scenama su čišći. Kad se susjedni grozdovi lišća razmaknu na vjetru, između njih više ne nastaju pukotine kroz koje se vidi nebo (to je rub činilo mutnim i "čupavim"), a poluprozirni rub lišća je uži i oštriji.
+
 ## v2.34.0
 - **Anime scene oživljene vjetrom i složene kao pravi svijet preko više ekrana.** Veliko stablo u cvatu, Veliko stablo u jesen, Jesenski zalazak, Proljeće sa starim borom i Jesenska padina više nisu jedna pečena slika s njihanjem: iz izvornog enginea izvezeni su slojevi (nebo i daleki krajolik, oblaci, tri sloja drveća i grmlja, ~32 000 vlati trave) i SVITAC ih pokreće na grafičkoj kartici.
   - Jedno polje vjetra pokreće sve: lagani dah i naleti koji putuju slijeva nadesno, u ciklusima različite jačine kroz 20 minuta (od zatišja do jakog vjetra), bez petlje od nekoliko sekundi.
