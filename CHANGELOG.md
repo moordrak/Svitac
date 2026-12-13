@@ -2,6 +2,15 @@
 
 # Popis promjena
 
+## v2.34.0
+- **Anime scene oživljene vjetrom i složene kao pravi svijet preko više ekrana.** Veliko stablo u cvatu, Veliko stablo u jesen, Jesenski zalazak, Proljeće sa starim borom i Jesenska padina više nisu jedna pečena slika s njihanjem: iz izvornog enginea izvezeni su slojevi (nebo i daleki krajolik, oblaci, tri sloja drveća i grmlja, ~32 000 vlati trave) i SVITAC ih pokreće na grafičkoj kartici.
+  - Jedno polje vjetra pokreće sve: lagani dah i naleti koji putuju slijeva nadesno, u ciklusima različite jačine kroz 20 minuta (od zatišja do jakog vjetra), bez petlje od nekoliko sekundi.
+  - Stablo se savija od debla prema vrhu, grane se njišu, a svaki grozd lišća visi na svojoj grančici (pivot), ljulja se i talasa. Teška stabla kasne za naletom, tanka reagiraju odmah, četinjače se savijaju samo pri vrhu. Grmlje se povija kao teška tkanina.
+  - Svaka vlat trave crta se zasebno i povija se u naletu, uz svjetlije pruge koje prelaze preko livade. Lišće ili latice otkidaju se s krošanja i nosi ih isti vjetar. Oblaci polako klize preko neba, a zrake sunca blago dišu.
+  - Scena je stvarno naslikana i lijevo, iznad i ispod kadra (više livade, drveća, neba i oblaka), bez zrcaljenja, ponavljanja i rastezanja, pa uspravni monitor uz vodoravni pokazuje nastavak krajolika.
+  - Oštrina za 1080p, 2K i 4K: slojevi stabala izvezeni su u većoj razlučivosti s mipmapama, a trava je vektorska. Nema magle ni zamućenja preko prvog plana.
+- **3D scena na G tipki ide i natrag.** Radnja se sada zove *3D scena: naprijed / natrag*: jedan pritisak uključi sljedeću scenu, dva brza pritiska vrate prethodnu.
+
 ## v2.33.0
 - **Anime scene preko dva monitora i na uspravnom (pivot) monitoru.** Veliko stablo u cvatu, Veliko stablo u jesen, Jesenski zalazak, Proljeće sa starim borom i Jesenska padina sada se ispravno iscrtavaju kad je scena smještena na vodoravni 2K monitor, a uspravni monitor dobiva njezin produžetak do pune visine. Iznad slike više nema okomitih pruga: gornji rub neba (s oblacima) mekano prelazi u čisto nebo koje prema vrhu lagano tamni, a krošnja koja dodiruje vrh slike kratko izblijedi umjesto da bude ravno odrezana. Ispod slike tlo se nastavlja travom bez zrcalnih "kaleidoskop" uzoraka i lagano tamni prema dnu, kao prvi plan u sjeni. Neonski slap je već bio prilagođen i nije mijenjan.
 - **Izbor razlučivosti 3D rendera: 1080p, 2K i 4K.** U *Video pozadina* → *Razlučivost* uz 100 %, 75 % i 50 % sada su i 1080p, 2K (1440p) i 4K (2160p). Razlučivost se odnosi na visinu glavnog ekrana: scena se crta u toj veličini i rasteže preko ekrana, a ostali ekrani crtaju se u istom omjeru. 1080p štedi grafičku karticu, a 4K na 2K monitorima daje glađe rubove (supersampling) uz veće opterećenje kartice. U zapisniku redak *Pozadina: scena … crtanje Š×V za zaslon …* pokazuje stvarnu veličinu crtanja.

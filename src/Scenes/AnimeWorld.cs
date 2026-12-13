@@ -200,7 +200,7 @@ internal sealed class AnimeGpu : IDisposable
     private ID3D11VertexShader _vsTree, _vsBlade;
     private ID3D11PixelShader _psTree, _psBlade;
     private ID3D11InputLayout _layout;
-    private ID3D11Buffer _vb, _ib, _cb;
+    private ID3D11Buffer _vb, _ib, _cb, _cbRun;
     private ID3D11BlendState _over;
     private ID3D11ShaderResourceView _blades;
     private readonly List<(ID3D11ShaderResourceView Col, ID3D11ShaderResourceView Id, int Start, int Count, int Li)> _layers = new();
@@ -229,6 +229,7 @@ internal sealed class AnimeGpu : IDisposable
         for (int i = 1; i <= 5; i++) el.Add(new InputElementDescription("TEXCOORD", (uint)i, Format.R32G32B32A32_Float, (uint)(16 + (i - 1) * 16), 0));
         _layout = dev.CreateInputLayout(el.ToArray(), vsT);
         _cb = dev.CreateBuffer(new BufferDescription(1024 * 16, BindFlags.ConstantBuffer, ResourceUsage.Dynamic, CpuAccessFlags.Write));
+        _cbRun = dev.CreateBuffer(new BufferDescription(16, BindFlags.ConstantBuffer, ResourceUsage.Dynamic, CpuAccessFlags.Write));
         var bd = new BlendDescription(Blend.One, Blend.InverseSourceAlpha);
         _over = dev.CreateBlendState(bd);
 
@@ -455,7 +456,11 @@ internal sealed class AnimeGpu : IDisposable
             ctx.IASetInputLayout(null);
             ctx.VSSetShader(_vsBlade);
             ctx.PSSetShader(_psBlade);
-            ctx.Draw((uint)(r.Count * 30), (uint)(r.Start * 30));
+            var m = ctx.Map(_cbRun, 0, MapMode.WriteDiscard, Vortice.Direct3D11.MapFlags.None);
+            unsafe { float* p = (float*)m.DataPointer; p[0] = r.Start; p[1] = p[2] = p[3] = 0; }
+            ctx.Unmap(_cbRun, 0);
+            ctx.VSSetConstantBuffer(4, _cbRun);
+            ctx.Draw((uint)(r.Count * 30), 0);
         }
         return run;
     }
@@ -464,6 +469,6 @@ internal sealed class AnimeGpu : IDisposable
     {
         foreach (var L in _layers) { L.Col.Dispose(); L.Id.Dispose(); }
         _layers.Clear();
-        foreach (var x in new IDisposable[] { _vsTree, _vsBlade, _psTree, _psBlade, _layout, _vb, _ib, _cb, _over, _blades }) x?.Dispose();
+        foreach (var x in new IDisposable[] { _vsTree, _vsBlade, _psTree, _psBlade, _layout, _vb, _ib, _cb, _cbRun, _over, _blades }) x?.Dispose();
     }
 }

@@ -23,7 +23,7 @@ float3 bg(float2 p, float2 uv)
         if (cu.x < 1 && cu.y > 0 && cu.y < 1)
         {
             float4 k = Tex1.SampleLevel(SL, cu, 0);
-            c = k.rgb * sky + c * (1 - k.a * sky);
+            c = k.rgb * k.a * sky + c * (1 - k.a * sky);
         }
     }
     // zrake (screen), dvije slike koje se izmjenjuju

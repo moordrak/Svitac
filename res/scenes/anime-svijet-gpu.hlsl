@@ -3,6 +3,7 @@
 // TD[0] = (vrijeme vjetra, broj naleta, horizont filma, -), TD[1..16] = naleti (t0, jačina, porast, pad),
 // TD[17 + k] = stablo k: (nagib, njihanje grana, zanošenje, vjetar grozdova) ili grm (nagib, val, -, -).
 cbuffer Dyn : register(b3) { float4 TD[1024]; };
+cbuffer Run : register(b4) { float4 RUN; };   // x = prva vlat ovog crtanja (SV_VertexID kreće od 0)
 Texture2D TCol : register(t12);
 Texture2D TId : register(t13);
 Texture2D TBl : register(t14);
@@ -156,7 +157,7 @@ float2 bez(float2 a, float2 c, float2 b, float s) { float r = 1 - s; return r * 
 BVO VSBlade(uint vid : SV_VertexID)
 {
     BVO o;
-    uint b = vid / 30, j = vid % 30;
+    uint b = vid / 30 + (uint)RUN.x, j = vid % 30;
     float4 A = bl(b, 0), B = bl(b, 1), C = bl(b, 2);
     float t = TD[0].x, xs = A.x * 1.5, ys = A.y * 1.5;
     float kind = B.z;
