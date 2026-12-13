@@ -8,7 +8,7 @@
 - **Anime scene fixes.**
   - Great tree in blossom and Great tree in autumn: the trunk's bark no longer moves. Part of the trunk was wrongly assigned to the shrub beside it and swayed with it (pieces of bark shifted and grass showed through), and the hero tree's trunk and limbs bent with the wind. The hero tree's trunk and limbs now stand still and only the leaves sway.
   - Autumn sunset: the dark patch around the end of the path and the path's light trace no longer run over the edge of the forest; they end exactly at the edge of the meadow.
-  - Crown edges in all anime scenes are cleaner. When neighbouring leaf clusters move apart in the wind, no more cracks open between them showing the sky (which made the edge look blurry and frayed), and the semi-transparent leaf edge is narrower and sharper.
+  - Crowns in all anime scenes are cleaner and sharper. The tiny holes in the crowns that showed the sky (at 2K and 4K they looked like white dots and noise along the edge) are filled with leaves. When neighbouring leaf clusters move apart in the wind, no more cracks open between them showing the sky (which made the edge look blurry and frayed), and the semi-transparent leaf edge is narrower and sharper.
 
 ## v2.34.0
 - **Anime scenes brought to life by wind and laid out as a real world across several monitors.** Great tree in blossom, Great tree in autumn, Autumn sunset, Spring with an old pine and Autumn hillside are no longer one baked image with a sway: the layers were exported from the original engine (sky and distant landscape, clouds, three layers of trees and shrubs, ~32,000 grass blades) and SVITAC animates them on the graphics card.
