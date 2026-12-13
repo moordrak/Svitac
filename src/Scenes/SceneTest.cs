@@ -48,6 +48,34 @@ public static class SceneTest
                         var fd = SceneFrame.For(scene, scene.Period * 0.3, 2000, 1280, 0, 1, new RectangleF(720, 280, 1280, 720));
                         Save(gpu.RenderToBytes(scene, fd, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-ekrani.png"));
                     }
+                    if (scene is AnimeScene)
+                    {
+                        // anime svijet: 1080p, 2K i 4K (+ izrez 4K 1:1), vjetar u dva trenutka, dva 2K ekrana (uspravni lijevo,
+                        // vodoravni desno; vodoravni poravnan gore, u sredini i dolje; pola veličine)
+                        foreach (var (w, h, tag) in new[] { (1920, 1080, "1080"), (2560, 1440, "1440"), (3840, 2160, "2160") })
+                        {
+                            var fr = SceneFrame.For(scene, 37, w, h);
+                            var big = gpu.RenderToBytes(scene, fr, w, h, SceneColors.Identity);
+                            Save(big, w, h, Path.Combine(dir, $"{id}-{tag}.png"));
+                            if (w == 3840)
+                            {
+                                var crop = new byte[2560 * 1440 * 4];
+                                for (int y = 0; y < 1440; y++)
+                                    Buffer.BlockCopy(big, ((y + 500) * 3840 + 900) * 4, crop, y * 2560 * 4, 2560 * 4);
+                                Save(crop, 2560, 1440, Path.Combine(dir, $"{id}-2160-izrez.png"));
+                            }
+                        }
+                        foreach (double sec in new[] { 300.0, 302.5 })
+                        {
+                            var fr = SceneFrame.For(scene, sec, 1280, 720);
+                            Save(gpu.RenderToBytes(scene, fr, 1280, 720, SceneColors.Identity), 1280, 720, Path.Combine(dir, $"{id}-vjetar-{sec:0.0}.png"));
+                        }
+                        foreach (var (y, tag) in new[] { (0, "gore"), (280, "sredina"), (560, "dolje") })
+                        {
+                            var fd = SceneFrame.For(scene, 37, 2000, 1280, 0, 1, new RectangleF(720, y, 1280, 720));
+                            Save(gpu.RenderToBytes(scene, fd, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-ekrani-{tag}.png"));
+                        }
+                    }
                     if (id == "aurora")
                     {
                         // izrez 640×360 iz 2560×1440, povećan 2× (slike u logu se umanjuju 2×, pa se vidi 1:1)

@@ -57,6 +57,7 @@ public sealed class SceneGpu : IDisposable
 
     // shaderi i slike scene
     private string _sceneId;
+    private Scene _scene;
     private ID3D11PixelShader _psBg, _psPost;
     private readonly List<ID3D11ShaderResourceView> _sceneTex = new();
 
@@ -109,6 +110,9 @@ public sealed class SceneGpu : IDisposable
     /// <summary>Pripremi shadere i slike scene (jednom po sceni).</summary>
     public void LoadScene(Scene scene)
     {
+        if (_sceneId == scene.Id && ReferenceEquals(_scene, scene)) return;
+        if (_scene is IGpuScene old && !ReferenceEquals(old, scene)) old.ReleaseGpu();
+        _scene = scene;
         if (_sceneId == scene.Id) return;
         _psBg?.Dispose(); _psPost?.Dispose();
         foreach (var t in _sceneTex) t.Dispose();
@@ -306,6 +310,14 @@ public sealed class SceneGpu : IDisposable
         _ctx.OMSetBlendState(_blendOpaque);
         if (_sceneTex.Count > 0) _ctx.PSSetShaderResources(4, _sceneTex.ToArray());
         FullScreen(_psBg);
+        if (scene is IGpuScene gs)
+        {
+            gs.DrawGpu(_dev, _ctx, f, w, h);
+            _ctx.RSSetState(_raster);
+            _ctx.VSSetConstantBuffers(0, new[] { _cbFrame, _cbData, _cbBlur });
+            _ctx.PSSetConstantBuffers(0, new[] { _cbFrame, _cbData, _cbBlur });
+            _ctx.PSSetSamplers(0, new[] { _linClamp, _linWrap });
+        }
         DrawVectors(base_, false);
         _ctx.ResolveSubresource(_main, 0, _mainMs, 0, Format.R16G16B16A16_Float);
 
@@ -421,6 +433,7 @@ public sealed class SceneGpu : IDisposable
 
     public void Dispose()
     {
+        (_scene as IGpuScene)?.ReleaseGpu();
         DisposeTargets();
         _rbRtv?.Dispose(); _rbTex?.Dispose(); _rbStage?.Dispose();
         _psBg?.Dispose(); _psPost?.Dispose();
