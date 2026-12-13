@@ -339,7 +339,9 @@ internal sealed class AnimeGpu : IDisposable
         var idd = id.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
         try
         {
-            // boja: BGR iz JPG-a, alfa iz PNG-a (boja je već množena alfom)
+            // boja: BGR iz JPG-a, alfa iz PNG-a (boja je već množena alfom). Rub krošnji se izoštri: meki prijelaz alfe
+            // (blijedi listići i poluprozirni rub koji krošnju čine mutnom) suzi se na usku rampu 48..208, a boja se
+            // preračuna za novu alfu.
             var px = new byte[w * h * 4];
             for (int y = 0; y < h; y++)
             {
@@ -347,9 +349,15 @@ internal sealed class AnimeGpu : IDisposable
                 int o = y * w * 4;
                 for (int x = 0; x < w; x++)
                 {
-                    byte a = s[x * 4 + 3];
-                    px[o + x * 4] = Math.Min(c[x * 4], a); px[o + x * 4 + 1] = Math.Min(c[x * 4 + 1], a); px[o + x * 4 + 2] = Math.Min(c[x * 4 + 2], a);
-                    px[o + x * 4 + 3] = a;
+                    int a0 = s[x * 4 + 3], a = a0;
+                    // samo pikseli stabala i grmlja (id stabla u R kanalu); meke sjene podnožja ostaju meke
+                    if (s[x * 4 + 2] != 0) a = a0 <= 48 ? 0 : a0 >= 208 ? 255 : (a0 - 48) * 255 / 160;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int v = a0 == 0 ? 0 : c[x * 4 + k] * a / a0;
+                        px[o + x * 4 + k] = (byte)Math.Min(Math.Min(v, a), 255);
+                    }
+                    px[o + x * 4 + 3] = (byte)a;
                 }
             }
             var desc = new Texture2DDescription

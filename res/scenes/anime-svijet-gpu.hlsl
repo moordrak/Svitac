@@ -93,7 +93,8 @@ TVO VSTree(TVI i)
     float2 tu = float2(337 + (i.rest.x - i.tb.x) / m, 1066 + (i.rest.y - i.tb.y) / m);
     float2 p = i.rest;
     int mode = (int)i.a.y;
-    if (mode == 0) p += field(dyn, i.tb, i.tc, tu.x, tu.y, t) * m;
+    // kostur se savija, osim kod glavnog stabla (razred 4): njegovo deblo i grane stoje, kora se nikad ne miče
+    if (mode == 0 && (int)i.tc.w != 4) p += field(dyn, i.tb, i.tc, tu.x, tu.y, t) * m;
     else if (mode == 1)
     {
         int cls = (int)i.tc.w;
@@ -124,7 +125,7 @@ TVO VSTree(TVI i)
     }
     o.pos = clip4(p);
     o.uv = i.uv;
-    o.a = i.a;
+    o.a = float4(i.tc.w, i.a.yzw);   // x: razred stabla (pikselnom shaderu ne treba slot)
     return o;
 }
 
@@ -137,9 +138,13 @@ float4 PSTree(TVO i) : SV_Target
     int tr = (int)id.r, b = (int)id.b, pi = (int)id.g + (b & 127) * 256;
     bool edge = b >= 128;
     int mode = (int)i.a.y, mt = (int)i.a.w;
-    bool keep = mode == 3 ? tr == 0 : tr == mt && (mode != 1 || pi == (int)i.a.z) && (mode != 0 || !edge);
+    float4 c = TCol.Sample(SL, i.uv);
+    // kostur ispod grozdova je i podloga: popunjava i neprozirne piksele ruba grozdova, pa kad se susjedni grozdovi
+    // razmaknu, između njih ostaje lišće umjesto pukotina kroz koje se vidi nebo (mutan, "čupav" rub krošnje).
+    // Glavno stablo (razred 4) stoji, pa njegov kostur crta i cijeli rub (inače uz deblo ostaje svijetla pukotina).
+    bool keep = mode == 3 ? tr == 0 : tr == mt && (mode != 1 || pi == (int)i.a.z) && (mode != 0 || !edge || c.a > 0.9 || (int)i.a.x == 4);
     if (!keep) discard;
-    return TCol.Sample(SL, i.uv);
+    return c;
 }
 
 // ---------------------------------------------------------------- vlati trave (30 vrhova po vlati: 4 odsječka + glava)
