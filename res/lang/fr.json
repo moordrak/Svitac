@@ -1174,5 +1174,7 @@
   "Paleta · efekt {0}": "Palette · effet {0}",
   "Efekt · paleta {0}": "Effet · palette {0}",
   "Banka M{0}": "Banque M{0}",
-  "G tipke nemaju makroe u ovoj banci": "Les touches G n'ont pas de macros dans cette banque"
+  "G tipke nemaju makroe u ovoj banci": "Les touches G n'ont pas de macros dans cette banque",
+  "3D scena: naprijed / natrag": "Scène 3D : suivante / précédente",
+  "Jedan pritisak uključi sljedeću generiranu 3D scenu pozadine, dva brza pritiska vrate prethodnu (u krug). Ugašena pozadina se prvim pritiskom upali.": "Un appui passe à la scène 3D suivante, deux appuis rapides reviennent à la précédente (en boucle). Si le fond est éteint, le premier appui l'allume."
 }

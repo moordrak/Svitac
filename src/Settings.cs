@@ -254,7 +254,7 @@ public enum MacroAction
     NextEffect,
     /// <summary>Svaki pritisak: sljedeća paleta boja na trenutnom efektu (u krug).</summary>
     NextPalette,
-    /// <summary>Svaki pritisak: sljedeća generirana 3D scena pozadine (u krug).</summary>
+    /// <summary>Pritisak: sljedeća generirana 3D scena pozadine; dvostruki pritisak: prethodna (u krug).</summary>
     NextScene,
     /// <summary>Pritisak: odabir sljedećeg uređaja (brzo zadiše); dvostruki pritisak: uređaj se gasi ili pali.</summary>
     Device,

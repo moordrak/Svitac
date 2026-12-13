@@ -29,7 +29,7 @@ public sealed partial class AppController
                 ShowEffectOsd(null);
                 break;
             case MacroAction.NextPalette: NextPalette(); break;
-            case MacroAction.NextScene: NextScene(); break;
+            case MacroAction.NextScene:
             case MacroAction.Device:
             case MacroAction.Brightness:
                 OnPressWithDouble(slot, m.Action);
@@ -46,7 +46,9 @@ public sealed partial class AppController
             pending.Stop();
             pending.Dispose();
             _pressTimers.Remove(slot);
-            if (action == MacroAction.Device) ToggleSelectedDevice(); else StepBrightness(-1);
+            if (action == MacroAction.Device) ToggleSelectedDevice();
+            else if (action == MacroAction.NextScene) NextScene(-1);
+            else StepBrightness(-1);
             return;
         }
         var t = new System.Windows.Forms.Timer { Interval = DoublePressMs };
@@ -56,7 +58,9 @@ public sealed partial class AppController
             t.Dispose();
             _pressTimers.Remove(slot);
             if (_disposed) return;
-            if (action == MacroAction.Device) SelectNextDevice(); else StepBrightness(1);
+            if (action == MacroAction.Device) SelectNextDevice();
+            else if (action == MacroAction.NextScene) NextScene(1);
+            else StepBrightness(1);
         };
         _pressTimers[slot] = t;
         t.Start();
@@ -91,7 +95,7 @@ public sealed partial class AppController
     }
 
     /// <summary>Sljedeća generirana 3D scena pozadine; ugašena pozadina se upali na trenutnoj sceni.</summary>
-    public void NextScene()
+    public void NextScene(int dir = 1)
     {
         var w = Settings.Wallpaper;
         var all = Scenes.SceneCatalog.All;
@@ -100,7 +104,7 @@ public sealed partial class AppController
         {
             int i = -1;
             for (int k = 0; k < all.Count; k++) if (all[k].Id == w.Scene) i = k;
-            w.Scene = all[(i + 1) % all.Count].Id;
+            w.Scene = all[((i < 0 ? 0 : i) + (dir < 0 ? -1 : 1) + all.Count) % all.Count].Id;
         }
         else
         {
@@ -159,7 +163,7 @@ public sealed partial class AppController
     {
         MacroAction.NextEffect => L.T("Sljedeći efekt"),
         MacroAction.NextPalette => L.T("Sljedeća paleta boja"),
-        MacroAction.NextScene => L.T("Sljedeća 3D scena"),
+        MacroAction.NextScene => L.T("3D scena: naprijed / natrag"),
         MacroAction.Device => L.T("Uređaj: odabir i gašenje"),
         MacroAction.Brightness => L.T("Svjetlina: gore / dolje"),
         _ => a.ToString()

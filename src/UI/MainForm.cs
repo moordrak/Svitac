@@ -2763,7 +2763,7 @@ public sealed partial class MainForm : Form
         (MacroAction.Steps, L.N("Makro (koraci ispod)"), null),
         (MacroAction.NextEffect, L.N("Sljedeći efekt"), L.N("Svaki pritisak uključi sljedeći efekt; nakon zadnjeg kreće ispočetka.")),
         (MacroAction.NextPalette, L.N("Sljedeća paleta boja"), L.N("Svaki pritisak oboji efekt koji svijetli sljedećom paletom (ugrađene, pa vlastite), u krug.")),
-        (MacroAction.NextScene, L.N("Sljedeća 3D scena"), L.N("Svaki pritisak uključi sljedeću generiranu 3D scenu pozadine, u krug. Ugašena pozadina se prvim pritiskom upali.")),
+        (MacroAction.NextScene, L.N("3D scena: naprijed / natrag"), L.N("Jedan pritisak uključi sljedeću generiranu 3D scenu pozadine, dva brza pritiska vrate prethodnu (u krug). Ugašena pozadina se prvim pritiskom upali.")),
         (MacroAction.Device, L.N("Uređaj: odabir i gašenje"), L.N("Jedan pritisak odabere sljedeći uređaj i on brzo zadiše (i kad je ugašen). Dva brza pritiska ugase ili upale odabrani uređaj.")),
         (MacroAction.Brightness, L.N("Svjetlina: gore / dolje"), L.N("Jedan pritisak pojača svjetlinu za 10 %, dva brza pritiska je smanje za 10 %."))
     };

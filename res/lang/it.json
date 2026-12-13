@@ -1174,5 +1174,7 @@
   "Paleta · efekt {0}": "Tavolozza · effetto {0}",
   "Efekt · paleta {0}": "Effetto · tavolozza {0}",
   "Banka M{0}": "Banco M{0}",
-  "G tipke nemaju makroe u ovoj banci": "I tasti G non hanno macro in questo banco"
+  "G tipke nemaju makroe u ovoj banci": "I tasti G non hanno macro in questo banco",
+  "3D scena: naprijed / natrag": "Scena 3D: avanti / indietro",
+  "Jedan pritisak uključi sljedeću generiranu 3D scenu pozadine, dva brza pritiska vrate prethodnu (u krug). Ugašena pozadina se prvim pritiskom upali.": "Una pressione passa alla scena 3D successiva, due pressioni rapide tornano alla precedente (in ciclo). Se lo sfondo è spento, la prima pressione lo accende."
 }
