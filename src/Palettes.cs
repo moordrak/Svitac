@@ -7,7 +7,7 @@ public sealed record PaletteDef(string Id, string Name, string Category, string[
 public static class Palettes
 {
     /// <summary>Kategorije redom kako se prikazuju (nazivi na hrvatskom, prevode se s L.T).</summary>
-    public static readonly string[] Categories = { L.N("Neon"), L.N("Priroda"), L.N("Vatra i led"), L.N("Igre"), L.N("Pastel"), L.N("Jednobojno"), L.N("Zastave") };
+    public static readonly string[] Categories = { L.N("Neon"), L.N("Priroda"), L.N("Vatra i led"), L.N("Igre"), L.N("Pastel"), L.N("Jednobojno"), L.N("Zastave"), L.N("Božić") };
 
     public static readonly PaletteDef[] All =
     {
@@ -76,6 +76,15 @@ public static class Palettes
         new("francuska", L.N("Francuska"), L.N("Zastave"), new[] { "#0055A4", "#0055A4", "#FFFFFF", "#FFFFFF", "#EF4135", "#EF4135", "#FFFFFF", "#0055A4" }),
         new("bih", L.N("Bosna i Hercegovina"), L.N("Zastave"), new[] { "#002395", "#002395", "#FECB00", "#FFFFFF", "#002395", "#FECB00", "#FFFFFF", "#002395" }),
         new("duga", L.N("Klasična duga"), L.N("Zastave"), new[] { "#FF0000", "#FF7A00", "#FFDD00", "#7DDC00", "#00CC44", "#00B5D8", "#0055FF", "#8A2BE2" }),
+        new("bozic", L.N("Klasični Božić"), L.N("Božić"), new[] { "#8E0016", "#D7192E", "#FF5A3C", "#FFC94A", "#FFF1C9", "#7BD36B", "#1E9E4A", "#0B5E2B" }),
+        new("stapic", L.N("Slatki štapić"), L.N("Božić"), new[] { "#FF1E3C", "#FFFFFF", "#FF1E3C", "#FFFFFF", "#FF1E3C", "#FFFFFF", "#2EB85C", "#FFFFFF" }),
+        new("snjeznanoc", L.N("Snježna noć"), L.N("Božić"), new[] { "#020A24", "#0B2A66", "#1F5FBF", "#5FA8FF", "#A9D6FF", "#E6F4FF", "#FFFFFF", "#C7D3E8" }),
+        new("zlatnisjaj", L.N("Zlatni sjaj"), L.N("Božić"), new[] { "#3A2200", "#7A4A00", "#B8860B", "#E6B422", "#FFD75E", "#FFF0B3", "#FFFAF0", "#FFC15E" }),
+        new("starelampice", L.N("Stare lampice"), L.N("Božić"), new[] { "#FF2A1A", "#FF8A00", "#FFD000", "#2EE65A", "#1E90FF", "#B04AFF", "#FF4FA0", "#FFF2D0" }),
+        new("imela", L.N("Imela"), L.N("Božić"), new[] { "#06301A", "#0E5A2C", "#1E7F3C", "#4FAE4F", "#A6D96A", "#F2F7E6", "#E0102E", "#8E0016" }),
+        new("licitar", L.N("Licitar"), L.N("Božić"), new[] { "#B0001E", "#E3172F", "#FFFFFF", "#FFD400", "#2DB34A", "#1E6FD9", "#FFFFFF", "#E3172F" }),
+        new("nordijski", L.N("Nordijski Božić"), L.N("Božić"), new[] { "#FFFFFF", "#D9DEE5", "#9AA6B5", "#4E5D6E", "#1F3A2E", "#2F6B4A", "#A3123A", "#E0446A" }),
+        new("dosasce", L.N("Došašće"), L.N("Božić"), new[] { "#2A0A4A", "#4B1A7A", "#6E2A9E", "#9A4CC6", "#E07AB8", "#FFB3D0", "#FFD27A", "#FFF2D6" }),
     };
 
     /// <summary>Boje palete (ugrađene ili vlastite) kao hex; null ako je nema.</summary>

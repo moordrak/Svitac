@@ -12,7 +12,9 @@ public enum EffectType
     // 2.10.0
     Aurora, Plasma, Heartbeat, Fireworks, TypingHeatmap, Timer, Police, Snake, Life, CpuTemp, Ticker, Glutton,
     // 2.11.0
-    Picture
+    Picture,
+    // 2.35.0 – božićni efekti
+    ChristmasLights, Snowfall, ChristmasTree, CandyCane, Advent, Comet, SnowflakeTyping
 }
 
 public sealed class LightingConfig
@@ -69,6 +71,7 @@ public sealed class EffectParams
     public string Font;             // "Tekst koji prolazi": Id fonta iz PixelFont.Fonts (null = visoki tanki)
     public int LetterSpacing = 1;   // "Tekst koji prolazi": prazni stupci između slova (0..6)
     public int Sensitivity = 50;    // "Bas puls": osjetljivost na udarce basa (1..100)
+    public int LightsMode;          // "Božićne lampice": 0 treperenje, 1 trk duž žice, 2 naizmjence, 3 sve redom
 
     /// <summary>Zamjenske boje kad dodatna boja još nije postavljena (Boja 3 … Boja 8).</summary>
     public static readonly string[] ExtraDefaults = { "#FFD000", "#00FF88", "#FF2A6D", "#7A2BFF", "#FFFFFF", "#00C8FF" };
@@ -135,7 +138,8 @@ public sealed class EffectParams
     public static bool SupportsMultiColors(EffectType e) => e is EffectType.Wave or EffectType.ColorCycle or EffectType.Swirl
         or EffectType.RadialRainbow or EffectType.GradientWave or EffectType.Mosaic or EffectType.Audio or EffectType.Spectrum
         or EffectType.Aurora or EffectType.Plasma or EffectType.TypingHeatmap or EffectType.CpuTemp
-        or EffectType.Static or EffectType.Breathing or EffectType.Starry or EffectType.BassPulse;
+        or EffectType.Static or EffectType.Breathing or EffectType.Starry or EffectType.BassPulse
+        or EffectType.ChristmasLights or EffectType.ChristmasTree or EffectType.CandyCane or EffectType.Comet;
 
     /// <summary>Efekti koji mogu imati i samo jednu boju (više boja = preljev u odabranom smjeru).</summary>
     public static bool AllowsOneColor(EffectType e) => e is EffectType.Static or EffectType.Breathing;
@@ -190,6 +194,13 @@ public sealed class EffectParams
             EffectType.Ticker => new() { Color1 = "#00C8FF", Color2 = "#FF2A6D", Background = "#030306", Speed = 50, Rainbow = true, Text = "SVITAC" },
             EffectType.Picture => new() { Speed = 50, Picture = "firefly" },
             EffectType.Glutton => new() { Color1 = "#FFAA1E", Color2 = "#A096FF", Background = "#030308", Speed = 50 },
+            EffectType.ChristmasLights => new() { Color1 = "#FF1E2E", Color2 = "#2EE65A", Color3 = "#FFC23A", Color4 = "#2A7BFF", Colors = 4, Speed = 50, Rainbow = false },
+            EffectType.Snowfall => new() { Color1 = "#F2F8FF", Color2 = "#BFD8FF", Background = "#040A22", Speed = 50 },
+            EffectType.ChristmasTree => new() { Color1 = "#13A83C", Color2 = "#FFC83A", Color3 = "#FF1E2E", Color4 = "#2A7BFF", Color5 = "#E040FF", Color6 = "#E8EEF5", Colors = 6, Background = "#03140A", Speed = 50, Rainbow = false },
+            EffectType.CandyCane => new() { Color1 = "#FF1E3C", Color2 = "#FFFFFF", Colors = 2, Speed = 50, Rainbow = false },
+            EffectType.Advent => new() { Color1 = "#6E2A9E", Color2 = "#E07AB8", Background = "#020604", Speed = 50 },
+            EffectType.Comet => new() { Color1 = "#FFE9A0", Color2 = "#FFC83A", Color3 = "#FF5A8A", Color4 = "#3AD8FF", Colors = 4, Background = "#030519", Speed = 50, Rainbow = false },
+            EffectType.SnowflakeTyping => new() { Color1 = "#FFFFFF", Color2 = "#7CC8FF", Background = "#030A1C", Speed = 50 },
             _ => new() { Color1 = l1, Color2 = l2, Background = lb, Speed = ls }
         };
     }

@@ -4,6 +4,18 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.35.0
+- **Seven Christmas effects in a new "Christmas" group.**
+  - *Christmas lights:* the keys are bulbs on a wire that runs row by row. Pick the mode below the colours: *Twinkle* (each bulb softly twinkles), *Chase along the wire* (colours travel along the wire), *Alternate* (even then odd bulbs light up) or *All in turn* (the modes take turns). Uses 2, 4, 6 or 8 colours.
+  - *Snowfall:* snowflakes slowly fall and drift. Those that land on the bottom row stay there as a snow pile that slowly melts. Colours: snowflakes, snow pile and sky.
+  - *Christmas tree:* a decorated tree on the main block with a star on F5/F6, twinkling baubles and a garland of light sliding down. The space bar is the trunk and the numpad holds gifts. Colour 1 is the tree, Colour 2 the star, the other colours are baubles and gifts (a palette changes only the baubles, so the tree stays green).
+  - *Candy cane:* diagonal stripes slide across the keyboard with a shine sweeping over now and then. Uses 2, 4, 6 or 8 colours; Direction changes which way they slide.
+  - *Advent wreath:* four candles (three purple, the third pink) with flickering flames on a green wreath with berries. As many burn as the current Sunday of Advent; outside Advent all four burn.
+  - *Shooting star:* a golden star flies in an arc across the keyboard leaving a tail of sparks. Colour 1 is the star, the other colours are the sparks.
+  - *Snowflake typing:* the pressed key flashes and a six-armed snowflake spreads out from it.
+  - Like the other effects, they also extend to the mouse, memory and LED strips.
+- **Nine Christmas palettes in a new "Christmas" category:** Classic Christmas, Candy cane, Snowy night, Golden glow, Vintage lights, Mistletoe, Licitar heart, Nordic Christmas and Advent.
+
 ## v2.34.1
 - **Anime scene fixes.**
   - Great tree in blossom and Great tree in autumn: the trunk's bark no longer moves. Part of the trunk was wrongly assigned to the shrub beside it and swayed with it (pieces of bark shifted and grass showed through), and the hero tree's trunk and limbs bent with the wind. The hero tree's trunk and limbs now stand still and only the leaves sway.

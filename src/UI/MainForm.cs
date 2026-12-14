@@ -74,6 +74,8 @@ public sealed partial class MainForm : Form
     private Label _spacingLbl;
     private FlowLayoutPanel _pictureRow;
     private ComboBox _pictureCombo;
+    private FlowLayoutPanel _lightsRow;
+    private ComboBox _lightsCombo;
 
     // makroi
     private SegmentBar _bankSeg;
@@ -176,6 +178,13 @@ public sealed partial class MainForm : Form
         [EffectType.Ticker] = (L.N("Boja teksta"), null, L.N("Pozadina"), true, true, false, null),
         [EffectType.Glutton] = (L.N("Stvorić"), L.N("Točkice"), L.N("Pozadina"), false, true, false, null),
         [EffectType.Picture] = (null, null, null, false, true, false, L.N("Svaka tipka je jedan piksel slike. Brzina = brzina malih pokreta (zvijezde, plamen, valovi).")),
+        [EffectType.ChristmasLights] = (L.N("Boja 1"), L.N("Boja 2"), null, false, true, false, L.N("Žaruljice redom imaju odabrane boje. Način odaberi ispod.")),
+        [EffectType.Snowfall] = (L.N("Pahulje"), L.N("Nanos"), L.N("Nebo"), false, true, false, L.N("Pahulje koje padnu na donji red ostaju kao nanos i polako se tope.")),
+        [EffectType.ChristmasTree] = (L.N("Bor"), L.N("Zvijezda"), L.N("Pozadina"), false, true, false, L.N("Boja 1 = bor, Boja 2 = zvijezda i vrpce poklona, ostale boje = kuglice i pokloni. Paleta mijenja samo kuglice.")),
+        [EffectType.CandyCane] = (L.N("Boja 1"), L.N("Boja 2"), null, false, true, true, L.N("Pruge idu redom kroz odabrane boje. Smjer mijenja smjer klizanja.")),
+        [EffectType.Advent] = (L.N("Svijeće"), L.N("Treća svijeća"), L.N("Pozadina"), false, true, false, L.N("Broj upaljenih svijeća ide po nedjeljama došašća; izvan došašća gore sve četiri. Brzina = treperenje plamena.")),
+        [EffectType.Comet] = (L.N("Zvijezda"), L.N("Rep"), L.N("Nebo"), false, true, false, L.N("Boja 1 = zvijezda, ostale boje = iskre u repu.")),
+        [EffectType.SnowflakeTyping] = (L.N("Bljesak"), L.N("Pahulja"), L.N("Pozadina"), false, true, false, L.N("Brzina = koliko brzo se pahulja širi i nestaje.")),
     };
 
     /// <summary>Efekti s prevedenim imenima, redom kao u izborniku (za druge stranice).</summary>
@@ -215,7 +224,14 @@ public sealed partial class MainForm : Form
         (EffectType.CpuTemp, L.N("Temperatura sustava"), L.N("Boja prati temperaturu procesora, a gornji red pokazuje opterećenje.")),
         (EffectType.Ticker, L.N("Tekst koji prolazi"), L.N("Upisani tekst putuje zdesna nalijevo preko tipkovnice.")),
         (EffectType.Glutton, L.N("Proždirač"), L.N("Svjetleći stvorić red po red jede točkice; velike kugle tipkovnicu bljesnu.")),
-        (EffectType.Picture, L.N("Slika (pixel art)"), L.N("Na tipkovnici se prikazuje odabrana slika od piksela."))
+        (EffectType.Picture, L.N("Slika (pixel art)"), L.N("Na tipkovnici se prikazuje odabrana slika od piksela.")),
+        (EffectType.ChristmasLights, L.N("Božićne lampice"), L.N("Tipke su žaruljice na žici: trepere, jure duž žice ili se pale naizmjence.")),
+        (EffectType.Snowfall, L.N("Snijeg"), L.N("Pahulje polako padaju i zanose, a na donjem redu nastaje nanos koji se topi.")),
+        (EffectType.ChristmasTree, L.N("Bor"), L.N("Okićeni bor sa zvijezdom, kuglicama koje trepere i girlandom svjetla; na brojčaniku su pokloni.")),
+        (EffectType.CandyCane, L.N("Slatki štapić"), L.N("Kose pruge klize preko tipkovnice, uz odsjaj koji povremeno preleti.")),
+        (EffectType.Advent, L.N("Adventski vijenac"), L.N("Četiri svijeće s plamenom koji treperi; gori ih onoliko koja je nedjelja došašća.")),
+        (EffectType.Comet, L.N("Zvijezda repatica"), L.N("Zvijezda leti u luku preko tipkovnice i ostavlja rep od iskrica.")),
+        (EffectType.SnowflakeTyping, L.N("Snježni otisak"), L.N("Pritisnuta tipka bljesne, a od nje se raširi pahulja sa šest krakova."))
     };
 
     public MainForm(AppController controller)
@@ -800,11 +816,19 @@ public sealed partial class MainForm : Form
             new[] { H("#1446ff"), H("#28e650"), H("#ffdc1e"), H("#ff1414") },
             new[] { H("#030306"), H("#00c8ff"), H("#8b7bff"), H("#ff2a6d"), H("#030306") },
             new[] { H("#a096ff"), H("#a096ff"), H("#ffaa1e"), H("#030308"), H("#030308") },
-            new[] { H("#020414"), H("#e6ff3c"), H("#2eb42e"), H("#ff8c1e"), H("#3c9cff") }
+            new[] { H("#020414"), H("#e6ff3c"), H("#2eb42e"), H("#ff8c1e"), H("#3c9cff") },
+            new[] { H("#ff1e2e"), H("#2ee65a"), H("#ffc23a"), H("#2a7bff"), H("#ff1e2e"), H("#2ee65a") },
+            new[] { H("#040a22"), H("#f2f8ff"), H("#040a22"), H("#bfd8ff") },
+            new[] { H("#03140a"), H("#13a83c"), H("#ffc83a"), H("#13a83c"), H("#ff1e2e"), H("#13a83c") },
+            new[] { H("#ff1e3c"), H("#ffffff"), H("#ff1e3c"), H("#ffffff"), H("#ff1e3c"), H("#ffffff") },
+            new[] { H("#6e2a9e"), H("#ffb347"), H("#6e2a9e"), H("#e07ab8"), H("#0e5a2c") },
+            new[] { H("#030519"), H("#3ad8ff"), H("#ff5a8a"), H("#ffc83a"), H("#ffe9a0"), H("#030519") },
+            new[] { H("#030a1c"), H("#7cc8ff"), H("#ffffff"), H("#7cc8ff"), H("#030a1c") }
         };
         string[] shortNames = { L.T("Statično"), L.T("Disanje"), L.T("Val duge"), L.T("Izmjena boja"), L.T("Reakcija"), L.T("Valovi"), L.T("Zvuk (VU)"), L.T("Zaslon"), L.T("Isključeno"),
                                 L.T("Spektar"), L.T("Bas puls"), L.T("Spirala"), L.T("Radijalna"), L.T("Gradijent"), L.T("Zvijezde"), L.T("Kiša"), L.T("Vatra"), L.T("Skener"), L.T("Munja"), L.T("Mozaik"),
-                                L.T("Aurora"), L.T("Plazma"), L.T("Srce"), L.T("Vatromet"), L.T("Toplinska"), L.T("Tajmer"), L.T("Rotirka"), L.T("Zmija"), L.T("Život"), L.T("Temperatura"), L.T("Tekst"), L.T("Proždirač"), L.T("Slika") };
+                                L.T("Aurora"), L.T("Plazma"), L.T("Srce"), L.T("Vatromet"), L.T("Toplinska"), L.T("Tajmer"), L.T("Rotirka"), L.T("Zmija"), L.T("Život"), L.T("Temperatura"), L.T("Tekst"), L.T("Proždirač"), L.T("Slika"),
+                                L.T("Lampice"), L.T("Snijeg"), L.T("Bor"), L.T("Štapić"), L.T("Advent"), L.T("Repatica"), L.T("Pahulja") };
         for (int i = 0; i < Effects.Length; i++)
         {
             int idx = i;
@@ -953,6 +977,19 @@ public sealed partial class MainForm : Form
         };
         _pictureRow.Controls.Add(_pictureCombo);
         cols.Controls.Add(_pictureRow);
+        _lightsRow = Ui.Flow(FlowDirection.TopDown);
+        _lightsRow.Margin = new Padding(0, 6, 0, 0);
+        _lightsRow.Controls.Add(Ui.Lbl(L.T("Način lampica:")));
+        _lightsCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250, Margin = new Padding(3, 3, 3, 3) };
+        foreach (var m in EffectRenderer.LightsModes) _lightsCombo.Items.Add(L.T(m));
+        _lightsCombo.SelectedIndexChanged += (_, _) =>
+        {
+            if (_loading || _lightsCombo.SelectedIndex < 0) return;
+            P.Lighting.Current.LightsMode = _lightsCombo.SelectedIndex;
+            _c.LightingChanged(P);
+        };
+        _lightsRow.Controls.Add(_lightsCombo);
+        cols.Controls.Add(_lightsRow);
         cols.Controls.Add(Ui.Btn(L.T("Zadane boje ovog efekta"), (_, _) => ResetEffectColors(false), 250));
         cols.Controls.Add(Ui.Btn(L.T("Zadane boje svih efekata"), (_, _) => ResetEffectColors(true), 250));
         controls.Controls.Add(Ui.Group(L.T("Boje efekta"), cols));
@@ -2354,6 +2391,8 @@ public sealed partial class MainForm : Form
             }
             _pictureRow.Visible = lc.Effect == EffectType.Picture;
             if (lc.Effect == EffectType.Picture) _pictureCombo.SelectedIndex = Math.Max(0, Array.FindIndex(PixelArt.All, a => a.Id == ep.Picture));
+            _lightsRow.Visible = lc.Effect == EffectType.ChristmasLights;
+            if (lc.Effect == EffectType.ChristmasLights) _lightsCombo.SelectedIndex = Math.Clamp(ep.LightsMode, 0, EffectRenderer.LightsModes.Length - 1);
         }
         finally
         {
@@ -2411,7 +2450,7 @@ public sealed partial class MainForm : Form
 
     /// <summary>Kategorije efekata redom kako se prikazuju (čipovi iznad pločica efekata).</summary>
     private static readonly string[] EffectCategories =
-        { L.N("Osnovno"), L.N("Pokret"), L.N("Tipkanje"), L.N("Zvuk i zaslon"), L.N("Priroda"), L.N("Igre"), L.N("Korisno") };
+        { L.N("Osnovno"), L.N("Pokret"), L.N("Tipkanje"), L.N("Zvuk i zaslon"), L.N("Priroda"), L.N("Igre"), L.N("Božić"), L.N("Korisno") };
 
     private static string EffectCategoryOf(EffectType t) => t switch
     {
@@ -2422,6 +2461,8 @@ public sealed partial class MainForm : Form
         EffectType.Audio or EffectType.Spectrum or EffectType.BassPulse or EffectType.Screen => "Zvuk i zaslon",
         EffectType.Starry or EffectType.Rain or EffectType.Fire or EffectType.Lightning or EffectType.Aurora or EffectType.Fireworks => "Priroda",
         EffectType.Snake or EffectType.Life or EffectType.Glutton => "Igre",
+        EffectType.ChristmasLights or EffectType.Snowfall or EffectType.ChristmasTree or EffectType.CandyCane or EffectType.Advent
+            or EffectType.Comet or EffectType.SnowflakeTyping => "Božić",
         _ => "Korisno",
     };
 
@@ -2589,6 +2630,14 @@ public sealed partial class MainForm : Form
     internal static void ApplyPaletteTo(EffectParams ep, EffectType e, string[] colors, string id)
     {
         var slot = Slots.TryGetValue(e, out var sl) ? sl : default;
+        if (e == EffectType.ChristmasTree)
+        {
+            // bor ostaje bor: paleta mijenja samo kuglice i poklone (Boja 3 … Boja 8)
+            for (int i = 2; i < 8; i++) ep.SetColor(i, colors[Math.Min(i - 2, colors.Length - 1)]);
+            ep.Colors = 8;
+            ep.Palette = id;
+            return;
+        }
         if (EffectParams.SupportsMultiColors(e) && slot.C2 != null && ep.ColorCount() == 1)
         {
             ep.Color1 = PickPair(colors).Item1;         // jedna boja (Statično, Disanje): najživlja boja palete

@@ -27,7 +27,7 @@ Before the first launch, fully close Logitech G HUB, including from the tray.
 ### Lighting
 - **A colour for every key:** click or drag across keys and paint them with the brush. Quick selections: letters, WASD, F keys, numpad, G keys, media…
 - **All RGB keys:** besides the main keys and G1–G5 there are also the logo, the game mode key, the brightness key and the media keys.
-- **33 effects:** static, breathing, rainbow wave, colour cycle, reaction to key presses, ripples from key presses, VU meter, audio spectrum, bass pulse, spiral and radial rainbow, gradient wave, starry sky, rain/Matrix, fire, scanner, lightning, mosaic, aurora, plasma, heartbeat, fireworks, typing heatmap, timer (Pomodoro), spinner, snake, game of life, system temperature, scrolling text, devourer, picture (8 pixel art pictures), screen colours, off.
+- **40 effects:** static, breathing, rainbow wave, colour cycle, reaction to key presses, ripples from key presses, VU meter, audio spectrum, bass pulse, spiral and radial rainbow, gradient wave, starry sky, rain/Matrix, fire, scanner, lightning, mosaic, aurora, plasma, heartbeat, fireworks, typing heatmap, timer (Pomodoro), spinner, snake, game of life, system temperature, scrolling text, devourer, picture (8 pixel art pictures), screen colours, off, plus 7 Christmas effects (Christmas lights, snowfall, Christmas tree, candy cane, Advent wreath, shooting star, snowflake typing).
 - **Every effect has its own colours, speed and direction.** Rainbow effects can also use your own colours.
 - **Real-time audio:** effects follow the music from the speakers with a delay of about 20 ms (WASAPI loopback + FFT).
 
