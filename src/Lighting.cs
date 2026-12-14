@@ -451,6 +451,10 @@ public sealed partial class EffectRenderer : IDisposable
                 break;
             }
 
+            case var x when IsChristmasEffect(x):
+                RenderChristmas(x, ep, keys, t, dt, speed, c1, c2, bg, stops, presses, frame);
+                break;
+
             case var x when IsExtraEffect(x):
                 RenderExtra(x, ep, keys, t, dt, speed, c1, c2, bg, stops, presses, frame);
                 break;

@@ -2,6 +2,18 @@
 
 # Popis promjena
 
+## v2.35.0
+- **Sedam božićnih efekata u novoj skupini „Božić“.**
+  - *Božićne lampice:* tipke su žaruljice na žici koja ide red po red. Način biraš ispod boja: *Treperenje* (svaka žaruljica tiho treperi), *Trk duž žice* (boje putuju duž žice), *Naizmjence* (pale se parne pa neparne žaruljice) ili *Sve redom* (načini se izmjenjuju). Može imati 2, 4, 6 ili 8 boja.
+  - *Snijeg:* pahulje polako padaju i zanose. One koje padnu na donji red ostaju ondje kao nanos koji se polako topi. Boje: pahulje, nanos i nebo.
+  - *Bor:* okićeni bor na glavnom dijelu tipkovnice, sa zvijezdom na F5/F6, kuglicama koje trepere i girlandom svjetla koja klizi niz bor. Deblo je razmaknica, a na brojčaniku su pokloni. Boja 1 je bor, Boja 2 zvijezda, a ostale boje su kuglice i pokloni (paleta mijenja samo kuglice, pa bor ostaje zelen).
+  - *Slatki štapić:* kose pruge klize preko tipkovnice, a povremeno preko njih preleti odsjaj. Ima 2, 4, 6 ili 8 boja, a smjer mijenja smjer klizanja.
+  - *Adventski vijenac:* četiri svijeće (tri ljubičaste i treća ružičasta) s plamenom koji treperi, na zelenom vijencu s bobicama. Gori ih onoliko koja je nedjelja došašća, a izvan došašća gore sve četiri.
+  - *Zvijezda repatica:* zlatna zvijezda leti u luku preko tipkovnice i ostavlja rep od iskrica. Boja 1 je zvijezda, ostale boje su iskre.
+  - *Snježni otisak:* pritisnuta tipka bljesne, a od nje se raširi pahulja sa šest krakova.
+  - Efekti prelaze i na miš, memoriju i LED trake kao i ostali.
+- **Devet božićnih paleta u novoj kategoriji „Božić“:** Klasični Božić, Slatki štapić, Snježna noć, Zlatni sjaj, Stare lampice, Imela, Licitar, Nordijski Božić i Došašće.
+
 ## v2.34.1
 - **Popravci anime scena.**
   - Veliko stablo u cvatu i Veliko stablo u jesen: kora debla se više ne miče. Dio debla bio je greškom pripisan grmu uz deblo pa se njihao s njim (komadi kore su se pomicali i kroz njih se vidjela trava), a deblo i grane glavnog stabla savijali su se s vjetrom. Deblo i grane glavnog stabla sada stoje, a njiše se samo lišće.
