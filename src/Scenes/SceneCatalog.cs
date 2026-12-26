@@ -40,6 +40,7 @@ public static class SceneCatalog
         () => new AnimeScene(2),
         () => new AnimeScene(3),
         () => new AnimeScene(4),
+        () => new MillScene(),
     };
 
     private static List<(string Id, string Name)> _list;

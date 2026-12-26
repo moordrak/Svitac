@@ -304,6 +304,9 @@ public sealed class SceneGpu : IDisposable
         _ctx.PSSetConstantBuffers(0, new[] { _cbFrame, _cbData, _cbBlur });
         _ctx.PSSetSamplers(0, new[] { _linClamp, _linWrap });
 
+        // 0) pomoćni prolazi scene u vlastite slike (npr. odraz u vodi)
+        if (scene is IGpuPrepass pre) pre.PrepareGpu(_dev, _ctx, f, w, h);
+
         // 1) pozadina + osnovni vektorski sloj
         SetViewport(w, h);
         _ctx.OMSetRenderTargets(_mainMsRtv);
