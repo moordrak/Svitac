@@ -4,16 +4,14 @@ namespace Svitac.Scenes;
 
 /// <summary>
 /// Kišna ulica kroz mokro staklo (rain.py): mutna svjetla (bokeh), automobili, odsjaji na mokroj cesti,
-/// kapi na staklu lome mutnu sliku iza sebe; neke kapi se slijevaju. "Tamno" ima obrise zgrada i manje kiše.
+/// kapi na staklu lome mutnu sliku iza sebe; neke kapi se slijevaju. Vide se obrisi zgrada.
 /// </summary>
 internal sealed class RainScene : Scene
 {
-    private readonly bool _dark;
-    public RainScene(bool dark) { _dark = dark; }
-    public override string Id => _dark ? "kisna-ulica-tamno" : "kisna-ulica";
-    public override string Name => _dark ? "Kišna ulica (tamno)" : "Kišna ulica";
+    public override string Id => "kisna-ulica-tamno";
+    public override string Name => "Kišna ulica (tamno)";
     public override string Shader => "kisa";
-    public override string[] Textures => new[] { _dark ? "kisa-tamno.jpg" : "kisa.jpg" };
+    public override string[] Textures => new[] { "kisa-tamno.jpg" };
     public override float BaseHue => 220;
     public override float GlowLayer => 0;
     public override float GlowSmall => 1.1f;
@@ -22,7 +20,7 @@ internal sealed class RainScene : Scene
     public override float BigSigma => 18;
     public override float ToneMap => 1.2f;
     /// <summary>Gustoća kapi na staklu (udio polja 36×36 s kapi).</summary>
-    public override float Param0 => _dark ? 0.31f : 0.7f;
+    public override float Param0 => 0.31f;
 
     private const float W = DesignWidth, H = DesignHeight, VX = W * 0.56f, VY = H * 0.58f;
     private readonly List<(float x, float y, float r, Vector3 c, float ph, float w, float h)> _lights = new();
@@ -49,8 +47,7 @@ internal sealed class RainScene : Scene
                      (W * 0.79f, H * 0.5f, 70f, 30f, new Vector3(0.5f, 0.85f, 1)), (W * 0.83f, H * 0.56f, 60f, 24f, new Vector3(1, 0.3f, 0.3f)) })
             _lights.Add((x, y, 0, c, 0, w, h));
         _run.Clear();
-        int runs = _dark ? 6 : 10;
-        for (int i = 0; i < runs; i++)
+        for (int i = 0; i < 6; i++)
             _run.Add(((float)rng.U(VisX0, VisX1), (float)rng.NextDouble(), rng.Next(1, 3), (float)rng.U(4, 8), (float)rng.U(0.2, 0.8)));
     }
 

@@ -2,6 +2,14 @@
 
 # Popis promjena
 
+## v2.36.0
+- **Nova 3D scena: Mlin na jezeru.** Fotorealističan jesenski krajolik: drveni mlin s velikim kolom na obali jezera, snježna planina, nisko sunce i miješana šuma u jesenskim bojama. Scena je na kraju popisa pod *Generirana 3D scena*.
+  - Potok se spušta iz šume niz padinu u žlijeb, pada na kolo i okreće ga. Pri dnu kola voda se pjeni.
+  - Jezero ima prave valiće: odraz šume, planine i neba razlijeva se i svjetluca kako puše vjetar, a po vodi pluta otpalo lišće.
+  - Vjetar dolazi u naletima različite jačine. Krošnje se njišu, lišće titra i pada, a trava se povija. Oblaci plove preko neba, a nad vodom se vuče tanka maglica.
+  - Krajolik se nastavlja na drugom ekranu lijevo, desno, iznad i ispod glavnog, i na uspravnom monitoru. Slojevi su izrađeni za 2K, a radi i u 1080p i 4K.
+- **Uklonjene tri 3D scene:** Samuraj i trešnja, Kišna ulica i Pas – psihodelija. Ako ti je jedna od njih bila odabrana, SVITAC umjesto nje uključi najsličniju: Samuraj i lanac planina, Kišna ulica (tamno), odnosno Pas – grafiti.
+
 ## v2.35.0
 - **Sedam božićnih efekata u novoj skupini „Božić“.**
   - *Božićne lampice:* tipke su žaruljice na žici koja ide red po red. Način biraš ispod boja: *Treperenje* (svaka žaruljica tiho treperi), *Trk duž žice* (boje putuju duž žice), *Naizmjence* (pale se parne pa neparne žaruljice) ili *Sve redom* (načini se izmjenjuju). Može imati 2, 4, 6 ili 8 boja.

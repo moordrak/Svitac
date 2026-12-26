@@ -76,6 +76,22 @@ public static class SceneTest
                             Save(gpu.RenderToBytes(scene, fd, 2000, 1280, SceneColors.Identity), 2000, 1280, Path.Combine(dir, $"{id}-ekrani-{tag}.png"));
                         }
                     }
+                    if (scene is MillScene)
+                    {
+                        // 2K i 4K, izrez mlina 1:1 u dva uzastopna trenutka (kolo, voda)
+                        foreach (var (w, h, tag) in new[] { (2560, 1440, "1440"), (3840, 2160, "2160") })
+                        {
+                            var fr = SceneFrame.For(scene, 37, w, h);
+                            Save(gpu.RenderToBytes(scene, fr, w, h, SceneColors.Identity), w, h, Path.Combine(dir, $"{id}-{tag}.png"));
+                        }
+                        foreach (double sec in new[] { 61.0, 61.4 })
+                        {
+                            var big = gpu.RenderToBytes(scene, SceneFrame.For(scene, sec, 2560, 1440), 2560, 1440, SceneColors.Identity);
+                            var crop = new byte[1280 * 720 * 4];
+                            for (int y = 0; y < 720; y++) Buffer.BlockCopy(big, ((y + 560) * 2560 + 100) * 4, crop, y * 1280 * 4, 1280 * 4);
+                            Save(crop, 1280, 720, Path.Combine(dir, $"{id}-izrez-{sec:0.0}.png"));
+                        }
+                    }
                     if (id == "aurora")
                     {
                         // izrez 640×360 iz 2560×1440, povećan 2× (slike u logu se umanjuju 2×, pa se vidi 1:1)

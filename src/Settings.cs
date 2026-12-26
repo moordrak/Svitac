@@ -604,7 +604,7 @@ public static class SettingsStore
         s.Wallpaper ??= new();
         s.Wallpaper.Video ??= "";
         s.Wallpaper.Source = s.Wallpaper.Source == "scene" ? "scene" : "video";
-        s.Wallpaper.Scene ??= "neonski-oblici";
+        s.Wallpaper.Scene = Scenes.SceneCatalog.Replacement(s.Wallpaper.Scene ?? "neonski-oblici");
         s.Wallpaper.SceneRender ??= "auto";
         if (s.Wallpaper.SceneFps is not (30 or 60)) s.Wallpaper.SceneFps = 60;
         if (s.Wallpaper.SceneQuality is not (50 or 75 or 100)) s.Wallpaper.SceneQuality = 100;

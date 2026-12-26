@@ -8,13 +8,11 @@ public static class SceneCatalog
         () => new NeonShapesScene(),
         () => new MoleculesScene(),
         () => new MatrixScene(),
-        () => new PsyDogScene(),
         () => new GraffitiDogScene(),
         () => new GraffitiCatScene(),
         () => new WaterfallScene(),
         () => new CatFlowersScene(),
-        () => new RainScene(true),
-        () => new RainScene(false),
+        () => new RainScene(),
         () => new CityCoastScene(),
         () => new GlitchSpiderScene(),
         () => new GlitchElephantScene(),
@@ -34,15 +32,15 @@ public static class SceneCatalog
         () => new WinterCabinScene(),
         () => new MeadowScene(false),
         () => new MeadowScene(true),
-        () => new SamuraiScene(0),
-        () => new SamuraiScene(1),
-        () => new SamuraiScene(2),
+        () => new SamuraiScene(false),
+        () => new SamuraiScene(true),
         () => new NeonFallsScene(),
         () => new AnimeScene(0),
         () => new AnimeScene(1),
         () => new AnimeScene(2),
         () => new AnimeScene(3),
         () => new AnimeScene(4),
+        () => new MillScene(),
     };
 
     private static List<(string Id, string Name)> _list;
@@ -69,4 +67,13 @@ public static class SceneCatalog
     }
 
     public static string DefaultId => All[0].Id;
+
+    /// <summary>Scena uklonjena iz programa → najsličnija koja je ostala (za spremljene postavke); ostale vrati nepromijenjene.</summary>
+    public static string Replacement(string id) => id switch
+    {
+        "samuraj-tresnja" => "samuraj-lanac",
+        "kisna-ulica" => "kisna-ulica-tamno",
+        "pas-psihodelija" => "pas-grafiti",
+        _ => id
+    };
 }

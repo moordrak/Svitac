@@ -17,6 +17,12 @@ public interface IGpuScene
     void ReleaseGpu();
 }
 
+/// <summary>Scena koja prije glavne slike crta i u vlastite ciljeve (konstante okvira i podaci već su postavljeni).</summary>
+public interface IGpuPrepass : IGpuScene
+{
+    void PrepareGpu(ID3D11Device dev, ID3D11DeviceContext ctx, SceneFrame f, int w, int h);
+}
+
 /// <summary>
 /// Izvoz anime-scenes enginea za jednu scenu (res/scenes/anime-&lt;id&gt;-podaci.bin, tools: aetools/pack.py):
 /// svijet, oblaci, zrake, post-obrada, slojevi stabala (stablo → dijelovi s pivotima) i vlati trave. Sve u jedinicama dizajna.

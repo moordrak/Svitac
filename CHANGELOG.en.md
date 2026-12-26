@@ -4,6 +4,14 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.36.0
+- **New 3D scene: Mill on the lake.** A photorealistic autumn landscape: a wooden mill with a large wheel on a lake shore, a snowy mountain, a low sun and a mixed forest in autumn colours. The scene is at the end of the list under *Generated 3D scene*.
+  - A brook runs from the forest down the hillside into the flume, falls on the wheel and turns it. The water foams at the foot of the wheel.
+  - The lake has real ripples: the reflection of the forest, mountain and sky spreads and glitters as the wind blows, and fallen leaves float on the water.
+  - The wind comes in gusts of varying strength. Treetops sway, leaves flutter and fall, and the grass bends. Clouds drift across the sky and a thin mist hangs over the water.
+  - The landscape continues on a second screen to the left, right, above and below the main one, including a portrait monitor. The layers are made for 2K and also work at 1080p and 4K.
+- **Three 3D scenes removed:** Samurai and cherry tree, Rainy street and Dog – psychedelic. If one of them was selected, SVITAC switches to the closest one instead: Samurai and mountain range, Rainy street (dark) or Dog – graffiti.
+
 ## v2.35.0
 - **Seven Christmas effects in a new "Christmas" group.**
   - *Christmas lights:* the keys are bulbs on a wire that runs row by row. Pick the mode below the colours: *Twinkle* (each bulb softly twinkles), *Chase along the wire* (colours travel along the wire), *Alternate* (even then odd bulbs light up) or *All in turn* (the modes take turns). Uses 2, 4, 6 or 8 colours.

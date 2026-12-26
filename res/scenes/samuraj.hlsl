@@ -1,4 +1,4 @@
-// Samuraj (pod Fujijem / i trešnja / i lanac planina). Tex0 = pečeno nebo, sunce, oblaci i planine (bez magle i polja,
+// Samuraj (pod Fujijem / i lanac planina). Tex0 = pečeno nebo, sunce, oblaci i planine (bez magle i polja,
 // dizajn x -640..1920, y 0..720), Tex1 = maska planina (R). Shader dodaje disanje sjaja sunca, maglu koja plovi i polje riže;
 // riža, samuraj, trešnja, latice i žar su vektori. D[0] = sunce (x, y, polumjer), D[1] = boja magle, D[2] = boja sjaja.
 float2 uvOf(float2 p)
