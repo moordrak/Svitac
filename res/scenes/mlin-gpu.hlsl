@@ -105,7 +105,7 @@ float4 kadar(Texture2D t, float2 p, float4 r, float2 n, float f, float lod)
     return t.SampleLevel(SL, (c + q) / n, lod);
 }
 float rub(float2 p, float4 r, float w) { float2 d = min(p - r.xy, r.xy + r.zw - p); return saturate(min(d.x, d.y) / w); }
-static const float4 RP = float4(146, 294, 144, 134), RK = float4(408, 404, 100, 108), RO = float4(406, 478, 100, 114);
+static const float4 RP = float4(146, 294, 144.5, 134), RK = float4(408, 404, 100, 108), RO = float4(406, 478, 100, 113);
 
 float4 PSOdraz(VSO i) : SV_Target
 {
@@ -222,7 +222,7 @@ float4 PSMlin(VSO i) : SV_Target
     float2 p = zrcali(dpos(i.pos));
     float ax = (p.x - 640) / FOC, el = (HOR - p.y) / FOC, m = maglaPolje(p);
     float3 hz = izmaglica(p.x), o;
-    float4 tlo = sloj(TTlo, p, float4(-760, 316, 2040, 1084));
+    float4 tlo = sloj(TTlo, p, float4(-760, 216, 2040, 1084));
     [branch] if (p.y < HOR + 0.5) o = nebo(p, false);
     else if (tlo.a < 0.998) o = voda(p, i.pos.xy, m);
     else o = 0;
@@ -278,12 +278,12 @@ float4 PSMlin(VSO i) : SV_Target
         o = o * (1 - c.a) + c.rgb * (1 - k) + hz * 1.12 * k * c.a;
     }
     // trava u prvom planu
-    if (p.y > 396)
+    if (p.y > 216)
     {
         float2 f = 12.57 * TSum.SampleLevel(SW, p / (22.2 * 64), 0).gb;
         float g = zapuh(ax * 0.55 + 0.02);
         float dx = (0.055 * g * (1 + 0.5 * sin(3 * T6 + ax * 30)) + 0.022 * g * (sin(4 * T6 + f.x) + sin(6 * T6 + f.y))) * FOC / dT;
-        preko(o, sloj(TTrava, p - float2(dx, 0), float4(-760, 396, 2040, 1088)), magla(qm(dT, el), m, 1), hz);
+        preko(o, sloj(TTrava, p - float2(dx, 0), float4(-760, 216, 2040, 1088)), magla(qm(dT, el), m, 1), hz);
     }
     return float4(min(o, LU * 110), 1);
 }
