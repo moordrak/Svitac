@@ -3,39 +3,38 @@ using System.Numerics;
 namespace Svitac.Scenes;
 
 /// <summary>
-/// Samuraj u stilu samurajskih filmova, tri inačice: 0 = pod Fujijem (crveno-crno, samuraj stoji iz profila),
-/// 1 = i trešnja (žuto sunce, narančasto nebo, samuraj sjedi, bonsai trešnja s crvenim cvjetovima),
-/// 2 = i lanac planina (kao 1, sunce zalazi između vrhova lanca). Nebo, sunce, oblaci i planine su pečena slika
+/// Samuraj u stilu samurajskih filmova, dvije inačice: pod Fujijem (crveno-crno, samuraj stoji iz profila)
+/// i lanac planina (žuto sunce zalazi između vrhova lanca, narančasto nebo, samuraj sjedi, bonsai trešnja s crvenim cvjetovima). Nebo, sunce, oblaci i planine su pečena slika
 /// (pregled svitac/samuraj, skripta samuraj.py); shader dodaje maglu i disanje sunca. Riža koja se njiše na vjetru,
 /// samuraj, trešnja, latice i žar su vektori. Jedinice = dizajn 1280×720. Petlja 6 s, kompozicija po pravilu trećina.
 /// </summary>
 internal sealed class SamuraiScene : Scene
 {
-    private readonly int _v;
-    public SamuraiScene(int variant) { _v = variant; }
+    private readonly bool _range;   // i lanac planina
+    public SamuraiScene(bool range) { _range = range; }
 
-    public override string Id => _v switch { 0 => "samuraj", 1 => "samuraj-tresnja", _ => "samuraj-lanac" };
-    public override string Name => _v switch { 0 => "Samuraj pod Fujijem", 1 => "Samuraj i trešnja", _ => "Samuraj i lanac planina" };
+    public override string Id => _range ? "samuraj-lanac" : "samuraj";
+    public override string Name => _range ? "Samuraj i lanac planina" : "Samuraj pod Fujijem";
     public override string Shader => "samuraj";
     public override string[] Textures => new[] { Id + ".jpg", Id + "-maska.png" };
     public override double Period => 6;
     public override int Frames => 150;
-    public override float BaseHue => _v == 0 ? 2 : 32;
+    public override float BaseHue => _range ? 32 : 2;
     public override float GlowLayer => 0;
     public override float GlowSmall => 0;
     public override float GlowBig => 0;
 
     private const float W = 1280, H = 720, Tau = MathF.Tau;
-    private bool Yel => _v > 0;
-    private bool Sit => _v > 0;
+    private bool Yel => _range;
+    private bool Sit => _range;
 
     // boje (iz pregleda)
-    private Vector3 Fog => _v == 0 ? new(0.541f, 0.047f, 0.027f) : new(0.878f, 0.337f, 0.039f);
-    private Vector3 GlowC => Hex(_v == 0 ? 0xff2a0a : 0xffb000);
-    private Vector3 RimC => Hex(_v == 0 ? 0xff2a0c : 0xffa020);
-    private Vector3 Emb0 => Hex(_v == 0 ? 0xffb070 : 0xfff0a0);
-    private Vector3 Emb1 => Hex(_v == 0 ? 0xff3010 : 0xff8a10);
-    private Vector3 Sun => _v == 2 ? new(426.67f, 287.84f, 151.2f) : new(426.67f, 223.62f, 180f);
+    private Vector3 Fog => _range ? new(0.878f, 0.337f, 0.039f) : new(0.541f, 0.047f, 0.027f);
+    private Vector3 GlowC => Hex(_range ? 0xffb000 : 0xff2a0a);
+    private Vector3 RimC => Hex(_range ? 0xffa020 : 0xff2a0c);
+    private Vector3 Emb0 => Hex(_range ? 0xfff0a0 : 0xffb070);
+    private Vector3 Emb1 => Hex(_range ? 0xff8a10 : 0xff3010);
+    private Vector3 Sun => _range ? new(426.67f, 287.84f, 151.2f) : new(426.67f, 223.62f, 180f);
 
     private static Vector3 Hex(int h) => new(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f);
     private static Vector4 C(Vector3 c, float a = 1) => new(Math.Clamp(c.X, 0, 1) * a, Math.Clamp(c.Y, 0, 1) * a, Math.Clamp(c.Z, 0, 1) * a, a);
@@ -62,7 +61,7 @@ internal sealed class SamuraiScene : Scene
     private float SY => H * 0.875f;
     private float HS => H * 0.43f * (Sit ? 1.2f : 1f);
 
-    // ---------------------------------------------------------------- trešnja (inačice 1 i 2)
+    // ---------------------------------------------------------------- trešnja (i lanac planina)
     private static readonly (Vector2[] Pts, float W0, float W1)[] Branches =
     {
         (new Vector2[] { new(1066, 645), new(1092, 592), new(1040, 538), new(1078, 474), new(1024, 418), new(1006, 352) }, 46, 15),
@@ -92,7 +91,7 @@ internal sealed class SamuraiScene : Scene
 
     protected override void Init()
     {
-        var r = new Random(3 + _v);
+        var r = new Random(_range ? 5 : 3);
         float xa = Math.Min(-40, VisX0 - 40), xb = Math.Max(W + 40, VisX1 + 40);
         int nc = (int)(1700 * (xb - xa) / 1360);
         var list = new List<Clump>(nc + 400);
@@ -128,7 +127,7 @@ internal sealed class SamuraiScene : Scene
         _clumps = list;
 
         var er = new Random(17);
-        int nEmb = (int)((_v == 2 ? 55 : 110) * (xb - xa) / 1360);
+        int nEmb = (int)((_range ? 55 : 110) * (xb - xa) / 1360);
         float ey1 = Math.Max(H * 1.05f, VisY1);
         _embers = new Ember[nEmb];
         for (int i = 0; i < nEmb; i++)
