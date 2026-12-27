@@ -117,7 +117,7 @@ public sealed class SceneGpu : IDisposable
         _psBg?.Dispose(); _psPost?.Dispose();
         foreach (var t in _sceneTex) t.Dispose();
         _sceneTex.Clear();
-        string src = SceneShaders.Common + "\n#line 1 \"" + scene.Id + "\"\n" + SceneShaders.Load(scene.Shader) + "\n" + SceneShaders.Tail;
+        string src = scene.Defines + SceneShaders.Common + "\n#line 1 \"" + scene.Id + "\"\n" + SceneShaders.Load(scene.Shader) + "\n" + SceneShaders.Tail;
         _psBg = _dev.CreatePixelShader(Compile(src, "PSBg", "ps_4_0"));
         _psPost = _dev.CreatePixelShader(Compile(src, "PSPost", "ps_4_0"));
         foreach (var name in scene.Textures)

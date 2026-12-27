@@ -4,6 +4,14 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.37.0
+- **New 3D scene: Mill on the lake in winter.** The same landscape as Mill on the lake, now covered in snow. The scene is at the end of the list under *Generated 3D scene*.
+  - Deep snow lies on the ground, roof, fence, dock and rocks. The spruces are loaded with snow and the bare treetops are white with frost. Icicles hang from the eaves and the flume.
+  - The lake is frozen along the shore, with ice plates floating at the edge. The middle is open, so it still reflects the mountain and the forest. The brook runs and turns the wheel.
+  - A light is on in the mill, and smoke rises from the chimney and drifts with the wind.
+  - Light snow falls. The *Amount of snow* slider changes how much (0 turns it off).
+  - Like the autumn one, it continues on a second screen, including a portrait monitor.
+
 ## v2.36.0
 - **New 3D scene: Mill on the lake.** A photorealistic autumn landscape: a wooden mill with a large wheel on a lake shore, a snowy mountain, a low sun and a mixed forest in autumn colours. The scene is at the end of the list under *Generated 3D scene*.
   - A brook runs from the forest down the hillside into the flume, falls on the wheel and turns it. The water foams at the foot of the wheel.

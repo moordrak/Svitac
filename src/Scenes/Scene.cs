@@ -19,6 +19,8 @@ public abstract class Scene
     public abstract string Name { get; }
     /// <summary>Ime HLSL datoteke u res/scenes (bez nastavka).</summary>
     public virtual string Shader => Id;
+    /// <summary>Redci ispred shadera (npr. "#define ZIMA") kad više scena dijeli istu datoteku.</summary>
+    public virtual string Defines => "";
     /// <summary>Slike iz res/scenes (npr. "macka-grafiti.jpg").</summary>
     public virtual string[] Textures => Array.Empty<string>();
     /// <summary>Trajanje petlje u sekundama i broj okvira petlje (kao u pregledu).</summary>
