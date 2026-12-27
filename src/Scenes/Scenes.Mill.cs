@@ -14,7 +14,8 @@ namespace Svitac.Scenes;
 /// (daljina, tlo, stabla, mlin, trava, zrcalna slika za odraz) za x −760..2040, y −430..1130, pa se nastavlja i na
 /// drugom ekranu. Uživo se računaju oblaci, sunce, maglica, valići s odrazom, pjena, vjetar u krošnjama i travi te
 /// lišće; kolo i potok su 40 položaja na osminu okreta, međusobno pretopljenih. Zimska inačica ima svoje slojeve (snijeg,
-/// led, inje) i u shaderu (ZIMA) dim iz dimnjaka i pahulje umjesto lišća; nebo, oblaci, dno i šum su zajednički.
+/// led, inje) i u shaderu (ZIMA) dim iz dimnjaka i pahulje umjesto lišća, bijelog jelena i tri srne (MillAnimals) te doba
+/// dana od podneva do ponoći (MillDay); oblaci, dno i šum su zajednički.
 /// </summary>
 internal sealed class MillScene : Scene, IGpuPrepass
 {
@@ -25,7 +26,11 @@ internal sealed class MillScene : Scene, IGpuPrepass
     public override string Name => _winter ? "Mlin na jezeru zimi" : "Mlin na jezeru";
     public override string Shader => "mlin-na-jezeru";
     public override string Defines => _winter ? "#define ZIMA\n" : "";
-    public override SceneOption[] Options => _winter ? new[] { new SceneOption("snijeg", "Količina snijega", 0, 100, 75) } : base.Options;
+    public override SceneOption[] Options => _winter ? new[]
+    {
+        new SceneOption("snijeg", "Količina snijega", 0, 100, 75),
+        new SceneOption("doba", "Doba dana", 12 * 60, 24 * 60, 15 * 60, true)
+    } : base.Options;
     public override double Period => 0;
     public override float BaseHue => _winter ? 215 : 30;
     public override bool BloomMain => true;
@@ -144,8 +149,29 @@ internal sealed class MillScene : Scene, IGpuPrepass
             var w = _waves[i];
             Data.Set(10 + i, w.Kx, w.Ky, w.Amp, (float)((w.Phase - w.Omega * t) % Math.Tau));
         }
+        if (_winter)
+        {
+            MillDay.Set(Data, Hour(t), Sky, Math.Max(0, MathF.Log2(2 / f.Scale) - 0.25f), Lum);
+            (_animals ??= new MillAnimals()).Set(Data, t);
+        }
         MillGpu.SetReflection(Data, f);
         if (!_winter) DrawLeaves(t, t6);
+    }
+
+    // ---------------------------------------------------------------- zima: doba dana i životinje
+    private MillAnimals _animals;
+    private float _hour = -1;
+    private double _hourAt;
+
+    /// <summary>Sat s klizača; dok se klizač mijenja, svjetlo se prelijeva umjesto da skoči.</summary>
+    private float Hour(double t)
+    {
+        float want = CurrentOptions is { Length: > 1 } o ? o[1] * 100 / 60 : 15;
+        double dt = t - _hourAt;
+        _hourAt = t;
+        if (_hour < 0 || dt < 0 || dt > 1) return _hour = want;
+        _hour += (want - _hour) * (1 - MathF.Exp(-(float)dt * 4));
+        return Math.Abs(want - _hour) < 0.002f ? _hour = want : _hour;
     }
 
     private void DrawLeaves(double t, float t6)
@@ -201,6 +227,8 @@ internal sealed class MillGpu : IDisposable
     private readonly ID3D11SamplerState _aniso;
     private readonly ID3D11BlendState _opaque;
     private readonly ID3D11ShaderResourceView[] _tex = new ID3D11ShaderResourceView[18];
+    /// <summary>Zima: nebo kroz dan, udjeli sunca, svjetlo iz prozora i kadrovi životinja (t20..t27).</summary>
+    private readonly ID3D11ShaderResourceView[] _winterTex;
     private readonly ID3D11RenderTargetView _waveRtv;
     private readonly ID3D11ShaderResourceView _waveSrv;
     private ID3D11RenderTargetView _reflRtv;
@@ -227,6 +255,13 @@ internal sealed class MillGpu : IDisposable
         };
         for (int i = 0; i < names.Length; i++)
             _tex[i] = names[i] == "nebo" ? LoadHalf(dev, "mlin-nebo.bin") : LoadImage(dev, ctx, names[i], winter);
+        if (winter)
+        {
+            string[] extra = { "sunce", "sunce2", "sjaj", "jelen+a", "jelen-s", "srna+a", "srna-s" };
+            _winterTex = new ID3D11ShaderResourceView[extra.Length + 1];
+            _winterTex[0] = LoadHalf(dev, "mlinz-nebo-doba.bin");
+            for (int i = 0; i < extra.Length; i++) _winterTex[i + 1] = LoadImage(dev, ctx, extra[i], true);
+        }
         (_waveRtv, _waveSrv) = Target(WaveSize, WaveSize, true);
     }
 
@@ -365,8 +400,9 @@ internal sealed class MillGpu : IDisposable
         ctx.GenerateMips(_waveSrv);
         ctx.RSSetViewport(new Viewport(0, 0, _rw, _rh, 0, 1));
         ctx.PSSetShaderResources(0, _tex);
+        if (_winterTex != null) ctx.PSSetShaderResources(20, _winterTex);
         Pass(ctx, _psReflect);
-        ctx.PSSetShaderResources(0, new ID3D11ShaderResourceView[20]);
+        ctx.PSSetShaderResources(0, new ID3D11ShaderResourceView[28]);
     }
 
     /// <summary>Glavni prolaz u već postavljeni cilj.</summary>
@@ -375,13 +411,15 @@ internal sealed class MillGpu : IDisposable
         ctx.PSSetShaderResources(0, _tex);
         ctx.PSSetShaderResource(18, _waveSrv);
         ctx.PSSetShaderResource(19, _reflSrv);
+        if (_winterTex != null) ctx.PSSetShaderResources(20, _winterTex);
         Pass(ctx, _psMain);
-        ctx.PSSetShaderResources(0, new ID3D11ShaderResourceView[20]);
+        ctx.PSSetShaderResources(0, new ID3D11ShaderResourceView[28]);
     }
 
     public void Dispose()
     {
         foreach (var t in _tex) t?.Dispose();
+        foreach (var t in _winterTex ?? Array.Empty<ID3D11ShaderResourceView>()) t?.Dispose();
         foreach (var x in new IDisposable[] { _vs, _psWaves, _psReflect, _psMain, _aniso, _opaque, _waveRtv, _waveSrv, _reflRtv, _reflSrv }) x?.Dispose();
     }
 }

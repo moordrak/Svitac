@@ -2,6 +2,16 @@
 
 # Popis promjena
 
+## v2.38.0
+- **Mlin na jezeru zimi: na proplanak su došle životinje.** Lijevo od mlina stoji bijeli jelen s bogatim rogovima, a oko njega su tri srne.
+  - Jelen gleda prema mlinu i povremeno zatrese glavom lijevo-desno.
+  - Srne pasu, podignu glavu, pogledaju uokolo, prošeću proplankom i okrenu se. Svaka ima svoj raspored. Kad stanu uz jezero, zrcale se u vodi.
+  - Proplanak je lijevo od glavnog kadra: vidi se kad se pozadina proteže i na lijevi ekran, na širokom ekranu ili kad scenu pomakneš klizačem.
+- **Novi klizač *Doba dana*** u istoj sceni, od 12:00 do 24:00 (zadano je 15:00, kao i dosad). Mijenja svjetlo i boje cijelog kadra, i u odrazu.
+  - U podne je svjetlo bijelo i jasno, oko 16:30 sunce zalazi i oblaci porumene, a zatim dolazi plavi sumrak.
+  - Noću scenu osvjetljava pun mjesec. Izlazi iza šume, putuje nebom i zrcali se u jezeru, a uz njega su i zvijezde. Prozor mlina tada jače svijetli.
+  - Dok pomičeš klizač, svjetlo se prelijeva umjesto da skoči.
+
 ## v2.37.0
 - **Nova 3D scena: Mlin na jezeru zimi.** Isti krajolik kao Mlin na jezeru, ali pod snijegom. Scena je na kraju popisa pod *Generirana 3D scena*.
   - Debeo snijeg leži na tlu, krovu, ogradi, doku i stijenama. Smreke su otežale od snijega, a gole krošnje bijele od inja. Sa strehe i žlijeba vise ledenice.

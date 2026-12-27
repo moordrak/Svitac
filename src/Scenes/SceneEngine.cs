@@ -277,6 +277,8 @@ public sealed class SceneGpu : IDisposable
         var glow = scene.GlowList;
         base_.Clear(); glow.Clear();
         scene.Data.Clear();
+        var o = colors.Opt ?? scene.DefaultOptions();
+        scene.CurrentOptions = o;
         scene.Frame(f);
 
         // stalne vrijednosti
@@ -292,7 +294,6 @@ public sealed class SceneGpu : IDisposable
         fc.Set(7, scene.GlowLayer, scene.GlowSmall, scene.GlowBig, scene.ToneMap);
         fc.Set(8, colors.Bass, f.DesignH, (float)f.Frame, scene.Param0);
         fc.Set(9, f.Rand0, f.Rand1, f.Rand2, f.Rand3);
-        var o = colors.Opt ?? scene.DefaultOptions();
         float O(int i) => i < o.Length ? o[i] : 1;
         fc.Set(10, O(0), O(1), O(2), O(3));
         Upload<float>(_cbFrame, fc.Values);

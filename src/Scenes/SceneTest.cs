@@ -78,6 +78,15 @@ public static class SceneTest
                     }
                     if (scene is MillScene)
                     {
+                        if (scene.Options.Length > 1)
+                            foreach (int min in new[] { 720, 990, 1050, 1200, 1440 })
+                            {
+                                // doba dana na korisnikovu rasporedu ekrana (klizač u minutama)
+                                var col = SceneColors.Identity;
+                                col.Opt = new[] { 0.75f, min / 100f };
+                                var fd = SceneFrame.For(scene, 400 + min, 2000, 1280, 0, 1, new RectangleF(720, 280, 1280, 720));
+                                Save(gpu.RenderToBytes(scene, fd, 2000, 1280, col), 2000, 1280, Path.Combine(dir, $"{id}-doba-{min}.png"));
+                            }
                         // 2K i 4K, izrez mlina 1:1 u dva uzastopna trenutka (kolo, voda)
                         foreach (var (w, h, tag) in new[] { (2560, 1440, "1440"), (3840, 2160, "2160") })
                         {
