@@ -136,6 +136,9 @@ internal sealed class MillAnimals
 
     private static float Smooth(float x) { x = Math.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
+    /// <summary>Kraće pretapanje susjednih kadrova: brzi dijelovi (noge, rogovi) ne ostavljaju dvostruki trag.</summary>
+    private static float Sharp(float x) => Smooth((x - 0.25f) * 2);
+
     /// <summary>Upiše položaje i kadrove u D[90..97] (srne 0–2, jelen 3).</summary>
     public void Set(SceneData data, double time)
     {
@@ -174,7 +177,7 @@ internal sealed class MillAnimals
             float g = s * (d.Y.Length - 1);
             int g0 = Math.Min((int)g, d.Y.Length - 2);
             data.Set(90 + i, 640 + w.X / w.Y * Foc, d.Y[g0] + (d.Y[g0 + 1] - d.Y[g0]) * (g - g0), RefY / w.Y, flip);
-            data.Set(94 + i, first + f0, first + f1, mix, w.Y);
+            data.Set(94 + i, first + f0, first + f1, Sharp(mix), w.Y);
         }
 
         // jelen gleda prema mlinu (srednji kadar), malo pomiče glavu i svakih petnaestak sekundi njome zatrese
@@ -190,7 +193,7 @@ internal sealed class MillAnimals
         float v = (Math.Clamp(look, -1, 1) + 1) * 14;
         int v0 = Math.Min((int)v, 27);
         data.Set(93, 640 - 38.93f / 49.15f * Foc, Hor + (Eye - 0.67f) / 49.15f * Foc, 1, 1);
-        data.Set(97, v0, v0 + 1, v - v0, 49.15f);
+        data.Set(97, v0, v0 + 1, Sharp(v - v0), 49.15f);
     }
 
     private static float Rnd(double a, int b)

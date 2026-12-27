@@ -4,6 +4,16 @@
 
 > UI names are given as they appear in the English interface. Log lines (`log.txt`) are always in Croatian, so they are quoted as they are.
 
+## v2.38.0
+- **Mill on the lake in winter: animals have come to the glade.** A white stag with full antlers stands to the left of the mill, with three does around it.
+  - The stag looks towards the mill and now and then shakes its head from side to side.
+  - The does graze, raise their heads, look around, walk across the glade and turn. Each has its own routine. Near the lake they are reflected in the water.
+  - The glade is to the left of the main view: you see it when the wallpaper also covers a screen on the left, on a wide screen, or when you move the scene with the slider.
+- **New *Time of day* slider** in the same scene, from 12:00 to 24:00 (the default is 15:00, as before). It changes the light and colours of the whole picture, including the reflection.
+  - At noon the light is white and clear, around 16:30 the sun sets and the clouds turn pink, and then blue dusk follows.
+  - At night the scene is lit by a full moon. It rises behind the forest, crosses the sky and is reflected in the lake, together with stars. The mill window then glows more strongly.
+  - While you move the slider, the light blends instead of jumping.
+
 ## v2.37.0
 - **New 3D scene: Mill on the lake in winter.** The same landscape as Mill on the lake, now covered in snow. The scene is at the end of the list under *Generated 3D scene*.
   - Deep snow lies on the ground, roof, fence, dock and rocks. The spruces are loaded with snow and the bare treetops are white with frost. Icicles hang from the eaves and the flume.

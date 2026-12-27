@@ -484,9 +484,9 @@ float4 PSMlin(VSO i) : SV_Target
             {
                 float2 q = p - D[90 + i].xy;
                 if (abs(q.x) > 60) continue;
-                float Y = D[94 + i].w, vid = 1 - c.a * ss(Y + 0.3, Y - 1.2, dT);         // blize vlati zaklanjaju
+                float Y = D[94 + i].w, vid = 1 - c.a * ss(Y - 0.3, Y - 1.5, dT);         // blize vlati zaklanjaju
                 float r = i == 3 ? 30 : 23;
-                o *= 1 - 0.30 * vid * exp(-q.x * q.x / (r * r) - (q.y + 1) * (q.y + 1) / 9) * (1 - su.b);
+                o *= 1 - 0.30 * (1 - 0.6 * c.a) * exp(-q.x * q.x / (r * r) - (q.y + 1) * (q.y + 1) / 9) * (1 - su.b);
                 float4 z = zivA(p, i) * vid;
                 float k = magla(qm(Y, el), m, 1);
                 o = o * (1 - z.a) + z.rgb * (1 - k) + hz * 1.12 * k * z.a;
