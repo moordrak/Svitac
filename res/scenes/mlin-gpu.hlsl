@@ -160,7 +160,11 @@ float3 nebo(float2 p, bool disk)
         c += zv * ZVIJ * ss(0.02, 0.24, a.y) * o.b * o.b * (1 - 0.8 * exp(-sr / 5));
     }
 #endif
+#ifdef ZIMA
+    return c + (kor + d) * lerp(o.b * o.b, 0.30 + 0.70 * o.b * o.b, MJESEC) * exp(-ci * 0.8);      // mjesec prosijava i kroz oblak
+#else
     return c + (kor + d) * o.b * o.b * exp(-ci * 0.8);
+#endif
 }
 
 #ifdef ZIMA
