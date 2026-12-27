@@ -33,6 +33,11 @@ SamplerState SV : register(s2);     // anizotropno, ponavlja se
 #define LU D[2].w
 #define VAL_L D[5].z
 #define ODR D[6]
+#ifdef ZIMA
+#define NJIH 0.30                    // gole i snijegom otezale krosnje jedva se njisu
+#else
+#define NJIH 1
+#endif
 static const float2 W0 = float2(-760, -430), WS = float2(2800, 1560);
 
 float3 dec(float3 e) { float3 x = pow(max(e, 0), 2.2); return x / max(1 - x, 0.004) / 5.2; }
@@ -85,6 +90,46 @@ float3 nebo(float2 p, bool disk)
     return c + (kor + d) * o.b * o.b * exp(-ci * 0.8);
 }
 
+#ifdef ZIMA
+// ---------------------------------------------------------------- dim iz dimnjaka i snijeg
+static const float3 DIM = float3(-13.996, 68.087, 10.12);    // vrh dimnjaka u metrima
+float4 dim(float2 p)                // boja (premnozena) i pokrivenost; p u jedinicama dizajna
+{
+    float h = EYE + (HOR - p.y) / FOC * DIM.y - DIM.z, x = (p.x - 640) / FOC * DIM.y - DIM.x;
+    if (h < -0.15 || h > 15 || x < -3 || x > 14) return 0;
+    float hh = max(h, 0), g = 0.75 + 0.25 * D[4].w;
+    float c = g * (0.16 * hh + 0.040 * hh * hh) + 0.055 * hh * (sin(D[4].x - hh * 0.55) + 0.6 * sin(D[4].y - hh * 1.1));
+    float w = 0.24 + 0.17 * hh, u = (x - c) / w;
+    float2 q = float2((x - c) * 0.95 / (0.55 + 0.11 * hh), hh * 1.05 / (1 + 0.035 * hh) - D[5].y) / 64;
+    float n = TSum.SampleLevel(SW, q, 0).r, n2 = TSum.SampleLevel(SW, q * 3 + float2(0.31, 0), 0).r;
+    n = saturate((n * 0.68 + n2 * 0.32 - 0.5) * 2.1 + 0.5);
+    float d = max(0, exp(-u * u * 1.35) * 1.25 - (1 - n) * (0.55 + 0.05 * hh));
+    float a = (1 - exp(-d * 2.6 / (1 + 0.16 * hh))) * ss(-0.15, 0.2, h) * ss(15, 5, h) * 0.86;
+    float3 col = lerp(LZ * 0.62, float3(1, 0.86, 0.70) * LU * 1.75, saturate(0.42 - 0.38 * u + 0.5 * (n - 0.5) - 0.25 * d));
+    return float4(col * a, a);
+}
+float3 pahulje(float3 o, float2 p)
+{
+    float gust = 0.55 + 0.35 * D[4].w;
+    [loop] for (int k = 0; k < 7; k++)
+    {
+        float Y = 3.6 * pow(1.52, k), C = k == 0 ? 190 : 84 + 7 * k, m = FOC / Y;      // udaljenost sloja, celija i metar u jedinicama
+        float2 v = float2(gust * (0.62 + 0.05 * k), 0.95) * m / C;
+        float2 q = p / C + float2(k * 3.7, k * 7.3) - v * D[5].w, c = floor(q), f = q - c;
+        c = c - 512 * floor(c / 512);
+        float h = hash21(c + k * 17.31), h2 = hash21(c * 1.37 + k * 5.7 + 3.1), h3 = hash21(c * 0.73 + k * 11.9 + 7.7);
+        if (h3 > Opt.x) continue;                              // klizac "Kolicina snijega"
+        float r = min(m * (0.010 + 0.011 * h), 5.2), pad = min(0.45, (r + 4) / C);
+        float2 e = float2(h, h2) + float2(0.10, 0.05) * sin(D[5].w * (0.9 + h2) + h * TAU);
+        float l = length((f - lerp(pad, 1 - pad, saturate(e))) * C), so = k < 2 ? 0.85 : 0.5, px = 1 / Map.x;
+        r = max(r, 0.62 * px);
+        float a = (1 - ss(r * (1 - so) - 0.3 * px, r + 0.7 * px, l)) * (k == 0 ? 0.30 : k == 1 ? 0.55 : 0.85) * (0.6 + 0.4 * h3);
+        o = lerp(o, (LZ * 0.9 + float3(1, 0.9, 0.78) * LU * 0.9) * (0.75 + 0.5 * h2), a);
+    }
+    return o;
+}
+#endif
+
 // ---------------------------------------------------------------- valici
 float4 PSVal(VSO i) : SV_Target
 {
@@ -124,7 +169,12 @@ float4 PSOdraz(VSO i) : SV_Target
     float a = saturate((d.x - 0.02) / 0.96);
     float k = magla(d.y, maglaPolje(p), 1);
     float3 n = nebo(float2(p.x, 2 * HOR - p.y), true);
-    return float4((c * (1 - k) + izmaglica(p.x) * 1.12 * k) * a + n * (1 - a), 1);
+    c = (c * (1 - k) + izmaglica(p.x) * 1.12 * k) * a + n * (1 - a);
+#ifdef ZIMA
+    float4 s = dim(float2(p.x, 2 * HOR - p.y + 2 * EYE / DIM.y * FOC));      // zrcalna tocka je za dvije visine oka nize
+    c = c * (1 - s.a) + s.rgb;
+#endif
+    return float4(c, 1);
 }
 
 // ---------------------------------------------------------------- voda
@@ -204,7 +254,7 @@ float3 voda(float2 p, float2 sv, float m)
 float zapuh(float x)
 {
     float g = 0.42 + 0.34 * sin(D[4].x - TAU * x) + 0.20 * sin(D[4].y - 2 * TAU * x) + 0.12 * sin(D[4].z - 3 * TAU * x);
-    return clamp(g * D[4].w, 0.05, 1.15);
+    return clamp(g * D[4].w, 0.05, 1.15) * NJIH;
 }
 float dubina(float e) { return 8 * exp2(e * 10.13571); }
 float4 sloj(Texture2D t, float2 p, float4 r)
@@ -277,6 +327,10 @@ float4 PSMlin(VSO i) : SV_Target
         float k = magla(qm(62, el), m, 1);
         o = o * (1 - c.a) + c.rgb * (1 - k) + hz * 1.12 * k * c.a;
     }
+#ifdef ZIMA
+    float4 s = dim(p);
+    o = o * (1 - s.a) + s.rgb;
+#endif
     // trava u prvom planu
     if (p.y > 216)
     {
@@ -285,5 +339,8 @@ float4 PSMlin(VSO i) : SV_Target
         float dx = (0.055 * g * (1 + 0.5 * sin(3 * T6 + ax * 30)) + 0.022 * g * (sin(4 * T6 + f.x) + sin(6 * T6 + f.y))) * FOC / dT;
         preko(o, sloj(TTrava, p - float2(dx, 0), float4(-760, 216, 2040, 1088)), magla(qm(dT, el), m, 1), hz);
     }
+#ifdef ZIMA
+    o = pahulje(o, p);
+#endif
     return float4(min(o, LU * 110), 1);
 }

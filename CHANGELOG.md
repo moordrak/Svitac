@@ -2,6 +2,14 @@
 
 # Popis promjena
 
+## v2.37.0
+- **Nova 3D scena: Mlin na jezeru zimi.** Isti krajolik kao Mlin na jezeru, ali pod snijegom. Scena je na kraju popisa pod *Generirana 3D scena*.
+  - Debeo snijeg leži na tlu, krovu, ogradi, doku i stijenama. Smreke su otežale od snijega, a gole krošnje bijele od inja. Sa strehe i žlijeba vise ledenice.
+  - Jezero je zaleđeno uz obalu, s pločama leda koje plutaju na rubu. Sredina je otvorena, pa se u njoj i dalje zrcale planina i šuma. Potok teče i okreće kolo.
+  - U mlinu gori svjetlo, a iz dimnjaka se diže dim koji nosi vjetar.
+  - Pada lagan snijeg. Klizač *Količina snijega* mijenja koliko ga pada (na 0 ne pada).
+  - Kao i jesenska, nastavlja se na drugom ekranu, i na uspravnom monitoru.
+
 ## v2.36.0
 - **Nova 3D scena: Mlin na jezeru.** Fotorealističan jesenski krajolik: drveni mlin s velikim kolom na obali jezera, snježna planina, nisko sunce i miješana šuma u jesenskim bojama. Scena je na kraju popisa pod *Generirana 3D scena*.
   - Potok se spušta iz šume niz padinu u žlijeb, pada na kolo i okreće ga. Pri dnu kola voda se pjeni.

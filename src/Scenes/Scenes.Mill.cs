@@ -13,14 +13,21 @@ namespace Svitac.Scenes;
 /// Mlin na jezeru: fotorealističan jesenski krajolik izrađen 3D renderom (praćenje zraka) i spremljen u slojeve
 /// (daljina, tlo, stabla, mlin, trava, zrcalna slika za odraz) za x −760..2040, y −430..1130, pa se nastavlja i na
 /// drugom ekranu. Uživo se računaju oblaci, sunce, maglica, valići s odrazom, pjena, vjetar u krošnjama i travi te
-/// lišće; kolo i potok su 40 položaja na osminu okreta, međusobno pretopljenih.
+/// lišće; kolo i potok su 40 položaja na osminu okreta, međusobno pretopljenih. Zimska inačica ima svoje slojeve (snijeg,
+/// led, inje) i u shaderu (ZIMA) dim iz dimnjaka i pahulje umjesto lišća; nebo, oblaci, dno i šum su zajednički.
 /// </summary>
 internal sealed class MillScene : Scene, IGpuPrepass
 {
-    public override string Id => "mlin-na-jezeru";
-    public override string Name => "Mlin na jezeru";
+    private readonly bool _winter;
+    public MillScene(bool winter) => _winter = winter;
+
+    public override string Id => _winter ? "mlin-na-jezeru-zima" : "mlin-na-jezeru";
+    public override string Name => _winter ? "Mlin na jezeru zimi" : "Mlin na jezeru";
+    public override string Shader => "mlin-na-jezeru";
+    public override string Defines => _winter ? "#define ZIMA\n" : "";
+    public override SceneOption[] Options => _winter ? new[] { new SceneOption("snijeg", "Količina snijega", 0, 100, 75) } : base.Options;
     public override double Period => 0;
-    public override float BaseHue => 30;
+    public override float BaseHue => _winter ? 215 : 30;
     public override bool BloomMain => true;
     public override float GlowLayer => 0;
     public override float GlowSmall => 0;
@@ -40,7 +47,7 @@ internal sealed class MillScene : Scene, IGpuPrepass
     public void PrepareGpu(ID3D11Device dev, ID3D11DeviceContext ctx, SceneFrame f, int w, int h)
     {
         if (_gpu != null && _gpu.Device != dev) ReleaseGpu();
-        _gpu ??= new MillGpu(dev, ctx);
+        _gpu ??= new MillGpu(dev, ctx, _winter, Defines);
         _gpu.Prepare(ctx, f, w);
     }
 
@@ -98,6 +105,7 @@ internal sealed class MillScene : Scene, IGpuPrepass
     {
         _waves ??= MakeWaves();
         _falling.Clear();
+        if (_winter) return;
         var r = new Random(17);
         for (int i = 0; i < 90; i++)
         {
@@ -128,7 +136,8 @@ internal sealed class MillScene : Scene, IGpuPrepass
         // zapusi: tri vala različitih perioda i polagana promjena jačine, pa se vjetar ne ponavlja
         double env = 0.92 + 0.22 * Math.Sin(t * Math.Tau / 47) + 0.13 * Math.Sin(t * Math.Tau / 19.3 + 1);
         Data.Set(4, Frac(t / 6.7) * Tau, Frac(t / 3.9) * Tau + 1.3f, Frac(t / 2.3) * Tau + 0.4f, (float)env);
-        Data.Set(5, (float)(t * 0.5 % (16 * 64)), 0, TileM, 0);
+        // zapusi na vodi, dizanje dima (64 ćelije šuma = puni krug), pločica valića, sekunde za pahulje
+        Data.Set(5, (float)(t * 0.5 % (16 * 64)), (float)(t * 1.15 % 64), TileM, (float)(t % 3600));
         Data.Set(8, WheelX, WheelY, 0, 0);
         for (int i = 0; i < _waves.Length; i++)
         {
@@ -136,7 +145,7 @@ internal sealed class MillScene : Scene, IGpuPrepass
             Data.Set(10 + i, w.Kx, w.Ky, w.Amp, (float)((w.Phase - w.Omega * t) % Math.Tau));
         }
         MillGpu.SetReflection(Data, f);
-        DrawLeaves(t, t6);
+        if (!_winter) DrawLeaves(t, t6);
     }
 
     private void DrawLeaves(double t, float t6)
@@ -200,10 +209,10 @@ internal sealed class MillGpu : IDisposable
 
     public ID3D11Device Device => _dev;
 
-    public MillGpu(ID3D11Device dev, ID3D11DeviceContext ctx)
+    public MillGpu(ID3D11Device dev, ID3D11DeviceContext ctx, bool winter, string defines)
     {
         _dev = dev;
-        string src = SceneShaders.Common + "\n#line 1 \"mlin-gpu\"\n" + SceneShaders.Load("mlin-gpu");
+        string src = defines + SceneShaders.Common + "\n#line 1 \"mlin-gpu\"\n" + SceneShaders.Load("mlin-gpu");
         _vs = dev.CreateVertexShader(ShaderCompiler.Compile(src, "VSFull", "vs_4_0"));
         _psWaves = dev.CreatePixelShader(ShaderCompiler.Compile(src, "PSVal", "ps_4_0"));
         _psReflect = dev.CreatePixelShader(ShaderCompiler.Compile(src, "PSOdraz", "ps_4_0"));
@@ -217,7 +226,7 @@ internal sealed class MillGpu : IDisposable
             "odraz", "odraz-d", "potok+a", "kolo+a", "kolo-odraz", "kolo-odraz-d", "dno", "sum"
         };
         for (int i = 0; i < names.Length; i++)
-            _tex[i] = names[i] == "nebo" ? LoadHalf(dev, "mlin-nebo.bin") : LoadImage(dev, ctx, names[i]);
+            _tex[i] = names[i] == "nebo" ? LoadHalf(dev, "mlin-nebo.bin") : LoadImage(dev, ctx, names[i], winter);
         (_waveRtv, _waveSrv) = Target(WaveSize, WaveSize, true);
     }
 
@@ -238,10 +247,11 @@ internal sealed class MillGpu : IDisposable
         return b;
     }
 
-    private static unsafe ID3D11ShaderResourceView LoadImage(ID3D11Device dev, ID3D11DeviceContext ctx, string name)
+    private static unsafe ID3D11ShaderResourceView LoadImage(ID3D11Device dev, ID3D11DeviceContext ctx, string name, bool winter)
     {
         bool alpha = name.EndsWith("+a");
-        string file = "mlin-" + (alpha ? name[..^2] : name);
+        bool shared = name is "oblaci" or "cirusi" or "dno" or "sum";        // iste slike za jesen i zimu
+        string file = (winter && !shared ? "mlinz-" : "mlin-") + (alpha ? name[..^2] : name);
         bool png = name is "dubina" or "magla" or "odraz-d" or "kolo-odraz-d" or "sum";
         using var col = Load(file + (png ? ".png" : ".jpg"));
         int w = col.Width, h = col.Height;
