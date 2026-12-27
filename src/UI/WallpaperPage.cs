@@ -315,7 +315,7 @@ internal sealed class WallpaperPage : Panel
             foreach (var o in scene?.Options ?? Array.Empty<Scenes.SceneOption>())
             {
                 string key = S.Scene + "." + o.Key;
-                var row = SliderRow(L.T(o.Name), o.Min, o.Max, out var tb, out _, x => S.SceneOptions[key] = x, x => $"{x} %");
+                var row = SliderRow(L.T(o.Name), o.Min, o.Max, out var tb, out _, x => S.SceneOptions[key] = x, o.Format);
                 Set(tb, S.SceneOptions.TryGetValue(key, out var v) ? v : o.Default);
                 _sceneOpts.Controls.Add(row);
             }

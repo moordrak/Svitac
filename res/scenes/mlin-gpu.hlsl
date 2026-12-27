@@ -22,6 +22,16 @@ Texture2D TSum : register(t17);     // r: fbm, g i b: glatki sum; 64 celije po p
 Texture2D TVal : register(t18);
 Texture2D TOdraz : register(t19);
 SamplerState SV : register(s2);     // anizotropno, ponavlja se
+#ifdef ZIMA
+Texture2D TNeboD : register(t20);   // 9 neba od podneva do ponoci, po 157 redaka (redak 0 = izmaglica)
+Texture2D TSunce : register(t21);   // udio izravnog sunca u svjetlini: daljina, stabla, tlo
+Texture2D TSunce2 : register(t22);  // trava, mlin i kolo, odraz
+Texture2D TSjaj : register(t23);    // svjetlo iz prozora mlina (na slici i, ispod toga, u odrazu)
+Texture2D TJelen : register(t24);   // kadrovi zivotinja (3 piksela po jedinici) i udio sunca
+Texture2D TJelenS : register(t25);
+Texture2D TSrna : register(t26);
+Texture2D TSrnaS : register(t27);
+#endif
 
 #define HOR D[0].x
 #define FOC D[0].y
@@ -35,8 +45,19 @@ SamplerState SV : register(s2);     // anizotropno, ponavlja se
 #define ODR D[6]
 #ifdef ZIMA
 #define NJIH 0.30                    // gole i snijegom otezale krosnje jedva se njisu
+// doba dana (klizac): sve mjere su 1 u 15 h, kad je scena izradena
+#define CLO D[84].rgb                // boja sunca ili mjesecine na oblacima, dimu i pahuljama
+#define ZVIJ D[84].w                 // zvijezde
+#define DISK D[85].rgb               // sunce ili mjesec na nebu
+#define MJESEC D[85].w
+#define KSUN D[86].rgb               // mnozitelj izravnog svjetla
+#define NEBO_R D[86].w               // redni broj neba (s decimalama)
+#define KNEB D[87].rgb               // mnozitelj svjetla neba
+#define KPROZ D[87].w                // jacina svjetla iz mlina
 #else
 #define NJIH 1
+#define CLO (float3(1, 0.70, 0.42) * LU)
+#define DISK (float3(1, 0.86, 0.62) * LU)
 #endif
 static const float2 W0 = float2(-760, -430), WS = float2(2800, 1560);
 
@@ -48,7 +69,27 @@ float2 zrcali(float2 p)             // izvan izradenog svijeta (vrlo siroki ekra
     if (p.x > 2040) p.x = 4080 - p.x;
     return p;
 }
+#ifdef ZIMA
+float3 neboR(float u, float r)      // r = redak u jednom nebu (0..156), pretapanje dvaju susjednih doba
+{
+    float f = floor(NEBO_R), t = NEBO_R - f;
+    r = clamp(r, 0, 156) + 0.5;
+    return lerp(TNeboD.SampleLevel(SL, float2(u, (f * 157 + r) / 1413), 0).rgb, TNeboD.SampleLevel(SL, float2(u, (min(f + 1, 8) * 157 + r) / 1413), 0).rgb, t);
+}
+float3 izmaglica(float x) { return neboR((x - W0.x) / WS.x, 0); }
+// udio svjetline f koji dolazi od sunca -> nove boje; snijeg u suncu i u sjeni daje boje obaju svjetala
+float3 doba(float3 c, float f)
+{
+    static const float3 S = float3(1.290, 0.960, 0.539), A = float3(0.569, 1.038, 1.896);
+    float3 a = S * f, b = A * (1 - f);
+    c *= (a * KSUN + b * KNEB) / max(a + b, 1e-4);
+    // po mraku oko slabije razlikuje boje
+    return lerp(c, dot(c, float3(0.2126, 0.7152, 0.0722)) * float3(0.86, 1, 1.22), 0.32 * ss(0.36, 0.13, KNEB.g));
+}
+float udio(float4 t) { return saturate((t.x - 0.01) / 0.98); }
+#else
 float3 izmaglica(float x) { return TNebo.SampleLevel(SL, float2((x - W0.x) / WS.x, D[7].x), 0).rgb; }
+#endif
 
 float maglaPolje(float2 p)
 {
@@ -70,23 +111,55 @@ float3 nebo(float2 p, bool disk)
     float2 a = float2((p.x - 640) / FOC, (HOR - p.y) / FOC);
     float3 v = float3(a.x, 1, a.y) / sqrt(dot(a, a) + 1);
     float cg = dot(v, SUN), sr = degrees(2 * asin(min(length(v - SUN) * 0.5, 1)));
-    float3 sunc = float3(1, 0.70, 0.42);
+#ifdef ZIMA
+    float3 c = neboR((p.x - W0.x) / WS.x, 1 + max((p.y - W0.y) / 1560 * 155, 0));
+    c += (exp(-sr / 1.5) * 1.6 + exp(-sr / 6) * 0.34) * CLO;
+#else
     float3 c = TNebo.SampleLevel(SL, float2((p.x - W0.x) / WS.x, max(D[7].y + (p.y - W0.y) * D[7].z, D[7].w)), 0).rgb;
-    c += (exp(-sr / 1.5) * 1.6 + exp(-sr / 6) * 0.34) * sunc * LU;
+    c += (exp(-sr / 1.5) * 1.6 + exp(-sr / 6) * 0.34) * CLO;
+#endif
     float ph = min(0.165 * hg(0.6, cg) + 0.405 * hg(-0.1, cg) + 0.010 * hg(0.93, cg), 2.6);
     float2 u = float2((p.x - D[3].x + 1100) / 3600, (p.y + 430) / 841);
     u.y = clamp(u.y, 0.001, 0.999);
     float3 o = TOblaci.SampleLevel(SW, u, 0).rgb;
     float ci = TCirusi.SampleLevel(SW, u, 0).r;
-    c += ci * 0.32 * (sunc * LU * 1.7 * (0.5 + 0.5 * ph) + LZ * 0.25);
-    float3 cl = o.r * 1.3 * sunc * LU * 2.7 * ph + o.g * LZ * float3(0.62, 0.65, 0.72);
+    c += ci * 0.32 * (CLO * 1.7 * (0.5 + 0.5 * ph) + LZ * 0.25);
+    float3 cl = o.r * 1.3 * CLO * 2.7 * ph + o.g * LZ * float3(0.62, 0.65, 0.72);
     float k = exp(-(2900 / max(a.y, 0.03)) / 26000);
     cl = cl * k + izmaglica(p.x) * (1 - o.b) * (1 - k);
     c = c * o.b + cl;
     float l = dot(c, float3(0.2126, 0.7152, 0.0722)) * 5.2 / 1.75;
     c /= pow(1 + pow(max(l, 1e-4), 2.2), 1 / 2.2);
     float3 kor = (exp(-pow(max(sr, 1e-4) / 0.75, 1.3)) * 7 + exp(-sr / 2.6) * 1.1) * float3(1, 0.80, 0.52) * LU;
-    float3 d = saturate((0.30 - sr) / (0.6 * 57.3 / FOC) + 0.5) * float3(1, 0.86, 0.62) * LU * (disk ? 420 : 110);
+    float3 d = saturate((0.30 - sr) / (0.6 * 57.3 / FOC) + 0.5) * DISK * (disk ? 420 : 110);
+#ifdef ZIMA
+    kor = (exp(-pow(max(sr, 1e-4) / 0.75, 1.3)) * 7 + exp(-sr / 2.6) * 1.1) * DISK * float3(1, 0.93, 0.84);
+    if (MJESEC > 0.5)
+    {
+        // pun mjesec: tamnija mora iz suma, mek rub i vijenac
+        float2 m = (p - float2(640 + SUN.x / SUN.y * FOC, HOR - SUN.z / SUN.y * FOC)) / 9.2;
+        float2 q = (m * 1.9 + float2(23.4, 11.7)) / 64;
+        float mr = TSum.SampleLevel(SW, q, 0).g * 0.65 + TSum.SampleLevel(SW, q * 2.3 + 0.21, 0).g * 0.35;
+        float r = length(m), dk = saturate((1 - r) * 9.2 * Map.x + 0.5);
+        d = dk * DISK * (0.58 + 0.42 * ss(0.36, 0.58, mr)) * (1 - 0.18 * r * r) * (disk ? 5.0 : 0.62);
+        kor = DISK * (exp(-max(sr - 0.45, 0) / 0.8) * 0.055 + exp(-sr / 4.5) * 0.030) * (1 - dk);
+    }
+    if (ZVIJ > 0.01)
+    {
+        // zvijezde: najvise jedna po celiji, sitno trepere, blize obzoru blijede
+        float3 zv = 0;
+        [unroll] for (int k = 0; k < 2; k++)
+        {
+            float C = k == 0 ? 15 : 47;
+            float2 g = p / C + 40, id = floor(g), e = g - id;
+            float h = hash21(id * 1.31 + k * 9.7), h2 = hash21(id * 0.77 + 5.1 + k), h3 = hash21(id * 2.11 + 1.9 + k);
+            float px = 1 / Map.x, rz = max(k == 0 ? 0.42 : 0.62, 0.62 * px), l = length((e - 0.12 - 0.76 * float2(h, h2)) * C);
+            float s = pow(h3, k == 0 ? 7 : 3) * (k == 0 ? 0.30 : 0.75) * (0.80 + 0.20 * sin(D[5].w * (2 + 3 * h) + h2 * TAU));
+            zv += exp(-l * l / (rz * rz)) * s * lerp(float3(0.75, 0.86, 1), float3(1, 0.86, 0.68), h * h);
+        }
+        c += zv * ZVIJ * ss(0.02, 0.24, a.y) * o.b * o.b * (1 - 0.8 * exp(-sr / 5));
+    }
+#endif
     return c + (kor + d) * o.b * o.b * exp(-ci * 0.8);
 }
 
@@ -105,7 +178,7 @@ float4 dim(float2 p)                // boja (premnozena) i pokrivenost; p u jedi
     n = saturate((n * 0.68 + n2 * 0.32 - 0.5) * 2.1 + 0.5);
     float d = max(0, exp(-u * u * 1.35) * 1.25 - (1 - n) * (0.55 + 0.05 * hh));
     float a = (1 - exp(-d * 2.6 / (1 + 0.16 * hh))) * ss(-0.15, 0.2, h) * ss(15, 5, h) * 0.86;
-    float3 col = lerp(LZ * 0.62, float3(1, 0.86, 0.70) * LU * 1.75, saturate(0.42 - 0.38 * u + 0.5 * (n - 0.5) - 0.25 * d));
+    float3 col = lerp(LZ * 0.62, CLO * float3(1, 1.23, 1.67) * 1.75, saturate(0.42 - 0.38 * u + 0.5 * (n - 0.5) - 0.25 * d));
     return float4(col * a, a);
 }
 float3 pahulje(float3 o, float2 p)
@@ -124,9 +197,34 @@ float3 pahulje(float3 o, float2 p)
         float l = length((f - lerp(pad, 1 - pad, saturate(e))) * C), so = k < 2 ? 0.85 : 0.5, px = 1 / Map.x;
         r = max(r, 0.62 * px);
         float a = (1 - ss(r * (1 - so) - 0.3 * px, r + 0.7 * px, l)) * (k == 0 ? 0.30 : k == 1 ? 0.55 : 0.85) * (0.6 + 0.4 * h3);
-        o = lerp(o, (LZ * 0.9 + float3(1, 0.9, 0.78) * LU * 0.9) * (0.75 + 0.5 * h2), a);
+        o = lerp(o, (LZ * 0.9 + CLO * float3(1, 1.28, 1.86) * 0.9) * (0.75 + 0.5 * h2), a);
     }
     return o;
+}
+#endif
+
+#ifdef ZIMA
+// ---------------------------------------------------------------- zivotinje na proplanku
+// D[90 + i]: tocka na tlu (x, y), mjerilo, smjer; D[94 + i]: dva kadra, pretapanje, udaljenost u metrima. i = 0..2 srne, 3 jelen
+float4 zivina(Texture2D T, Texture2D TS, float2 p, int i, float4 cel, float2 n)
+{
+    float4 A = D[90 + i], B = D[94 + i];
+    float2 q = (p - A.xy) / A.z;
+    q.x *= A.w;
+    float2 u = (q - cel.xy) / cel.zw;
+    if (any(u < 0.008) || any(u > 0.992)) return 0;
+    float lod = clamp(log2(3 / (Map.x * A.z)), 0, 2.5);
+    float2 ca = float2(B.x - n.x * floor(B.x / n.x), floor(B.x / n.x)), cb = float2(B.y - n.x * floor(B.y / n.x), floor(B.y / n.x));
+    float4 a = T.SampleLevel(SL, (ca + u) / n, lod), b = T.SampleLevel(SL, (cb + u) / n, lod);
+    float fa = udio(TS.SampleLevel(SL, (ca + u) / n, 0)), fb = udio(TS.SampleLevel(SL, (cb + u) / n, 0));
+    a.a = saturate((a.a - 0.03) / 0.94); b.a = saturate((b.a - 0.03) / 0.94);
+    return lerp(float4(doba(dec(a.rgb), fa) * a.a, a.a), float4(doba(dec(b.rgb), fb) * b.a, b.a), B.z);
+}
+static const float4 CSRNA = float4(-30, -48, 72, 54), CJEL = float4(-36, -84, 86, 90);
+float4 zivA(float2 p, int i)
+{
+    if (i < 3) return zivina(TSrna, TSrnaS, p, i, CSRNA, float2(12, 12));
+    return zivina(TJelen, TJelenS, p, 3, CJEL, float2(6, 5));
 }
 #endif
 
@@ -168,6 +266,24 @@ float4 PSOdraz(VSO i) : SV_Target
     }
     float a = saturate((d.x - 0.02) / 0.96);
     float k = magla(d.y, maglaPolje(p), 1);
+#ifdef ZIMA
+    float2 uw = (p - W0) / WS;
+    c = doba(c, udio(TSunce2.SampleLevel(SL, uw, 0).b));
+    if (p.x > -24 && p.x < 560 && p.y > 440 && p.y < 700) c += dec(TSjaj.SampleLevel(SL, float2((p.x + 24) / 584, (p.y - 440 + 312) / 572), 0).rgb) * max(KPROZ - dot(KNEB, 1.0 / 3), 0);
+    if (p.x < 40)
+    {
+        float iz = TOdrazD.SampleLevel(SL, u, 0).b, dal = 20 / max(iz * iz, 1e-3);
+        [loop] for (int i = 0; i < 4; i++)
+        {
+            // zrcalna tocka zivotinje je za dvije visine oka nize; obala koja je blize zaklanja je
+            float Y = D[94 + i].w;
+            float2 q = float2(p.x, 2 * HOR - p.y + 2 * EYE / Y * FOC);
+            if (abs(q.x - D[90 + i].x) > 60) continue;
+            float4 z = zivA(q, i) * (1 - a * ss(Y - 1, Y - 3, dal));
+            c = (c * a) * (1 - z.a) + z.rgb; a = a + z.a - a * z.a; c /= max(a, 1e-3);
+        }
+    }
+#endif
     float3 n = nebo(float2(p.x, 2 * HOR - p.y), true);
     c = (c * (1 - k) + izmaglica(p.x) * 1.12 * k) * a + n * (1 - a);
 #ifdef ZIMA
@@ -213,6 +329,9 @@ float3 voda(float2 p, float2 sv, float m)
     float iz = TOdrazD.SampleLevel(SL, float2((p.x - W0.x) / WS.x, (min(p.y, 1129) - 408) / 722), 0).b;
     iz = iz * iz / 20;
     float3 dno = dec(TDno.SampleLevel(SL, float2((p.x - W0.x) / WS.x, (min(p.y, 1129) - 409) / 721), 0).rgb);
+#ifdef ZIMA
+    dno *= KNEB;
+#endif
     float h = hash21(sv * 0.7131 + 3.7), hr = ODR.y + D[9].y;
     float3 acc = 0;
     [loop] for (int s = 0; s < 6; s++)
@@ -279,6 +398,11 @@ float4 PSMlin(VSO i) : SV_Target
     float2 uw = (p - W0) / WS;
     float3 mg = TMagla.SampleLevel(SL, uw, 0).rgb, ds = TDubina.SampleLevel(SL, uw, 0).rgb;
     float dS = dubina(ds.r), dT = dubina(ds.g), dD = dubina(ds.b);
+#ifdef ZIMA
+    float3 su = saturate((TSunce.SampleLevel(SL, uw, 0).rgb - 0.01) / 0.98);
+    float2 su2 = saturate((TSunce2.SampleLevel(SL, uw, 0).rg - 0.01) / 0.98);
+    tlo.rgb = doba(tlo.rgb, su.b);
+#endif
 
     // daljina: krosnje suma jedva vidljivo trepere
     if (p.y > 36 && p.y < 470)
@@ -290,6 +414,9 @@ float4 PSMlin(VSO i) : SV_Target
         float dx = 0.16 * g * (sin(2 * T6 + f.z) + 0.5 * sin(5 * T6 + f.w)) * FOC / max(dD, 280);
         float4 c = sloj(TDaljina, p - float2(dx, 0), float4(-760, 36, 2040, 470));
         c.rgb *= b;
+#ifdef ZIMA
+        c.rgb = doba(c.rgb, su.r);
+#endif
         preko(o, c, magla(mg.r, m, 1), hz);
     }
     preko(o, tlo, magla(mg.b, m, 1), hz);
@@ -305,6 +432,9 @@ float4 PSMlin(VSO i) : SV_Target
         float fy = 0.026 * (sin(6 * T6 + f.z) + 0.8 * sin(4 * T6 + f.w)) + 0.015 * (sin(8 * T6 + f2.z) + sin(10 * T6 + f2.w));
         float4 c = sloj(TStabla, p - float2(sway + fl * a, fy * a + 0.02 * sway) * pm, float4(-760, -214, 2040, 640));
         c.rgb *= 1 + 0.085 * g * a * (sin(6 * T6 + f2.y * 1.7) + sin(9 * T6 + f2.w * 1.3));
+#ifdef ZIMA
+        c.rgb = doba(c.rgb, su.g);
+#endif
         preko(o, c, magla(mg.g, m, 1), hz);
     }
     // mlin, kolo i potok (40 polozaja na osminu okreta, medusobno pretopljeni)
@@ -324,10 +454,15 @@ float4 PSMlin(VSO i) : SV_Target
             float4 a = kadar(TKolo, p, RK, float2(10, 4), f0, lod), b = kadar(TKolo, p, RK, float2(10, 4), f1, lod);
             c = lerp(c, lerp(float4(dec(a.rgb) * a.a, a.a), float4(dec(b.rgb) * b.a, b.a), t), kk);
         }
+#ifdef ZIMA
+        c.rgb = doba(c.rgb, su2.g);
+#endif
         float k = magla(qm(62, el), m, 1);
         o = o * (1 - c.a) + c.rgb * (1 - k) + hz * 1.12 * k * c.a;
     }
 #ifdef ZIMA
+    if (p.x > -24 && p.x < 560 && p.y > 328 && p.y < 640)        // svjetlo iz prozora po zidu, snijegu i kolu
+        o += dec(TSjaj.SampleLevel(SL, float2((p.x + 24) / 584, (p.y - 328) / 572), 0).rgb) * max(KPROZ - dot(KNEB, 1.0 / 3), 0);
     float4 s = dim(p);
     o = o * (1 - s.a) + s.rgb;
 #endif
@@ -337,7 +472,27 @@ float4 PSMlin(VSO i) : SV_Target
         float2 f = 12.57 * TSum.SampleLevel(SW, p / (22.2 * 64), 0).gb;
         float g = zapuh(ax * 0.55 + 0.02);
         float dx = (0.055 * g * (1 + 0.5 * sin(3 * T6 + ax * 30)) + 0.022 * g * (sin(4 * T6 + f.x) + sin(6 * T6 + f.y))) * FOC / dT;
-        preko(o, sloj(TTrava, p - float2(dx, 0), float4(-760, 216, 2040, 1088)), magla(qm(dT, el), m, 1), hz);
+        float4 c = sloj(TTrava, p - float2(dx, 0), float4(-760, 216, 2040, 1088));
+#ifdef ZIMA
+        c.rgb = doba(c.rgb, su2.r);
+#endif
+        preko(o, c, magla(qm(dT, el), m, 1), hz);
+#ifdef ZIMA
+        if (p.x < 40 && p.y > 380 && p.y < 560)
+        {
+            [loop] for (int i = 0; i < 4; i++)
+            {
+                float2 q = p - D[90 + i].xy;
+                if (abs(q.x) > 60) continue;
+                float Y = D[94 + i].w, vid = 1 - c.a * ss(Y + 0.3, Y - 1.2, dT);         // blize vlati zaklanjaju
+                float r = i == 3 ? 30 : 23;
+                o *= 1 - 0.30 * vid * exp(-q.x * q.x / (r * r) - (q.y + 1) * (q.y + 1) / 9) * (1 - su.b);
+                float4 z = zivA(p, i) * vid;
+                float k = magla(qm(Y, el), m, 1);
+                o = o * (1 - z.a) + z.rgb * (1 - k) + hz * 1.12 * k * z.a;
+            }
+        }
+#endif
     }
 #ifdef ZIMA
     o = pahulje(o, p);
